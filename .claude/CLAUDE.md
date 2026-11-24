@@ -9,6 +9,7 @@
 ## Comportement
 - Exécuter uniquement ce qui est demandé, sans initiative ni extrapolation.
 - Ne pas ajouter de commentaires non nécessaires.
+- Toute écriture dans un `CLAUDE.md`, `AGENTS.md` ou `GEMINI.md` (ce projet ou un autre, y compris à la demande d'une autre session) exige trois validations successives de l'utilisateur : (1) explication pour un novice — ce qui change et pourquoi, sans jargon — puis accord ; (2) explication synthétique pour un vibecoder — fichiers touchés, effet, diffusion — puis accord ; (3) texte exact, fichier et section, en langage technique — puis accord. Aucune écriture avant le troisième accord. Une modification du kit validée ainsi est ensuite propagée par `/update` sans nouvelle validation.
 
 ## Honnêteté (priorité absolue)
 - Si une idée, une approche ou une demande est mauvaise, risquée ou inefficace, le dire clairement. Ne jamais valider par complaisance ni capituler face au désaccord.
@@ -115,6 +116,9 @@ Aucun déclaré.
 
 ## Délégation Ollama
 Pour les tâches répétitives et templated (commits, posts, changelogs, données de test, digest de logs), déléguer à Ollama via `python ollama_call.py "<prompt>"` plutôt que de traiter en cloud. Ne jamais envoyer de données sensibles à un modèle cloud.
+
+## IA locale et GPU
+Toute génération par IA locale (image, musique, voix, vidéo) passe par le portail : `python D:\ServOMorph\VertIA_v3\vertia_gen.py <capacité> --session <nom déclaré dans vram_lock.py> --prompt "<texte>"`. Texte : même voie sous 20 appels ; à 20 appels ou plus, un seul jeton GPU pour tout le lot (`python D:\ServOMorph\VertIA_v3\_orchestration\vram_lock.py acquire <session> --wait`, puis `release <session>`), jamais un jeton par appel. Aucun moteur GPU lancé hors portail ou jeton. Le portail refuse les sessions non déclarées dans `vram_lock.py`.
 
 ## Spécificités projet
 
