@@ -5,6 +5,11 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$blocage = Join-Path $env:USERPROFILE '.codex\opencode_bloque.flag'
+if (Test-Path -LiteralPath $blocage) {
+    [Console]::Error.WriteLine("Delegation a OpenCode bloquee par l'utilisateur ($blocage). Ne pas contourner : router vers Ollama ou un sous-agent Claude.")
+    exit 3
+}
 $root = Split-Path -Parent $PSScriptRoot
 $dir = Join-Path $PSScriptRoot ("runs\{0}_oc_{1}" -f (Get-Date -Format 'yyyyMMdd_HHmmss'), $Name)
 New-Item -ItemType Directory -Force $dir | Out-Null
