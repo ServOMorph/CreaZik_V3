@@ -57,14 +57,6 @@
 
     let audioCtx = null;
     const gainNodes = new Map();
-    const notifyAudio = new Audio();
-    notifyAudio.preload = 'auto';
-    notifyAudio.setAttribute('playsinline', '');
-    const NOTIFY_DUCK = 0.25;
-    const NOTIFY_RISE_MS = 1500;
-    let notifyBusy = false;
-    let notifyEndAt = -1e9;
-    let notifyFinish = null;
 
     let live = {active: [], upcoming: [], played: [], queue: [], rev: -1};
     let clockOffset = 0;
@@ -164,11 +156,6 @@
                 g.connect(audioCtx.destination);
                 gainNodes.set(s.el, g);
             });
-            const ns = audioCtx.createMediaElementSource(notifyAudio);
-            const ng = audioCtx.createGain();
-            ns.connect(ng);
-            ng.connect(audioCtx.destination);
-            gainNodes.set(notifyAudio, ng);
             if (navigator.audioSession) navigator.audioSession.type = 'playback';
         } catch (e) {
             audioCtx = null;
@@ -260,49 +247,10 @@
         });
     }
 
-    function duckFactor() {
-        if (notifyBusy) return NOTIFY_DUCK;
-        const x = (performance.now() - notifyEndAt) / NOTIFY_RISE_MS;
-        return x >= 1 ? 1 : NOTIFY_DUCK + (1 - NOTIFY_DUCK) * ease(x);
-    }
-
-    function unlockNotify() {
-        if (notifyBusy) return;
-        notifyAudio.src = SILENT_WAV;
-        const p = notifyAudio.play();
-        const done = () => { if (!notifyBusy) notifyAudio.pause(); };
-        if (p && p.then) p.then(done, done); else done();
-    }
-
-    function playNotify(src, after) {
-        let finished = false;
-        let timer = null;
-        const end = () => {
-            if (finished) return;
-            finished = true;
-            clearTimeout(timer);
-            notifyFinish = null;
-            notifyBusy = false;
-            notifyEndAt = performance.now();
-            notifyAudio.onended = notifyAudio.onerror = null;
-            after();
-        };
-        notifyBusy = true;
-        notifyFinish = end;
-        notifyAudio.onended = end;
-        notifyAudio.onerror = end;
-        notifyAudio.src = src;
-        setGain(notifyAudio, jingleGain());
-        const p = notifyAudio.play();
-        if (p && p.catch) p.catch(end);
-        timer = setTimeout(end, 10000);
-    }
-
     function startListening() {
         syncPersonalClock(serverNow());
         ensureGraph();
         unlockSlots();
-        unlockNotify();
         listening = true;
         setPlayLabel();
         refreshLive();
@@ -315,13 +263,6 @@
         slots.forEach(s => {
             if (!s.el.paused) s.el.pause();
         });
-        notifyAudio.pause();
-        notifyAudio.onended = notifyAudio.onerror = null;
-        notifyAudio.removeAttribute('src');
-        notifyAudio.load();
-        if (notifyFinish) notifyFinish();
-        notifyBusy = false;
-        notifyEndAt = -1e9;
         setPlayLabel();
     }
 
@@ -650,7 +591,7 @@
         }
         const step = SLEW_PER_S * dt;
         s.gain += Math.max(-step, Math.min(step, target - s.gain));
-        setGain(s.el, s.gain * duckFactor());
+        setGain(s.el, s.gain);
     }
 
     function updateDominant(audible, T) {
@@ -717,7 +658,6 @@
     }
 
     function showMeta(it) {
-        userImageOnTrack(it);
         showTrackCover(it);
         $('nowTitle').textContent = it.jingle ? 'Jingle' : trackTitle(it);
         $('nowSub').textContent = it.jingle ? 'CréaZik IA WebRadio' : plName(it.playlist_label);
@@ -1437,8 +1377,7 @@
             if (x < p.d) { kind = p.kind; pd = p.d; break; }
             x -= p.d;
         }
-        const userOn = userImageOn();
-        const adOn = kind === 'ad' && !userOn;
+        const adOn = kind === 'ad';
         if (adOn && !adWasOn) {
             adN += 1;
             adStart = t;
@@ -1446,13 +1385,12 @@
         }
         if (!adOn && adWasOn) adOffAt = t;
         adWasOn = adOn;
-        const coverOn = kind === 'cover' && coverOk && !userOn;
-        setLayer(coverBlack, coverOn || userOn);
+        const coverOn = kind === 'cover' && coverOk;
+        setLayer(coverBlack, coverOn);
         const coverShown = coverOn && x > PHASE_FX_MS / 1000 && x < pd - PHASE_FX_MS / 1000;
         trackCover.classList.toggle('show', coverShown);
         if (coverShown) fitCoverTitle();
         coverLabel.classList.toggle('show', coverShown);
-        if (userImageEl) userImageEl.classList.toggle('show', userOn);
         setLayer(adPanelEl, adOn);
         return adOn;
     }
@@ -1480,52 +1418,6 @@
         goTo(0, false);
         if (!listening) startListening();
         return true;
-    }
-
-    const userImageEl = $('userImage');
-    let userImg = null;
-
-    function showUserImage(src) {
-        if (!userImageEl) return;
-        const cur = current && !current.jingle ? current : null;
-        userImg = {src, key: cur ? cur.key : null};
-        userImageEl.src = src;
-        userImageEl.hidden = false;
-    }
-
-    function clearUserImage() {
-        userImg = null;
-        if (!userImageEl) return;
-        userImageEl.classList.remove('show');
-        userImageEl.hidden = true;
-        userImageEl.removeAttribute('src');
-    }
-
-    function userImageOnTrack(it) {
-        if (!userImg || !it) return;
-        if (userImg.key === null) {
-            if (!it.jingle) userImg.key = it.key;
-        } else if (it.key !== userImg.key) {
-            clearUserImage();
-        }
-    }
-
-    function userImageOn() {
-        return !!(userImg && userImg.key && current && current.key === userImg.key);
-    }
-
-    function pluginNotify(src, after) {
-        const done = typeof after === 'function' ? after : () => {};
-        if (!listening) {
-            done();
-            return;
-        }
-        playNotify(src, done);
-    }
-
-    function unlockAudio() {
-        ensureGraph();
-        unlockNotify();
     }
 
     function uiFetch(url, opts) {
@@ -1565,10 +1457,6 @@
             postJSON: (url, data) => uiFetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)}),
             state: () => ({listening, haveClock, current: current ? Object.assign({}, current) : null}),
             playList,
-            unlockAudio,
-            playNotify: pluginNotify,
-            notifyBusy: () => notifyBusy,
-            showImage: showUserImage,
             setVisible: v => { if (card) card.hidden = !v; },
             admin: adminSession && entry.scope === 'admin' ? adminApi() : null
         });

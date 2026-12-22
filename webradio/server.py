@@ -17,7 +17,6 @@ from urllib.parse import parse_qs, unquote, urlsplit
 import accounts
 import admin_jingle
 import covers_review
-import user_images
 import user_songs
 from radio_engine import RadioEngine
 from stats_db import parse_level
@@ -49,9 +48,8 @@ ADMIN_POST_TARGETS = {
 STATIC_FILES = {"/user.html", "/silence.wav", "/listen.css", "/listen.js", "/mascot.js", "/visuals.js", "/cover-placeholder.png",
                 "/traveling-sound.png", "/pub-robot.jpg", "/scenes.js", "/transitions.js", "/motion.js", "/scenes_spec.json", "/radio_content.json",
                 "/playlists.json", "/favorites.json", "/radio_settings.json", "/fonts/Sora-latin.woff2",
-                "/jingles/systeme/image_prete.mp3", "/plugins/index.json"}
+                "/plugins/index.json"}
 STATIC_PATTERNS = [
-    re.compile(r"^/user_images/[0-9a-f]{32}\.png$"),
     re.compile(r"^/plugins/[\w\-]+\.(?:js|css)$"),
     re.compile(r"^/(?:playlists|jingles)/[\w\-]+/outputs/playlist_results\.json$"),
     re.compile(r"^/(?:playlists|jingles)/[\w\-]+/outputs/[^/]+\.cover\.png$"),
@@ -88,7 +86,7 @@ button{width:100%;min-height:44px;border-radius:8px;border:none;background:#ff6b
 a{color:#6496ff;font-size:.85em}
 .err{color:#f44336;font-size:.85em;margin-bottom:10px}
 </style></head><body>
-<form method="post" action="/login">
+<form method="post" action="login">
 <h1>CréaZik IA WebRadio - Connexion</h1>
 __ERR__
 <input type="hidden" name="next" value="__NEXT__">
@@ -97,7 +95,7 @@ __ERR__
 <label for="lp" style="font-size:.85em">Mot de passe</label>
 <input id="lp" type="password" name="password" placeholder="Mot de passe" autocomplete="current-password" required>
 <button type="submit">Se connecter</button>
-<p style="margin:12px 0 0"><a href="/">Retour à l'écoute</a></p>
+<p style="margin:12px 0 0"><a href="./">Retour à l'écoute</a></p>
 </form></body></html>"""
 
 
@@ -166,8 +164,6 @@ class State:
 
 STATE = State()
 ENGINE = RadioEngine(HERE, persist=True)
-IMAGES = user_images.ImageQueue()
-IMAGE_STATUS_RE = re.compile(r"^/api/images/([0-9a-f]{32})$")
 SONG_STATUS_RE = re.compile(r"^/api/songs/([0-9a-f]{32})$")
 JINGLE_STATUS_RE = re.compile(r"^/api/admin/jingle/([0-9a-f]{32})$")
 JINGLES = admin_jingle.JingleQueue()
@@ -584,7 +580,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def _redirect(self, location, extra=None):
         self.send_response(303)
-        self.send_header("Location", location)
+        self.send_header("Location", self._external(location))
         for k, v in (extra.items() if isinstance(extra, dict) else (extra or [])):
             self.send_header(k, v)
         self.send_header("Content-Length", "0")
@@ -685,9 +681,9 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/api/radio/styles":
             self._send_json(200, ENGINE.styles())
             return
-        m = IMAGE_STATUS_RE.match(path) or SONG_STATUS_RE.match(path)
+        m = SONG_STATUS_RE.match(path)
         if m:
-            st = (IMAGES if path.startswith("/api/images/") else SONGS).status(m.group(1))
+            st = SONGS.status(m.group(1))
             if st is None:
                 self._send_json(404, {"error": "demande inconnue"})
             else:
@@ -780,7 +776,14 @@ class Handler(SimpleHTTPRequestHandler):
         self.path = path
         self._serve(head)
 
+    def _external(self, location):
+        proxied = self.headers.get("X-Forwarded-Prefix") == URL_PREFIX or getattr(self, "prefixed", False)
+        if proxied and location.startswith("/") and not location.startswith(URL_PREFIX + "/"):
+            return URL_PREFIX + location
+        return location
+
     def _strip_prefix(self):
+        self.prefixed = self.path.startswith(URL_PREFIX + "/")
         if self.path.startswith(URL_PREFIX + "/"):
             self.path = self.path[len(URL_PREFIX):]
 
@@ -792,9 +795,6 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if path == "/login":
             self._login()
-            return
-        if path == "/api/images":
-            self._post_image()
             return
         if path == "/api/songs":
             self._post_song()
@@ -1029,11 +1029,8 @@ class Handler(SimpleHTTPRequestHandler):
             return
         self._send_json(201, JINGLES.status(jid))
 
-    def _post_image(self):
-        self._post_request(IMAGES, user_images.clean_prompt, user_images.PROMPT_MAX)
-
     def _post_song(self):
-        self._post_request(SONGS, user_songs.clean_prompt, user_images.PROMPT_MAX)
+        self._post_request(SONGS, user_songs.clean_prompt, user_songs.PROMPT_MAX)
 
     def _post_request(self, queue, clean, limit):
         if not self.headers.get("Content-Type", "").lower().startswith("application/json"):
@@ -1211,7 +1208,6 @@ if __name__ == "__main__":
     os.chdir(HERE)
     threading.Thread(target=ENGINE.run, daemon=True).start()
     threading.Thread(target=watch_announce_requests, daemon=True).start()
-    threading.Thread(target=IMAGES.run, daemon=True).start()
     threading.Thread(target=SONGS.run, daemon=True).start()
     threading.Thread(target=JINGLES.run, daemon=True).start()
     httpd = ThreadingHTTPServer((a.host, a.port), Handler)

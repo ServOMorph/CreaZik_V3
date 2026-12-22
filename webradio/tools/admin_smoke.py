@@ -92,7 +92,6 @@ def main():
     admin_ids = [x["id"] for x in (full or []) if x.get("scope") == "admin"]
     rep.check("admin : /api/session rôle admin, profil admin", st == 200 and s.get("role") == "admin" and s["profile"]["id"] == "admin", str(st))
     rep.check("admin : tous les plugins admin du manifeste", st_idx == 200 and admin_ids and all(i in ids for i in admin_ids), ",".join(admin_ids))
-    rep.check("admin : plugin image présent", "image" in ids)
     files = sorted({f for x in (full or []) if x.get("scope") == "admin" for f in (x.get("file"), x.get("css")) if f})
     bad = [f for f in files if adm.req("GET", "/plugins/" + f)[0] != 200]
     rep.check(f"admin : {len(files)} fichiers de plugins admin servis", not bad, ",".join(bad))

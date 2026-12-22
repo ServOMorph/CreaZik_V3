@@ -18,7 +18,7 @@ PLUGINS_DIR = ROOT / "plugins"
 PROFILES_DIR = ROOT / "profiles"
 ADMIN_PLUGINS = ["view-as", "commandes-globales", "programmation", "dynamique", "outils-radio", "jingle-texte", "tests",
                  "pochettes", "gestion", "suivi"]
-USER_FILES = ("styles.js", "image.js", "song.js", "sponsor.js")
+USER_FILES = ("styles.js", "song.js", "sponsor.js")
 ADMIN_FILES = ("view_as.js", "view_as.css", "admin.css", "commandes_globales.js", "programmation.js", "dynamique.js",
                "outils_radio.js", "jingle_texte.js", "tests.js", "pochettes.js", "gestion.js", "suivi.js")
 
@@ -84,7 +84,7 @@ def test_manifest_valid():
     plugins = accounts.load_plugins()
     assert accounts.validate_plugins(plugins, PLUGINS_DIR) == []
     ids = [p["id"] for p in plugins]
-    assert {"styles", "image", "song", "sponsor"} <= set(ids)
+    assert {"styles", "song", "sponsor"} <= set(ids)
     assert [p["id"] for p in plugins if p["scope"] == "admin"] == ADMIN_PLUGINS
     assert all(p["slot"] == "card" for p in plugins if p["scope"] == "admin" and p["id"] not in ("view-as", "commandes-globales"))
     assert accounts.admin_only_files(plugins) == set(ADMIN_FILES)
@@ -104,7 +104,7 @@ def test_profiles_valid():
     for p in profiles.values():
         assert accounts.validate_profile(p, ids) == []
     ts, cl = profiles["traveling-sound"], profiles["classique"]
-    assert ts["plugins"] == ["styles", "image", "song", "sponsor"]
+    assert ts["plugins"] == ["styles", "song", "sponsor"]
     assert ts["sponsor"]["url"].startswith("https://sites.google.com/view/traveling-sound-webradio")
     assert set(ts["ad_groups"]) == {"serenia", "traveling_sound", "radio", "messages"}
     assert ts["jingle_categories"] == ["traveling-sound"]
@@ -125,13 +125,13 @@ def test_build_session_roles():
     assert "profiles" not in anon and anon["view_as"] is None
     user = accounts.build_session("user", "Olive", profile_id="traveling-sound", view_as="classique")
     assert user["profile"]["id"] == "traveling-sound" and user["view_as"] is None
-    assert [p["id"] for p in user["plugins"]] == ["styles", "image", "song", "sponsor"]
+    assert [p["id"] for p in user["plugins"]] == ["styles", "song", "sponsor"]
     assert all(p["scope"] == "user" for p in user["plugins"])
     lost = accounts.build_session("user", "x", profile_id="supprime")
     assert lost["profile"]["id"] == "classique"
     admin = accounts.build_session("admin", "admin")
     assert admin["profile"]["jingle_categories"] is None
-    assert [p["id"] for p in admin["plugins"]] == ["styles", "image", "song", "sponsor"] + ADMIN_PLUGINS
+    assert [p["id"] for p in admin["plugins"]] == ["styles", "song", "sponsor"] + ADMIN_PLUGINS
     assert {p["id"] for p in admin["profiles"]} >= {"classique", "traveling-sound"}
     view = accounts.build_session("admin", "admin", view_as="classique")
     assert view["view_as"] == "classique" and [p["id"] for p in view["plugins"]] == ["styles"] + ADMIN_PLUGINS

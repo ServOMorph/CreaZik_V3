@@ -39,9 +39,30 @@ def test_public_port_has_no_admin(public):
                  "/api/radio/analytics", "/api/catalog/overrides", "/api/covers/review", "/plugins/gestion.js",
                  "/playlists/tests-ace/outputs/playlist_results.json"):
         assert call(public, "GET", path, headers=cookie)[0] in (401, 404), path
-    for path in ("/login", "/api/radio/action", "/api/admin/jingle", "/api/skip", "/api/images", "/api/songs",
+    for path in ("/login", "/api/radio/action", "/api/admin/jingle", "/api/skip", "/api/songs",
                  "/api/dynamics", "/creazik/api/radio/action"):
         assert call(public, "POST", path, body="{}", headers=cookie)[0] in (401, 404), path
+
+
+def test_dev_ui_login_stays_under_prefix(monkeypatch):
+    monkeypatch.setattr(server, "DEV_UNIFIED", True)
+    httpd = serve(server.Handler, "user")
+    try:
+        c = http.client.HTTPConnection("127.0.0.1", httpd.server_address[1], timeout=10)
+        c.request("GET", "/radio.html")
+        r = c.getresponse()
+        assert r.status == 303 and r.getheader("Location") == "/login?next=/radio.html"
+        r.read()
+        c.request("GET", "/radio.html", headers={"X-Forwarded-Prefix": "/creazik"})
+        r = c.getresponse()
+        assert r.getheader("Location") == "/creazik/login?next=/radio.html"
+        r.read()
+        c.close()
+        status, data = call(httpd, "GET", "/login")
+        assert status == 200 and b'action="login"' in data
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
 
 
 def test_prefix(public):

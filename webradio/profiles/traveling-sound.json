@@ -1,7 +1,7 @@
 {
   "id": "traveling-sound",
   "label": "Traveling Sound",
-  "plugins": ["styles", "image", "song", "sponsor"],
+  "plugins": ["styles", "song", "sponsor"],
   "sponsor": {
     "name": "Traveling Sound Web Radio",
     "url": "https://sites.google.com/view/traveling-sound-webradio?pli=1&authuser=0",

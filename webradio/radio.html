@@ -841,7 +841,7 @@
                 <input type="password" id="pwNew" class="field" placeholder="Nouveau mot de passe" autocomplete="new-password">
                 <div class="actions">
                     <button class="btn" type="submit">Changer</button>
-                    <a class="back" href="/logout" target="_top">Déconnexion</a>
+                    <a class="back" href="logout" target="_top">Déconnexion</a>
                     <span class="info" id="pwMsg"></span>
                 </div>
             </form>
@@ -850,7 +850,7 @@
     </div>
 
     <script>
-    if (window.top === window.self) { location.replace("/"); }
+    if (window.top === window.self) { location.replace("./"); }
         const DEFAULTS = {default_weight: 5, weights: {}, jingle_every: 5, jingles_enabled: true, jingle_volume: 0.8,
 favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_playlists: [], thumb_strength: 0.15,
                           ads_enabled: true, ads_every: 5, ad_seconds: 9, ad_offset_s: 10, visual_transition_s: 5,
@@ -907,7 +907,7 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
             allPlaylists = await getJSON('./playlists.json', []);
             settings = JSON.parse(JSON.stringify(Object.assign({}, DEFAULTS, await getJSON('./radio_settings.json', {}))));
             favs = new Set(await getJSON('./favorites.json', []));
-            votes = (await getJSON('/api/votes', {tracks: {}})).tracks || {};
+            votes = (await getJSON('api/votes', {tracks: {}})).tracks || {};
             for (const b of allPlaylists) {
                 const d = await getJSON('./' + b.results, null);
                 const gens = d ? (d.generations || []).map(t => Object.assign({}, t, {_model: t.model || d.model || ''})) : [];
@@ -923,7 +923,7 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
         }
 
         async function applyOverrides() {
-            catalogOv = await getJSON('/api/catalog/overrides', {playlists: {}, tracks: {}});
+            catalogOv = await getJSON('api/catalog/overrides', {playlists: {}, tracks: {}});
             playlists = allPlaylists.filter(b => !(catalogOv.playlists[b.id] || {}).deleted)
                 .map(b => Object.assign({}, b, {label: (catalogOv.playlists[b.id] || {}).label || b.label}));
             results = {};
@@ -936,7 +936,7 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
 
         async function catalogAction(body) {
             try {
-                const r = await fetch('/api/catalog', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+                const r = await fetch('api/catalog', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
                 if (!r.ok) throw new Error(r.status);
             } catch (e) {
                 alert('Échec de l\'opération.');
@@ -981,7 +981,7 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
         const STATUS_LABELS = {positif: 'positif', negatif: 'négatif', sans_avis: 'sans avis', equilibre: 'équilibré', non_evalue: 'non évalué', jamais_diffuse: 'jamais diffusé'};
 
         async function loadAnalytics() {
-            analytics = await getJSON('/api/radio/analytics', null);
+            analytics = await getJSON('api/radio/analytics', null);
             renderAnalytics();
         }
 
@@ -1089,7 +1089,7 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
 
         async function loadProgramLibrary() {
             try {
-                const r = await fetch('/api/radio/library');
+                const r = await fetch('api/radio/library');
                 if (!r.ok) throw new Error(r.status);
                 programLibrary = await r.json();
                 renderProgramLibrary();
@@ -1100,7 +1100,7 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
 
         async function refreshProgram() {
             try {
-                const r = await fetch('/api/radio/state?t=' + Date.now());
+                const r = await fetch('api/radio/state?t=' + Date.now());
                 if (!r.ok) throw new Error(r.status);
                 programState = await r.json();
                 renderProgramState();
@@ -1146,7 +1146,7 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
             const msg = document.getElementById('programMessage');
             msg.textContent = 'Ajout en cours…';
             try {
-                const r = await fetch('/api/radio/action', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action, ...data})});
+                const r = await fetch('api/radio/action', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action, ...data})});
                 if (!r.ok) throw new Error(r.status);
                 programState = await r.json();
                 renderProgramState();
@@ -1158,7 +1158,7 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
             const label = btn.textContent;
             btn.disabled = true;
             try {
-                const r = await fetch('/api/radio/action', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action, ...data})});
+                const r = await fetch('api/radio/action', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action, ...data})});
                 if (!r.ok) throw new Error(r.status);
                 programState = await r.json();
                 renderProgramState();
@@ -1171,7 +1171,7 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
         function addProgramPlaylist(id) { addProgram('playlist_next', {id}); }
 
         async function loadStats() {
-            const st = await getJSON('/api/radio/stats', []);
+            const st = await getJSON('api/radio/stats', []);
             shares = {};
             trackShares = {};
             st.forEach(p => {
@@ -1187,7 +1187,7 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
             clearTimeout(saveTimer);
             saveTimer = setTimeout(async () => {
                 try {
-                    const r = await fetch('/api/radio', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(settings)});
+                    const r = await fetch('api/radio', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(settings)});
                     if (!r.ok) throw new Error(r.status);
                     el.textContent = 'Enregistré - pris en compte au prochain morceau';
                     loadStats().then(refreshCounts);
@@ -1291,7 +1291,7 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
         async function resetVotes(key) {
             if (!confirm('Remettre à zéro les pouces de ce morceau ?')) return;
             try {
-                await fetch('/api/votes/reset', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({key})});
+                await fetch('api/votes/reset', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({key})});
             } catch (e) {}
             votes[key] = {up: 0, down: 0};
             renderLists();
@@ -1380,7 +1380,7 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
                 btn.innerHTML = favs.has(k) ? '&#9733;' : '&#9734;';
             });
             try {
-                await fetch('/api/favorites', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify([...favs])});
+                await fetch('api/favorites', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify([...favs])});
             } catch (e) { flash('Échec de l\'enregistrement des favoris'); }
             if (catFilter === 'fav') renderLists();
         }
@@ -1516,7 +1516,7 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
 
         async function loadCatalogComments() {
             const box = document.getElementById('comList');
-            const items = await getJSON('/api/comments', []);
+            const items = await getJSON('api/comments', []);
             box.className = '';
             box.innerHTML = items.length ? items.slice(0, 50).map(c => `<div class="com-row">
                 <b>${esc(c.name)}</b> <span class="meta">${esc(String(c.ts || '').replace('T', ' '))}${c.track ? ' &middot; ' + esc(c.track) : ''}</span>
@@ -1527,7 +1527,7 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
         async function deleteComment(id) {
             if (!confirm('Supprimer ce commentaire ?')) return;
             try {
-                await fetch('/api/comments/delete', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id})});
+                await fetch('api/comments/delete', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id})});
             } catch (e) {}
             loadCatalogComments();
         }
@@ -1641,9 +1641,9 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
 
         async function checkMe() {
             try {
-                const r = await fetch('/api/me');
+                const r = await fetch('api/me');
                 const me = await r.json();
-                if (!me.admin) { window.top.location.href = '/login'; return; }
+                if (!me.admin) { window.top.location.href = 'login'; return; }
                 document.getElementById('pwWarn').style.display = me.default_password ? 'block' : 'none';
             } catch (e) {}
         }
@@ -1653,7 +1653,7 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
             const msg = document.getElementById('pwMsg');
             msg.textContent = '';
             try {
-                const r = await fetch('/api/admin/password', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                const r = await fetch('api/admin/password', {method: 'POST', headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({old: document.getElementById('pwOld').value, new: document.getElementById('pwNew').value})});
                 if (r.ok) {
                     msg.textContent = 'Mot de passe modifié';
@@ -1797,7 +1797,7 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
                 return;
             }
             try {
-                const r = await fetch('/api/content', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(parsed)});
+                const r = await fetch('api/content', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(parsed)});
                 msg.textContent = r.ok ? 'Textes enregistrés' : 'Échec de l\'enregistrement';
             } catch (e) {
                 msg.textContent = 'Échec de l\'enregistrement';
@@ -1812,7 +1812,7 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
         }
 
         async function loadDynamics() {
-            const d = await getJSON('/api/radio/dynamics', null);
+            const d = await getJSON('api/radio/dynamics', null);
             if (!d) return;
             const svg = document.getElementById('dynChart');
             const x = h => 10 + (h / 24) * 280;

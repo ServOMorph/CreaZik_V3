@@ -16,7 +16,6 @@ sys.path.insert(0, str(HERE.parent / "TEXTES" / "tools"))
 import check_lyrics
 import generate_lyrics
 import gpu
-from user_images import CTRL_RE, ID_RE, clean_prompt, now_iso
 
 PID = "creations-auditeurs"
 LABEL = "Créations des auditeurs"
@@ -72,6 +71,24 @@ Tu reçois la description musicale libre d'un auditeur. Tu réponds uniquement p
 Pas d'indication de jeu ni de production dans les paroles (rythme, instruments, fade out, solo) : les sections instrumentales restent sans texte, les parenthèses ne servent qu'aux choeurs chantés.
 Si l'auditeur cite un artiste ou une oeuvre, ce n'est qu'une indication de style : n'en reprends jamais le nom, ni dans le titre, ni dans le caption, ni dans les paroles, et n'imite aucune parole existante.
 Si la description demande un contenu haineux, violent, sexuel explicite ou visant une personne réelle, écris à la place une chanson légère et bienveillante sur la musique."""
+
+
+ID_RE = re.compile(r"^[0-9a-f]{32}$")
+CTRL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+PROMPT_MAX = 300
+
+
+def clean_prompt(value):
+    if not isinstance(value, str):
+        return None
+    text = " ".join(CTRL_RE.sub(" ", value).split())
+    if not text or len(text) > PROMPT_MAX:
+        return None
+    return text
+
+
+def now_iso():
+    return datetime.now().astimezone().isoformat(timespec="seconds")
 
 
 class SongError(Exception):

@@ -741,12 +741,12 @@
                 if (r.ok) playlists = await r.json();
             } catch (e) {}
             try {
-                const me = await fetch('/api/me');
+                const me = await fetch('api/me');
                 if (me.ok) isAdmin = (await me.json()).admin;
             } catch (e) {}
             if (isAdmin) {
                 try {
-                    const o = await fetch('/api/catalog/overrides');
+                    const o = await fetch('api/catalog/overrides');
                     if (o.ok) catalogOv = await o.json();
                 } catch (e) {}
                 playlists = playlists.filter(b => !(catalogOv.playlists[b.id] || {}).deleted)
@@ -950,7 +950,7 @@
             }
             if (isAdmin) {
                 try {
-                    await fetch('/api/favorites', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify([...favs])});
+                    await fetch('api/favorites', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify([...favs])});
                 } catch (e) {}
             } else {
                 try { localStorage.setItem('favsLocal', JSON.stringify([...favs])); } catch (e) {}
@@ -1004,7 +1004,7 @@
             const confirmed = confirm('Lancer la génération ? Utilise plutôt services.ps1 start.');
             if (confirmed) {
                 alert('Génération demandée.');
-                fetch('/api/run-playlist', { method: 'POST' })
+                fetch('api/run-playlist', { method: 'POST' })
                     .then(() => setTimeout(loadData, 2000))
                     .catch(() => console.log('Génération en ligne de commande : python generate.py playlists/<id>/config.json'));
             }
@@ -1195,7 +1195,7 @@
 
         async function loadComments() {
             try {
-                const r = await fetch('/api/comments');
+                const r = await fetch('api/comments');
                 if (!r.ok) return;
                 const items = await r.json();
                 document.getElementById('comList').innerHTML = items.length ? items.map(c => `
@@ -1219,7 +1219,7 @@
             hint.textContent = '';
             const track = mixCurrent ? document.getElementById('mixNow').textContent : '';
             try {
-                const r = await fetch('/api/comments', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                const r = await fetch('api/comments', {method: 'POST', headers: {'Content-Type': 'application/json'},
                                                         body: JSON.stringify({name, text, track})});
                 if (r.ok) {
                     document.getElementById('comText').value = '';
@@ -1240,7 +1240,7 @@
         async function deleteComment(id) {
             if (!confirm('Supprimer ce commentaire ?')) return;
             try {
-                await fetch('/api/comments/delete', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id})});
+                await fetch('api/comments/delete', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id})});
             } catch (e) {}
             loadComments();
         }

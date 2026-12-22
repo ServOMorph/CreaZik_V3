@@ -44,6 +44,8 @@ function Start-Missing {
     }
 }
 
+$env:CREAZIK_DEV_UNIFIED = '1'
+
 switch ($Action) {
     'stop'    { Stop-Services; Write-Host 'arrete. Pensez a relancer : .\services.ps1 start' }
     'start'   { Start-Missing }

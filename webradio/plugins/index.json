@@ -1,6 +1,5 @@
 [
   {"id": "styles", "title": "Choisir mes styles", "scope": "user", "slot": "card", "file": "styles.js", "css": null},
-  {"id": "image", "title": "Créer une image", "scope": "user", "slot": "card", "file": "image.js", "css": null},
   {"id": "song", "title": "Créer un morceau", "scope": "user", "slot": "card", "file": "song.js", "css": null},
   {"id": "sponsor", "title": "Lien partenaire", "scope": "user", "slot": "footer", "file": "sponsor.js", "css": null},
   {"id": "view-as", "title": "Voir comme un profil", "scope": "admin", "slot": "top", "file": "view_as.js", "css": "view_as.css"},

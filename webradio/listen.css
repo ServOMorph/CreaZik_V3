@@ -633,13 +633,11 @@ button:disabled { opacity: 0.45; cursor: default; }
 }
 .img-item.is-ready { border-color: var(--a1); }
 .img-item.is-error { border-color: var(--err); }
-.img-thumb { flex: 0 0 auto; width: 56px; height: 56px; border-radius: 8px; object-fit: cover; background: rgba(0, 0, 0, 0.3); }
 .img-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .img-prompt { font-size: var(--fs-s); overflow-wrap: anywhere; }
 .img-state { font-size: var(--fs-xs); color: var(--muted); }
 .img-item.is-error .img-state { color: var(--err); }
 .img-item.is-ready .img-state { color: var(--ok); }
-.user-image { z-index: 3; }
 
 .ticker {
   width: auto;
