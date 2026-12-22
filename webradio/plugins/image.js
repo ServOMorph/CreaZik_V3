@@ -4,7 +4,7 @@
     const STORE = 'userImages';
     const POLL_MS = 3000;
     const KEEP = 10;
-    const JINGLE = '/jingles/systeme/image_prete.mp3';
+    const JINGLE = 'jingles/systeme/image_prete.mp3';
     const MAX = 300;
 
     function stateText(it) {
@@ -50,7 +50,7 @@
             function render() {
                 list.innerHTML = items.slice().reverse().map(it => {
                     const cls = it.status === 'ready' ? ' is-ready' : (it.status === 'error' || it.status === 'missing' ? ' is-error' : '');
-                    const thumb = it.status === 'ready' ? '<img class="img-thumb" alt="" src="/user_images/' + esc(it.id) + '.png">' : '<span class="img-thumb" aria-hidden="true"></span>';
+                    const thumb = it.status === 'ready' ? '<img class="img-thumb" alt="" src="user_images/' + esc(it.id) + '.png">' : '<span class="img-thumb" aria-hidden="true"></span>';
                     return '<li class="img-item' + cls + '">' + thumb + '<span class="img-text"><span class="img-prompt">' + esc(it.prompt)
                         + '</span><span class="img-state">' + esc(stateText(it)) + '</span></span></li>';
                 }).join('');
@@ -86,14 +86,14 @@
                 for (const it of items.filter(x => x.status === 'queued' || x.status === 'running')) {
                     let st = null;
                     try {
-                        const r = await ctx.fetch('/api/images/' + encodeURIComponent(it.id) + '?t=' + Date.now());
+                        const r = await ctx.fetch('api/images/' + encodeURIComponent(it.id) + '?t=' + Date.now());
                         if (r.status === 404) st = {status: 'missing'};
                         else if (r.ok) st = await r.json();
                     } catch (e) {}
                     if (!st) continue;
                     it.status = st.status;
                     it.state = st;
-                    if (st.status === 'ready') onReady(st.image || '/user_images/' + it.id + '.png');
+                    if (st.status === 'ready') onReady(st.image || 'user_images/' + it.id + '.png');
                 }
                 save();
                 render();
@@ -109,7 +109,7 @@
                 ctx.unlockAudio();
                 btn.disabled = true;
                 try {
-                    const r = await ctx.postJSON('/api/images', {prompt});
+                    const r = await ctx.postJSON('api/images', {prompt});
                     const d = await r.json().catch(() => ({}));
                     if (r.ok && d.id) {
                         items.push({id: d.id, prompt, status: d.status, state: d});

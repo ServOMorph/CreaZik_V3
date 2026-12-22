@@ -57,7 +57,7 @@
                 render();
                 b.blur();
                 try {
-                    const r = await ctx.postJSON('/api/dynamics', {key, level: next});
+                    const r = await ctx.postJSON('api/dynamics', {key, level: next});
                     if (!r.ok) throw new Error(r.status);
                 } catch (e) {
                     if (prev) map[key] = prev; else delete map[key];

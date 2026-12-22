@@ -28,6 +28,14 @@
       ]
     }
   ],
+  "anim_ads": [
+    {
+      "anim": "robot",
+      "headline": "CréaZik IA WebRadio",
+      "sub": "100 % IA locale",
+      "cta": "Une démarche sobre et responsable"
+    }
+  ],
   "messages": [
     {
       "headline": "Salut Olive, ça farte ?",

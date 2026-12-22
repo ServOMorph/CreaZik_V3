@@ -41,7 +41,7 @@
 
             async function loadCovers() {
                 if (coversBusy) return;
-                const d = await ctx.getJSON('/api/covers/review', null);
+                const d = await ctx.getJSON('api/covers/review', null);
                 if (!d || !Array.isArray(d.items)) {
                     if (!coversData) box.innerHTML = '<div class="prog-empty">Pochettes indisponibles.</div>';
                     return;
@@ -53,7 +53,7 @@
             async function coversVerdict(key, verdict) {
                 coversBusy = true;
                 try {
-                    const r = await ctx.postJSON('/api/covers/verdict', {key, verdict});
+                    const r = await ctx.postJSON('api/covers/verdict', {key, verdict});
                     if (r.ok) {
                         const res = await r.json();
                         const it = coversData.items.find(x => x.key === key);

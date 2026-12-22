@@ -56,6 +56,17 @@ def finalize(wav_path, mp3_path):
     return float(out.stdout)
 
 
+def dress(voice_wav, music, out_wav, seconds=10):
+    fmt = "aresample=44100,aformat=channel_layouts=stereo"
+    norm = "loudnorm=I=-14:TP=-1:LRA=7,aresample=44100"
+    graph = (f"[0:a]atrim=0:{seconds},asetpts=N/SR/TB,{fmt},{norm},afade=t=in:d=1,afade=t=out:st={seconds - 1}:d=1[a];"
+             f"[1:a]{fmt},{norm},apad=pad_dur=0.3[b];"
+             f"[2:a]atrim={seconds}:{2 * seconds},asetpts=N/SR/TB,{fmt},{norm},afade=t=in:d=1,afade=t=out:st={seconds - 2}:d=2[c];"
+             "[a][b][c]concat=n=3:v=0:a=1[out]")
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(music), "-i", str(voice_wav),
+                    "-i", str(music), "-filter_complex", graph, "-map", "[out]", str(out_wav)], check=True)
+
+
 def register(spoken, display, duration, n, model=MODEL):
     data = json.loads(RESULTS.read_text(encoding="utf-8")) if RESULTS.exists() else {"playlist": LABEL, "model": MODEL, "generations": []}
     data["generations"].append({
@@ -86,6 +97,7 @@ def main():
     p.add_argument("--sans-diffusion", action="store_true", help="Générer sans programmer la diffusion")
     p.add_argument("--moteur", choices=("chatterbox", "kokoro"), default="chatterbox",
                    help="chatterbox (voix CréaZik, plusieurs minutes) ou kokoro (rapide, voix ff_siwis)")
+    p.add_argument("--habillage", default=None, help="MP3 joué 10 s avant et 10 s après le texte")
     p.add_argument("--json", action="store_true", help="Écrire le résultat en JSON sur la dernière ligne")
     a = p.parse_args()
 
@@ -97,6 +109,10 @@ def main():
     with tempfile.TemporaryDirectory() as tmpdir:
         wav = Path(tmpdir) / "voix.wav"
         (synthesize_kokoro if a.moteur == "kokoro" else synthesize)(a.texte, wav)
+        if a.habillage:
+            dressed = Path(tmpdir) / "habille.wav"
+            dress(wav, Path(a.habillage).resolve(), dressed)
+            wav = dressed
         duration = finalize(wav, mp3)
     (OUT / f"{n:02d}_annonce.wav.feat.json").write_text(json.dumps({"duration_s": duration}), encoding="utf-8")
     register(a.texte, a.affiche or a.texte, duration, n, KOKORO_MODEL if a.moteur == "kokoro" else MODEL)

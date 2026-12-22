@@ -26,7 +26,7 @@
                 fit();
             });
             this.load = () => {
-                if (!frame.getAttribute('src')) frame.src = '/radio.html';
+                if (!frame.getAttribute('src')) frame.src = 'radio.html';
             };
         },
         open() {

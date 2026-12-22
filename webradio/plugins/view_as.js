@@ -22,7 +22,7 @@
                 select.disabled = true;
                 hint.textContent = '';
                 try {
-                    const r = await ctx.postJSON('/api/session/view-as', {profile: select.value});
+                    const r = await ctx.postJSON('api/session/view-as', {profile: select.value});
                     if (r.ok) {
                         location.reload();
                         return;

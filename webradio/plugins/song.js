@@ -72,7 +72,7 @@
                 for (const it of items.filter(x => x.status === 'queued' || x.status === 'running')) {
                     let st = null;
                     try {
-                        const r = await ctx.fetch('/api/songs/' + encodeURIComponent(it.id) + '?t=' + Date.now());
+                        const r = await ctx.fetch('api/songs/' + encodeURIComponent(it.id) + '?t=' + Date.now());
                         if (r.status === 404) st = {status: 'missing'};
                         else if (r.ok) st = await r.json();
                     } catch (e) {}
@@ -93,7 +93,7 @@
                 if (!prompt) return;
                 btn.disabled = true;
                 try {
-                    const r = await ctx.postJSON('/api/songs', {prompt});
+                    const r = await ctx.postJSON('api/songs', {prompt});
                     const d = await r.json().catch(() => ({}));
                     if (r.ok && d.id) {
                         items.push({id: d.id, prompt, status: d.status, state: d});

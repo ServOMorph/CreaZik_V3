@@ -164,6 +164,7 @@ def srv(tmp_path_factory):
     server.STATE.session_secret = bytes(range(32))
     accounts.add_account("Olive", "Olive", "traveling-sound")
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+    server.DEV_UNIFIED = True
     httpd.interface = "user"
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     yield server, httpd.server_address[1]

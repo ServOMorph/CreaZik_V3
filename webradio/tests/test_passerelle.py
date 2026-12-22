@@ -1,0 +1,69 @@
+import http.client
+import json
+import threading
+from http.server import ThreadingHTTPServer
+
+import pytest
+
+import annonce_api
+import server
+
+
+def serve(handler, interface=None):
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    httpd.interface = interface
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd
+
+
+def call(httpd, method, path, body=None, headers=None):
+    c = http.client.HTTPConnection("127.0.0.1", httpd.server_address[1], timeout=10)
+    c.request(method, path, body=body, headers=headers or {})
+    r = c.getresponse()
+    data = r.read()
+    c.close()
+    return r.status, data
+
+
+@pytest.fixture
+def public():
+    httpd = serve(server.Handler, "user")
+    yield httpd
+    httpd.shutdown()
+    httpd.server_close()
+
+
+def test_public_port_has_no_admin(public):
+    cookie = {"Cookie": f"{server.COOKIE}={server.STATE.session_value()}", "Content-Type": "application/json"}
+    for path in ("/radio.html", "/ui.html", "/login", "/api/tests", "/api/suivi", "/api/radio/library",
+                 "/api/radio/analytics", "/api/catalog/overrides", "/api/covers/review", "/plugins/gestion.js",
+                 "/playlists/tests-ace/outputs/playlist_results.json"):
+        assert call(public, "GET", path, headers=cookie)[0] in (401, 404), path
+    for path in ("/login", "/api/radio/action", "/api/admin/jingle", "/api/skip", "/api/images", "/api/songs",
+                 "/api/dynamics", "/creazik/api/radio/action"):
+        assert call(public, "POST", path, body="{}", headers=cookie)[0] in (401, 404), path
+
+
+def test_prefix(public):
+    assert call(public, "GET", "/creazik")[0] == 303
+    assert call(public, "GET", "/creazik/")[0] == 200
+    status, data = call(public, "GET", "/creazik/api/session")
+    assert status == 200 and json.loads(data)["public"] is True
+
+
+def test_announce_api(monkeypatch):
+    monkeypatch.setattr(annonce_api.Handler, "token", "secret")
+    monkeypatch.setattr(annonce_api, "SENT", [])
+    jobs = []
+    monkeypatch.setattr(annonce_api.JOBS, "put", jobs.append)
+    httpd = serve(annonce_api.Handler)
+    good = {"Authorization": "Bearer secret"}
+    body = json.dumps({"text": "Le branchement de la webradio est prêt."})
+    try:
+        assert call(httpd, "POST", "/api/annonce", body)[0] == 401
+        assert call(httpd, "POST", "/api/annonce", json.dumps({"text": "a" * 201}), good)[0] == 400
+        codes = [call(httpd, "POST", "/api/annonce", body, good)[0] for _ in range(7)]
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+    assert codes == [202] * 6 + [429] and len(jobs) == 6

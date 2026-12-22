@@ -127,7 +127,7 @@
             }
 
             async function loadTests() {
-                const d = await ctx.getJSON('/api/tests', null);
+                const d = await ctx.getJSON('api/tests', null);
                 if (!d || !Array.isArray(d.items)) return;
                 const num = f => parseInt((f.split('/').pop().match(/^(\d+)/) || [0, 0])[1], 10);
                 testsItems = d.items.slice().sort((a, b) => String(b.generated_at || '').localeCompare(String(a.generated_at || '')) || num(b.file) - num(a.file));
@@ -147,13 +147,13 @@
                 const it = testsItems.find(x => x.file === file);
                 if (!it || it.played) return;
                 it.played = true;
-                testsPost('/api/tests/played', {file});
+                testsPost('api/tests/played', {file});
             }
 
             async function playTestFile(item) {
                 if (adm.isListening()) adm.stopListening();
                 if (testsCur !== item.file) {
-                    testAudio.src = '/' + item.file + '?v=' + encodeURIComponent(item.generated_at || '');
+                    testAudio.src = item.file + '?v=' + encodeURIComponent(item.generated_at || '');
                     testsCur = item.file;
                 }
                 try {
@@ -192,7 +192,7 @@
                     if (testsCur === item.file && testing) stopTest(); else playTestFile(item);
                 } else if (act === 'up' || act === 'down') {
                     const vote = item.vote === act ? 'none' : act;
-                    if (await testsPost('/api/tests/vote', {file: item.file, vote})) {
+                    if (await testsPost('api/tests/vote', {file: item.file, vote})) {
                         item.vote = vote === 'none' ? '' : vote;
                         renderTests();
                     }
@@ -209,14 +209,14 @@
                 } else if (act === 'save') {
                     const ta = $('testNote');
                     const text = ta ? ta.value.trim() : '';
-                    if (await testsPost('/api/tests/comment', {file: item.file, text})) {
+                    if (await testsPost('api/tests/comment', {file: item.file, text})) {
                         item.comment = text;
                         testsEditing = '';
                         renderTests();
                     }
                 } else if (act === 'delete') {
                     if (!confirm('Supprimer définitivement cette version de test ?')) return;
-                    if (await testsPost('/api/tests/delete', {file: item.file})) {
+                    if (await testsPost('api/tests/delete', {file: item.file})) {
                         if (testsCur === item.file) {
                             testing = false;
                             testAudio.pause();

@@ -70,7 +70,7 @@
                 timer = null;
                 for (const it of items.filter(x => x.status === 'queued' || x.status === 'running')) {
                     try {
-                        const r = await ctx.fetch('/api/admin/jingle/' + encodeURIComponent(it.id) + '?t=' + Date.now());
+                        const r = await ctx.fetch('api/admin/jingle/' + encodeURIComponent(it.id) + '?t=' + Date.now());
                         if (r.status === 404) Object.assign(it, {status: 'missing'});
                         else if (r.ok) Object.assign(it, await r.json());
                     } catch (e) {}
@@ -89,7 +89,7 @@
                 if (!text) return;
                 btn.disabled = true;
                 try {
-                    const r = await ctx.postJSON('/api/admin/jingle', {text, engine});
+                    const r = await ctx.postJSON('api/admin/jingle', {text, engine});
                     const d = await r.json().catch(() => ({}));
                     if (r.ok && d.id) {
                         items.push(d);

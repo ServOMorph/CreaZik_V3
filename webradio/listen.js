@@ -7,7 +7,7 @@
     const PRELOAD_S = 25;
     const SLEW_PER_S = 4;
     const POLL_MS = 2000;
-    const SILENT_WAV = '/silence.wav';
+    const SILENT_WAV = 'silence.wav';
     const USER_HEADERS = Object.freeze({'X-Creazik-Ui': 'user'});
     let UI_HEADERS = USER_HEADERS;
     let adminSession = false;
@@ -334,7 +334,7 @@
         const sent = Date.now() / 1000;
         let st;
         try {
-            const r = await fetch('/api/radio/state?t=' + Date.now());
+            const r = await fetch('api/radio/state?t=' + Date.now());
             if (!r.ok) return;
             st = await r.json();
         } catch (e) {
@@ -892,7 +892,7 @@
     }
 
     async function loadVotes() {
-        votes = Object.assign({tracks: {}, mine: {}}, await getJSON('/api/votes', {tracks: {}, mine: {}}));
+        votes = Object.assign({tracks: {}, mine: {}}, await getJSON('api/votes', {tracks: {}, mine: {}}));
         updateThumbs();
     }
 
@@ -945,8 +945,8 @@
             apply(await r.json());
         };
         try {
-            if (mine[kind] > 0 || mine[other] > 0) await post('/api/vote/reset', {key});
-            if (!(mine[kind] > 0)) await post('/api/vote', {key, vote: kind, count: 1});
+            if (mine[kind] > 0 || mine[other] > 0) await post('api/vote/reset', {key});
+            if (!(mine[kind] > 0)) await post('api/vote', {key, vote: kind, count: 1});
         } catch (e) {}
         voteBusy = false;
         updateThumbs();
@@ -977,7 +977,7 @@
         const key = current.key;
         delete pendingVotes[key];
         try {
-            const r = await fetch('/api/vote/reset', {method: 'POST', headers: Object.assign({'Content-Type': 'application/json'}, UI_HEADERS),
+            const r = await fetch('api/vote/reset', {method: 'POST', headers: Object.assign({'Content-Type': 'application/json'}, UI_HEADERS),
                                                       body: JSON.stringify({key})});
             if (!r.ok) throw new Error(r.status);
             const res = await r.json();
@@ -996,7 +996,7 @@
                 const count = batch[key][kind];
                 if (!count) continue;
                 try {
-                    const r = await fetch('/api/vote', {method: 'POST', headers: Object.assign({'Content-Type': 'application/json'}, UI_HEADERS),
+                    const r = await fetch('api/vote', {method: 'POST', headers: Object.assign({'Content-Type': 'application/json'}, UI_HEADERS),
                                                         body: JSON.stringify({key, vote: kind, count})});
                     if (r.ok) {
                         const res = await r.json();
@@ -1221,6 +1221,8 @@
             }));
             const travel = (ts.ads || []).map(a => Object.assign({}, a, {kind: 'ts', url: ts.url || '', label: 'Écouter Traveling Sound Web Radio'}));
             const messages = (content.messages || []).map(m => Object.assign({}, m, {radio: true, kind: 'radio'}));
+            (content.anim_ads || []).forEach(a => radio.push(Object.assign({}, a, {radio: true, kind: 'radio'})));
+            if ((content.anim_ads || []).length && window.CreaMotion && window.CreaMotion.robot) window.CreaMotion.robot.load();
             const groups = profile && Array.isArray(profile.ad_groups) ? profile.ad_groups : null;
             const allow = g => !groups || groups.includes(g);
             panelAdsList = [[serenia, 'serenia'], [travel, 'traveling_sound'], [radio, 'radio'], [messages, 'messages']]
@@ -1310,11 +1312,18 @@
             } else {
                 const adItem = panelAdAt(n);
                 drawAdBackground(w, h, t, local, n, adItem && (adItem.radio ? 'radio' : (adItem.kind === 'ts' ? 'ts' : null)));
-                designs[n % designs.length].draw(adCtx, w, h, local, AD_SLOT_S, adItem, data);
+                adDesign(adItem, n).draw(adCtx, w, h, local, AD_SLOT_S, adItem, data);
             }
         } finally {
             adCtx.restore();
         }
+    }
+
+    function adDesign(item, n) {
+        const robot = window.CreaMotion.robot;
+        if (item && item.anim === 'robot' && robot && robot.ready()) return robot;
+        const designs = window.CreaMotion.ads;
+        return designs[n % designs.length];
     }
 
     function revealPath(style, w, h, e) {
@@ -1377,13 +1386,12 @@
     }
 
     function drawAdPhase(w, h, t, local) {
-        const designs = window.CreaMotion.ads;
         const n = Math.max(0, adN);
         const item = panelAdAt(n);
         adCtx.save();
         try {
             drawAdBackground(w, h, t, local, n, item && (item.radio ? 'radio' : (item.kind === 'ts' ? 'ts' : null)));
-            designs[n % designs.length].draw(adCtx, w, h, local, AD_PHASE_S, item, data);
+            adDesign(item, n).draw(adCtx, w, h, local, AD_PHASE_S, item, data);
         } finally {
             adCtx.restore();
         }
@@ -1646,9 +1654,9 @@
                 && (e.scope !== 'admin' || adminSession));
         const sheets = new Set();
         entries.forEach(e => { if (e.css && /^[\w-]+\.css$/.test(e.css)) sheets.add(e.css); });
-        await Promise.all(Array.from(sheets).map(css => loadAsset('link', {rel: 'stylesheet', href: '/plugins/' + css})));
+        await Promise.all(Array.from(sheets).map(css => loadAsset('link', {rel: 'stylesheet', href: 'plugins/' + css})));
         const scripts = new Set(entries.map(e => e.file));
-        await Promise.all(Array.from(scripts).map(f => loadAsset('script', {src: '/plugins/' + f})));
+        await Promise.all(Array.from(scripts).map(f => loadAsset('script', {src: 'plugins/' + f})));
         let cards = 0;
         entries.forEach(e => { if (mountPlugin(e)) cards += 1; });
         const section = $('plugins');
@@ -1656,7 +1664,7 @@
     }
 
     async function loadSession() {
-        session = await getJSON('/api/session', {role: 'anon', user: null, profile: null, plugins: [], view_as: null});
+        session = await getJSON('api/session', {role: 'anon', user: null, profile: null, plugins: [], view_as: null});
         profile = session && session.profile ? session.profile : null;
         adminSession = !!session && session.role === 'admin';
         UI_HEADERS = adminSession ? {} : USER_HEADERS;
@@ -1665,21 +1673,24 @@
         const icon = $('sessionIcon');
         if (icon) {
             const label = logged ? 'Déconnexion' + (session.user ? ' (' + session.user + ')' : '') : 'Connexion';
-            icon.setAttribute('href', logged ? '/logout' : '/login');
+            icon.setAttribute('href', logged ? 'logout' : 'login');
             icon.dataset.mode = logged ? (session.role === 'admin' ? 'admin' : 'user') : 'login';
             icon.setAttribute('aria-label', label);
             icon.title = label;
         }
         const text = $('sessionText');
         if (text) {
-            text.setAttribute('href', logged ? '/logout' : '/login');
+            text.setAttribute('href', logged ? 'logout' : 'login');
             text.textContent = logged ? 'Déconnexion' + (session.user ? ' (' + session.user + ')' : '') : 'Connexion';
         }
+        const closed = !!(session && session.public && !logged);
+        if (icon) icon.hidden = closed;
+        if (text) text.parentElement.hidden = closed;
     }
 
     async function radioAction(body) {
         try {
-            const r = await fetch('/api/radio/action', {method: 'POST', headers: {'Content-Type': 'application/json'},
+            const r = await fetch('api/radio/action', {method: 'POST', headers: {'Content-Type': 'application/json'},
                                                         body: JSON.stringify(body)});
             const st = await r.json().catch(() => null);
             if (st && st.active) {
@@ -1728,7 +1739,7 @@
     async function loadComments() {
         const key = current && !current.jingle ? current.key : '';
         commentsKey = key;
-        const list = await getJSON('/api/comments' + (key ? '?key=' + encodeURIComponent(key) : ''), []);
+        const list = await getJSON('api/comments' + (key ? '?key=' + encodeURIComponent(key) : ''), []);
         if (commentsKey !== key) return;
         comments = list;
         if (!featuredId || !comments.some(c => c.id === featuredId)) {
@@ -1746,7 +1757,7 @@
         hint.classList.remove('error', 'ok');
         const track = current ? ((current.jingle ? 'Jingle' : trackTitle(current)) + ' - ' + $('nowSub').textContent) : '';
         try {
-            const r = await fetch('/api/comments', {method: 'POST', headers: {'Content-Type': 'application/json'},
+            const r = await fetch('api/comments', {method: 'POST', headers: {'Content-Type': 'application/json'},
                                                     body: JSON.stringify({name, text, track, key: current && !current.jingle ? current.key : ''})});
             if (r.ok) {
                 $('comText').value = '';

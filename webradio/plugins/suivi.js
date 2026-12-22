@@ -44,7 +44,7 @@
             async function load() {
                 if (ctx.body.hidden || document.hidden) return;
                 try {
-                    const r = await ctx.fetch('/api/suivi?t=' + Date.now(), {cache: 'no-store'});
+                    const r = await ctx.fetch('api/suivi?t=' + Date.now(), {cache: 'no-store'});
                     if (!r.ok) throw new Error(r.status);
                     const data = await r.json();
                     const sig = JSON.stringify(data);

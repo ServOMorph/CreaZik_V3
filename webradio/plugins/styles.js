@@ -43,7 +43,7 @@
                 const ids = new Set(chosen);
                 ctx.playList(pool(ids), () => pool(ids));
             });
-            ctx.getJSON('/api/radio/styles', []).then(list => {
+            ctx.getJSON('api/radio/styles', []).then(list => {
                 styles = Array.isArray(list) ? list : [];
                 render();
             });

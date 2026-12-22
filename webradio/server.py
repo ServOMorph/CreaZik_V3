@@ -29,7 +29,9 @@ COOKIE = "creazik_admin"
 SESSION_COOKIE = "creazik_session"
 VIEW_AS_COOKIE = "creazik_view_as"
 PUBLIC_SKIP = True
-DEV_UNIFIED = True
+URL_PREFIX = "/creazik"
+PRIVATE_PREFIXES = ("/playlists/tests-ace/", "/playlists/tests-modeles/")
+DEV_UNIFIED = os.environ.get("CREAZIK_DEV_UNIFIED") == "1"
 MAX_BODY = 256 * 1024
 PBKDF2_ROUNDS = 200_000
 LOGIN_WINDOW_S = 60
@@ -45,7 +47,7 @@ ADMIN_POST_TARGETS = {
 }
 
 STATIC_FILES = {"/user.html", "/silence.wav", "/listen.css", "/listen.js", "/mascot.js", "/visuals.js", "/cover-placeholder.png",
-                "/traveling-sound.png", "/scenes.js", "/transitions.js", "/motion.js", "/scenes_spec.json", "/radio_content.json",
+                "/traveling-sound.png", "/pub-robot.jpg", "/scenes.js", "/transitions.js", "/motion.js", "/scenes_spec.json", "/radio_content.json",
                 "/playlists.json", "/favorites.json", "/radio_settings.json", "/fonts/Sora-latin.woff2",
                 "/jingles/systeme/image_prete.mp3", "/plugins/index.json"}
 STATIC_PATTERNS = [
@@ -505,6 +507,8 @@ class Handler(SimpleHTTPRequestHandler):
         return ip
 
     def _is_admin(self):
+        if self._is_user_interface():
+            return False
         for part in self.headers.get("Cookie", "").split(";"):
             k, _, v = part.strip().partition("=")
             if k == COOKIE and hmac.compare_digest(v, STATE.session_value()):
@@ -606,6 +610,10 @@ class Handler(SimpleHTTPRequestHandler):
         self._route(head=True)
 
     def _route(self, head):
+        if self.path.split("?")[0] == URL_PREFIX:
+            self._redirect(URL_PREFIX + "/")
+            return
+        self._strip_prefix()
         parts = urlsplit(self.path)
         path = unquote(parts.path)
         if "\x00" in path or ".." in path.split("/"):
@@ -621,8 +629,11 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/logout":
             self._redirect("/", [("Set-Cookie", c) for c in self._clear_cookies()])
             return
+        if self._is_user_interface() and path.startswith(PRIVATE_PREFIXES):
+            self.send_error(404)
+            return
         if path == "/api/session":
-            self._send_json(200, self._session())
+            self._send_json(200, dict(self._session(), public=self._is_user_interface()))
             return
         if path in REDIRECT_HOME:
             self._redirect("/")
@@ -769,9 +780,14 @@ class Handler(SimpleHTTPRequestHandler):
         self.path = path
         self._serve(head)
 
+    def _strip_prefix(self):
+        if self.path.startswith(URL_PREFIX + "/"):
+            self.path = self.path[len(URL_PREFIX):]
+
     def do_POST(self):
+        self._strip_prefix()
         path = urlsplit(self.path).path
-        if self._is_user_interface() and path not in ("/api/comments", "/api/vote", "/api/vote/reset", "/api/neutral", "/api/dynamics", "/api/skip", "/api/images", "/api/songs"):
+        if self._is_user_interface() and path not in ("/api/comments", "/api/vote", "/api/vote/reset", "/api/neutral"):
             self.send_error(404)
             return
         if path == "/login":

@@ -658,6 +658,47 @@
     { id: 'ticker', name: 'Bandeau défilant', draw: withPalette(adTicker) }
   ];
 
+  var robotSheet = null;
+
+  function robotImage() {
+    if (!robotSheet) {
+      robotSheet = new Image();
+      robotSheet.src = 'pub-robot.jpg';
+    }
+    return robotSheet;
+  }
+
+  function robotReady() {
+    var img = robotImage();
+    return img.complete && img.naturalWidth > 0;
+  }
+
+  function robotLine(ctx, text, y, w, base, color, wt) {
+    var f = fit(ctx, text, w * 0.92, 1, base, 9, wt);
+    setFont(ctx, wt, f.size);
+    ctx.fillStyle = color;
+    ctx.fillText(f.lines[0] || '', w / 2, y);
+  }
+
+  function robotDraw(ctx, w, h, t, dur, ad) {
+    var img = robotImage();
+    var side = Math.min(w, h);
+    var cell = img.naturalWidth / 3;
+    var n = Math.floor(Math.max(0, t) * 6) % 9;
+    var y0 = (h - side) / 2;
+    ctx.save();
+    ctx.globalAlpha = envelope(t, dur, 0.4);
+    ctx.fillStyle = '#c2e9d5';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, (n % 3) * cell, Math.floor(n / 3) * cell, cell, cell, (w - side) / 2, y0, side, side);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    robotLine(ctx, ad.headline || '', y0 + side * 0.12, side, side * 0.078, '#163e3a', '800');
+    robotLine(ctx, ad.sub || '', y0 + side * 0.85, side, side * 0.078, '#961c24', '800');
+    robotLine(ctx, ad.cta || '', y0 + side * 0.935, side, side * 0.05, '#163e3a', '700');
+    ctx.restore();
+  }
+
   var jc = { key: '', val: null };
 
   function jlayout(ctx, w, h, msg) {
@@ -835,6 +876,7 @@
   window.CreaMotion = {
     envelope: envelope,
     jingle: { variants: 3, draw: jingleDraw },
-    ads: ads
+    ads: ads,
+    robot: { load: robotImage, ready: robotReady, draw: robotDraw }
   };
 })();

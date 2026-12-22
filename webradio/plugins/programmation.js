@@ -76,7 +76,7 @@
             }
 
             async function loadLibrary() {
-                const list = await ctx.getJSON('/api/radio/library', []);
+                const list = await ctx.getJSON('api/radio/library', []);
                 library = (Array.isArray(list) ? list : []).map(pl => ({
                     id: pl.id, label: pl.label,
                     tracks: pl.tracks.map(t => ({key: t.key, name: t.name, playlist_label: pl.label, duration: t.duration, jingle: pl.jingle}))
