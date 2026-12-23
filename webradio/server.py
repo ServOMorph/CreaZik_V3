@@ -16,6 +16,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 import accounts
 import admin_jingle
+import catalog_build
 import covers_review
 import user_songs
 from radio_engine import RadioEngine
@@ -735,6 +736,15 @@ class Handler(SimpleHTTPRequestHandler):
                 tracks = dict(ENGINE.cat.tracks)
             self._send_json(200, covers_review.list_review(tracks))
             return
+        if path == "/api/admin/catalog":
+            if not self._is_admin() or self._is_user_interface():
+                self.send_error(401)
+                return
+            with ENGINE.lock:
+                ENGINE.cat.refresh()
+                tracks = dict(ENGINE.cat.tracks)
+            self._send_json(200, catalog_build.rebuild(HERE, tracks))
+            return
         if path == "/api/catalog/overrides":
             if not self._is_admin() or self._is_user_interface():
                 self.send_error(401)
@@ -855,6 +865,14 @@ class Handler(SimpleHTTPRequestHandler):
                 body = self._read_json_body(4096)
                 ok = ENGINE.action(str(body.get("action", "")), body)
                 self._send_json(200 if ok else 400, ENGINE.snapshot(admin=True))
+            elif path == "/api/admin/catalog/classement":
+                body = self._read_json_body(2048)
+                with ENGINE.lock:
+                    ENGINE.cat.refresh()
+                    tracks = dict(ENGINE.cat.tracks)
+                ok = catalog_build.set_classement(HERE, tracks, str(body.get("key", "")),
+                                                  str(body.get("category") or ""), str(body.get("subcategory") or ""))
+                self._send_json(200 if ok else 400, {"ok": ok})
             elif path == "/api/catalog":
                 body = self._read_json_body(4096)
                 ok, msg = ENGINE.edit_catalog(str(body.get("action", "")), body)

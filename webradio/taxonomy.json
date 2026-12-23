@@ -1,0 +1,536 @@
+{
+ "categories": [
+  {
+   "id": "chanson",
+   "label": "Chanson française",
+   "subcategories": [
+    {
+     "id": "variete",
+     "label": "Variété"
+    },
+    {
+     "id": "folk",
+     "label": "Folk et acoustique"
+    },
+    {
+     "id": "rock",
+     "label": "Chanson rock"
+    }
+   ]
+  },
+  {
+   "id": "pop-rock",
+   "label": "Pop et rock",
+   "subcategories": [
+    {
+     "id": "pop",
+     "label": "Pop"
+    },
+    {
+     "id": "rock",
+     "label": "Rock"
+    },
+    {
+     "id": "blues-rock",
+     "label": "Blues-rock"
+    },
+    {
+     "id": "metal",
+     "label": "Metal"
+    },
+    {
+     "id": "reggae-ska",
+     "label": "Reggae et ska"
+    }
+   ]
+  },
+  {
+   "id": "electronique",
+   "label": "Électronique",
+   "subcategories": [
+    {
+     "id": "electro",
+     "label": "Electro"
+    },
+    {
+     "id": "dance",
+     "label": "Danse"
+    },
+    {
+     "id": "ambient",
+     "label": "Ambient"
+    },
+    {
+     "id": "futuriste",
+     "label": "Futuriste et synthés"
+    }
+   ]
+  },
+  {
+   "id": "groove",
+   "label": "Groove et urbain",
+   "subcategories": [
+    {
+     "id": "disco",
+     "label": "Disco"
+    },
+    {
+     "id": "soul-funk",
+     "label": "Soul et funk"
+    },
+    {
+     "id": "hip-hop",
+     "label": "Hip-hop et rap"
+    }
+   ]
+  },
+  {
+   "id": "classique-voix",
+   "label": "Classique, voix et solos",
+   "subcategories": [
+    {
+     "id": "solo",
+     "label": "Instrument seul"
+    },
+    {
+     "id": "choeur",
+     "label": "Chœurs et a cappella"
+    },
+    {
+     "id": "classique",
+     "label": "Classique et ancien"
+    },
+    {
+     "id": "poesie",
+     "label": "Poésie"
+    },
+    {
+     "id": "instrumental",
+     "label": "Instrumental varié"
+    }
+   ]
+  },
+  {
+   "id": "jazz-blues",
+   "label": "Jazz et blues",
+   "subcategories": [
+    {
+     "id": "blues",
+     "label": "Blues"
+    },
+    {
+     "id": "jazz",
+     "label": "Jazz"
+    }
+   ]
+  },
+  {
+   "id": "monde",
+   "label": "Musiques du monde",
+   "subcategories": [
+    {
+     "id": "latin",
+     "label": "Latines"
+    },
+    {
+     "id": "europe",
+     "label": "Europe"
+    },
+    {
+     "id": "afrique-orient",
+     "label": "Afrique et Maghreb"
+    },
+    {
+     "id": "asie-pacifique",
+     "label": "Asie et Pacifique"
+    }
+   ]
+  },
+  {
+   "id": "cinema",
+   "label": "Cinéma et ambiance",
+   "subcategories": [
+    {
+     "id": "epique",
+     "label": "Épique"
+    },
+    {
+     "id": "film",
+     "label": "Film et jeu"
+    }
+   ]
+  },
+  {
+   "id": "divers",
+   "label": "Divers",
+   "subcategories": [
+    {
+     "id": "auditeurs",
+     "label": "Créations des auditeurs"
+    },
+    {
+     "id": "auto",
+     "label": "Styles variés"
+    }
+   ]
+  }
+ ],
+ "playlists": {
+  "perso": [
+   "chanson",
+   "variete"
+  ],
+  "francais_tests-electro": [
+   "chanson",
+   "variete"
+  ],
+  "francais_tests-classique": [
+   "chanson",
+   "variete"
+  ],
+  "creation-francaise": [
+   "chanson",
+   "variete"
+  ],
+  "francais_tests-folk": [
+   "chanson",
+   "folk"
+  ],
+  "esprit-lapointe": [
+   "chanson",
+   "folk"
+  ],
+  "francais_tests-rock": [
+   "chanson",
+   "rock"
+  ],
+  "esprit-hallyday": [
+   "chanson",
+   "rock"
+  ],
+  "esprit-goldman": [
+   "chanson",
+   "rock"
+  ],
+  "annees-50": [
+   "pop-rock",
+   "pop"
+  ],
+  "esprit-jackson": [
+   "pop-rock",
+   "pop"
+  ],
+  "hard-rock": [
+   "pop-rock",
+   "rock"
+  ],
+  "punk-indie": [
+   "pop-rock",
+   "rock"
+  ],
+  "rock-progressif-instrumental": [
+   "pop-rock",
+   "rock"
+  ],
+  "esprit-dylan": [
+   "pop-rock",
+   "rock"
+  ],
+  "blues-rock-guitare": [
+   "pop-rock",
+   "blues-rock"
+  ],
+  "metal": [
+   "pop-rock",
+   "metal"
+  ],
+  "reggae-dub": [
+   "pop-rock",
+   "reggae-ska"
+  ],
+  "ska-rocksteady": [
+   "pop-rock",
+   "reggae-ska"
+  ],
+  "esprit-madness": [
+   "pop-rock",
+   "reggae-ska"
+  ],
+  "electro-atmospherique": [
+   "electronique",
+   "electro"
+  ],
+  "electro-pop-fr": [
+   "electronique",
+   "electro"
+  ],
+  "electro-spatiale": [
+   "electronique",
+   "electro"
+  ],
+  "tech": [
+   "electronique",
+   "electro"
+  ],
+  "house-trance": [
+   "electronique",
+   "dance"
+  ],
+  "drum-and-bass": [
+   "electronique",
+   "dance"
+  ],
+  "hard-tech": [
+   "electronique",
+   "dance"
+  ],
+  "ambient-chill": [
+   "electronique",
+   "ambient"
+  ],
+  "futuriste-2046": [
+   "electronique",
+   "futuriste"
+  ],
+  "disco-en": [
+   "groove",
+   "disco"
+  ],
+  "disco-es": [
+   "groove",
+   "disco"
+  ],
+  "disco-pt": [
+   "groove",
+   "disco"
+  ],
+  "disco-it": [
+   "groove",
+   "disco"
+  ],
+  "disco-de": [
+   "groove",
+   "disco"
+  ],
+  "groove-en": [
+   "groove",
+   "soul-funk"
+  ],
+  "soul-motown": [
+   "groove",
+   "soul-funk"
+  ],
+  "funk-saxophone": [
+   "groove",
+   "soul-funk"
+  ],
+  "rap-fr-melodique": [
+   "groove",
+   "hip-hop"
+  ],
+  "hip-hop-beats": [
+   "groove",
+   "hip-hop"
+  ],
+  "piano-seul": [
+   "classique-voix",
+   "solo"
+  ],
+  "guitare-seule": [
+   "classique-voix",
+   "solo"
+  ],
+  "harpe-seule": [
+   "classique-voix",
+   "solo"
+  ],
+  "francais_tests-gregorien": [
+   "classique-voix",
+   "choeur"
+  ],
+  "francais_tests-chorale": [
+   "classique-voix",
+   "choeur"
+  ],
+  "acappella-hommes": [
+   "classique-voix",
+   "choeur"
+  ],
+  "acappella-femmes": [
+   "classique-voix",
+   "choeur"
+  ],
+  "gospel": [
+   "classique-voix",
+   "choeur"
+  ],
+  "chant-mongol": [
+   "classique-voix",
+   "choeur"
+  ],
+  "classique-varie": [
+   "classique-voix",
+   "classique"
+  ],
+  "medieval-renaissance": [
+   "classique-voix",
+   "classique"
+  ],
+  "poesie-fr": [
+   "classique-voix",
+   "poesie"
+  ],
+  "poesie-en": [
+   "classique-voix",
+   "poesie"
+  ],
+  "instrumental": [
+   "classique-voix",
+   "instrumental"
+  ],
+  "blues": [
+   "jazz-blues",
+   "blues"
+  ],
+  "blues-vocal": [
+   "jazz-blues",
+   "blues"
+  ],
+  "blues-instrumental": [
+   "jazz-blues",
+   "blues"
+  ],
+  "jazz-varie": [
+   "jazz-blues",
+   "jazz"
+  ],
+  "tango": [
+   "monde",
+   "latin"
+  ],
+  "flamenco": [
+   "monde",
+   "latin"
+  ],
+  "mariachi": [
+   "monde",
+   "latin"
+  ],
+  "salsa-latine": [
+   "monde",
+   "latin"
+  ],
+  "bachata-merengue": [
+   "monde",
+   "latin"
+  ],
+  "bresil": [
+   "monde",
+   "latin"
+  ],
+  "caraibes": [
+   "monde",
+   "latin"
+  ],
+  "percussion-amerique-sud": [
+   "monde",
+   "latin"
+  ],
+  "klezmer": [
+   "monde",
+   "europe"
+  ],
+  "balkans": [
+   "monde",
+   "europe"
+  ],
+  "celtique": [
+   "monde",
+   "europe"
+  ],
+  "nordique": [
+   "monde",
+   "europe"
+  ],
+  "valse-musette": [
+   "monde",
+   "europe"
+  ],
+  "country-bluegrass": [
+   "monde",
+   "europe"
+  ],
+  "esprit-tri-yann": [
+   "monde",
+   "europe"
+  ],
+  "afrobeats": [
+   "monde",
+   "afrique-orient"
+  ],
+  "maghreb": [
+   "monde",
+   "afrique-orient"
+  ],
+  "percussion-afrique": [
+   "monde",
+   "afrique-orient"
+  ],
+  "tribal": [
+   "monde",
+   "afrique-orient"
+  ],
+  "gamelan": [
+   "monde",
+   "asie-pacifique"
+  ],
+  "inde-classique": [
+   "monde",
+   "asie-pacifique"
+  ],
+  "bollywood": [
+   "monde",
+   "asie-pacifique"
+  ],
+  "japon-traditionnel": [
+   "monde",
+   "asie-pacifique"
+  ],
+  "chine-traditionnelle": [
+   "monde",
+   "asie-pacifique"
+  ],
+  "polynesie": [
+   "monde",
+   "asie-pacifique"
+  ],
+  "synthes-epiques": [
+   "cinema",
+   "epique"
+  ],
+  "esprit-vangelis": [
+   "cinema",
+   "epique"
+  ],
+  "jeux-video": [
+   "cinema",
+   "film"
+  ],
+  "esprit-tiersen": [
+   "cinema",
+   "film"
+  ],
+  "creations-auditeurs": [
+   "divers",
+   "auditeurs"
+  ],
+  "auto": [
+   "divers",
+   "auto"
+  ],
+  "test": [
+   "divers",
+   "auto"
+  ]
+ }
+}

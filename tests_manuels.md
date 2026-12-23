@@ -31,4 +31,5 @@
     4. Verrouiller l'écran 30 s. Attendu : le son continue.
     5. Déverrouiller, toucher un pouce, puis le cadenas pour se déconnecter. Attendu : les cartes admin disparaissent.
     Plus tard : commentaires et pubs par la même adresse.
+28. Carte admin « Catalogue » (après relance du serveur radio, pas avant la démo de 20h) : le total et « 0 non classés » s'affichent ; recherche, filtre, « Voir plus » ; changer le classement d'un morceau (repère « corrigé »), puis « Automatique » le remet ; aucun débordement à 375 px.
 27. Annonce avec habillage musical (POST 127.0.0.1:5011) : écouter le jingle (10 s, voix, 10 s), juger la prononciation et le mélange avec le morceau suivant lancé en fond.

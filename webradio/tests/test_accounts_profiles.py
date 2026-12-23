@@ -17,10 +17,10 @@ import accounts
 PLUGINS_DIR = ROOT / "plugins"
 PROFILES_DIR = ROOT / "profiles"
 ADMIN_PLUGINS = ["view-as", "commandes-globales", "programmation", "dynamique", "outils-radio", "jingle-texte", "tests",
-                 "pochettes", "gestion", "suivi"]
+                 "pochettes", "catalogue", "gestion", "suivi"]
 USER_FILES = ("styles.js", "song.js", "sponsor.js")
 ADMIN_FILES = ("view_as.js", "view_as.css", "admin.css", "commandes_globales.js", "programmation.js", "dynamique.js",
-               "outils_radio.js", "jingle_texte.js", "tests.js", "pochettes.js", "gestion.js", "suivi.js")
+               "outils_radio.js", "jingle_texte.js", "tests.js", "pochettes.js", "catalogue.js", "gestion.js", "suivi.js")
 
 
 @pytest.fixture
@@ -207,7 +207,7 @@ def _session(port, jar):
 
 
 ADMIN_GETS = ["/api/radio/stats", "/api/radio/library", "/api/tests", "/api/covers/review", "/api/catalog/overrides",
-              "/api/radio/analytics", "/api/suivi"]
+              "/api/radio/analytics", "/api/suivi", "/api/admin/catalog"]
 
 
 def test_http_anon(srv):
@@ -230,7 +230,8 @@ def test_http_profile_login_and_no_admin(srv):
     assert _req(port, "GET", "/api/radio/state", cookies=jar)[3] == b'{"admin": false}'
     st, loc2, _, _ = _req(port, "GET", "/radio.html", cookies=jar)
     assert st == 303 and loc2.startswith("/login")
-    for path in ("/api/radio/action", "/api/catalog", "/api/radio", "/api/content", "/api/admin/password", "/api/session/view-as"):
+    for path in ("/api/radio/action", "/api/catalog", "/api/radio", "/api/content", "/api/admin/password", "/api/session/view-as",
+                 "/api/admin/catalog/classement"):
         assert _req(port, "POST", path, b"{}", cookies=jar, ctype="application/json")[0] == 401, path
     forged = dict(jar, creazik_view_as="classique")
     assert _session(port, forged)["profile"]["id"] == "traveling-sound"
@@ -262,6 +263,21 @@ def test_http_admin_and_view_as(srv):
     st, _, cookies, body = _req(port, "POST", "/api/session/view-as", json.dumps({"profile": ""}), cookies=jar, ctype="application/json")
     assert st == 200 and json.loads(body)["view_as"] is None and any("Max-Age=0" in c for c in cookies)
     assert _req(port, "POST", "/api/session/view-as", json.dumps({"profile": "classique"}))[0] == 401
+
+
+def test_http_admin_catalog(srv, monkeypatch):
+    server, port = srv
+    saved = []
+    monkeypatch.setattr(server.ENGINE, "lock", threading.Lock(), raising=False)
+    monkeypatch.setattr(server.ENGINE, "cat", type("Cat", (), {"tracks": {}, "refresh": lambda self: None})(), raising=False)
+    monkeypatch.setattr(server.catalog_build, "rebuild", lambda root, tracks: {"tracks": [], "unclassified": 0})
+    monkeypatch.setattr(server.catalog_build, "set_classement", lambda *a: saved.append(a[2:]) or True)
+    _, _, jar = _login(port, "admin", "motdepasse-admin")
+    status, _, _, body = _req(port, "GET", "/api/admin/catalog", cookies=jar)
+    assert status == 200 and json.loads(body)["unclassified"] == 0
+    st = _req(port, "POST", "/api/admin/catalog/classement", json.dumps({"key": "a:1", "category": None}),
+              cookies=jar, ctype="application/json")[0]
+    assert st == 200 and saved == [("a:1", "", "")]
 
 
 def test_http_admin_next_and_logout(srv):

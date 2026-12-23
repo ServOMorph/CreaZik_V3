@@ -49,3 +49,5 @@ webradio/tests_visuels/
 webradio/gpu_pause.flag
 **/_contexte/journal_session.md
 webradio/annonce_token.key
+webradio/catalog.json
+webradio/catalog_classement.json

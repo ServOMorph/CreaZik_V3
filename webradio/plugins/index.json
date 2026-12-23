@@ -10,6 +10,7 @@
   {"id": "jingle-texte", "title": "Texte vers jingle urgent", "scope": "admin", "slot": "card", "file": "jingle_texte.js", "css": "admin.css"},
   {"id": "tests", "title": "Tests", "scope": "admin", "slot": "card", "file": "tests.js", "css": "admin.css"},
   {"id": "pochettes", "title": "Pochettes", "scope": "admin", "slot": "card", "file": "pochettes.js", "css": "admin.css"},
+  {"id": "catalogue", "title": "Catalogue", "scope": "admin", "slot": "card", "file": "catalogue.js", "css": "admin.css"},
   {"id": "gestion", "title": "Gestion WebRadio", "scope": "admin", "slot": "card", "file": "gestion.js", "css": "admin.css"},
   {"id": "suivi", "title": "Suivi du travail", "scope": "admin", "slot": "card", "file": "suivi.js", "css": "admin.css"}
 ]
