@@ -10,10 +10,9 @@ expérimentation de création de musique avec IA instrumental et vocal, avec mod
 - Audio diffusé : MP3 192 kbit/s uniquement. Règles détaillées : `webradio/REGLES_GENERATION_DEV.md`.
 
 ## État actuel (réécrit intégralement à chaque /close)
-UI unique sur le port 5000 (commit `7181805`, sans push) : profils `classique` et `traveling-sound`, comptes, plugins auditeur (styles, image, morceau) et admin (programmation, outils, jingle texte, suivi), jingles urgents ; tunnel `vertia-test.serenia-tech.fr`.
-Files GPU d'images et de morceaux en pause (`gpu_pause.flag`, entraînement v9 d'une autre session) ; le port 5000 est occupé par un autre projet, CréaZik non lancé.
-Stop motion : piste « robot batteur » retenue (3 poses/s + transitions générées), usage à choisir. Écriture humaine : 19 versions Funky Yogi à écouter ; préférences et règles des négatifs en attente d'accord.
-Restent : contrôles manuels (tests 18 à 24, iPhone), test réel des plugins image/morceau après la pause, clip L'Invariable, déploiement.
+Radio en marche derrière la passerelle : 127.0.0.1:5010 (`/creazik`, UI dev), 5001 (admin local), annonces 5011 ; commits `99f67a1` et `6a2f177`, sans push.
+Pub animée « robot batteur » intégrée ; création d'image supprimée. File de morceaux d'auditeurs en pause (`gpu_pause.flag`).
+Restent : redémarrage de la passerelle et connexion réelle, contrôles manuels et iPhone, écoute des 19 versions Funky Yogi, préférences en attente d'accord, clip L'Invariable, déploiement.
 
 ## Décisions structurantes (append only — 10 entrées max, 5 lignes max/entrée, archiver au-delà)
 - 2026-10-10 : Paroles classées par artiste dans `TEXTES/artistes/` ; l'utilisateur déclare être Funky Yogi et détenir les droits sur ce texte, et déclare disposer des droits sur les textes Marie.
@@ -26,3 +25,4 @@ Restent : contrôles manuels (tests 18 à 24, iPhone), test réel des plugins im
 - 2026-10-17 : UI auditeur séparée `webradio/user.html` (même `listen.js`, drapeau `CREAZIK_USER_UI`), page d'accueil du port 5000 ; sans Suivant, Slow/Medium/High ni remise à zéro ; pouces à vote unique exclusif ; commentaires restaurés ; pages dev inchangées ; revue dans un artefact claude.ai (lecture du son impossible dans l'artefact).
 - 2026-10-18 : Votes auditeurs collectés à part (`user_votes.json`, cookie `creazik_voter_u`, en-tête `X-Creazik-Ui`), sans effet sur la rotation, pour analyse manuelle avant suppression ou pondération ; pubs et jingles Traveling Sound supprimés.
 - 2026-11-05 : UI unique sur le port 5000 en plugins déclaratifs avec profils et comptes ; plugins image et morceau d'auditeurs en file GPU sans quota (phase de test) ; création d'auditeur diffusée à tous après un jingle ; annonces radio réservées aux changements visibles de l'UI auditeur, diffusées sans passage par les Tests ; délégation Codex et OpenCode gratuit (jamais pour image ou musique).
+- 2026-12-22 : Radio derrière la passerelle locale (`/creazik`), UI dev avec administration après connexion ; annonces externes par API à jeton (texte neutre, 6 par heure) ; création d'image par auditeurs et admin supprimée, génération réservée aux pochettes et à l'affichage ; pub animée « robot batteur ».

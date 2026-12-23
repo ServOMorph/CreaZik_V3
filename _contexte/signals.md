@@ -1,21 +1,21 @@
-# Signals — CreaZik_V3   (MAJ 2026-11-05, fin de session)
+# Signals — CreaZik_V3   (MAJ 2026-12-23, fin de session)
 
 ## Actions ouvertes
-- [P1|ouvert] Lever la pause GPU et tester pour de vrai les plugins image (admin) et « Créer un morceau » : `webradio/gpu_pause.flag` suspend les files depuis le 2026-10-30 (entraînement v9 de la session LLM) ; le 2026-11-01 la carte n'affichait que 957 Mo utilisés, mais la fin de v9 n'est pas confirmée par la session LLM
-  - fait quand: fin de v9 confirmée, `gpu_pause.flag` supprimé, une image admin et un morceau d'auditeur réels générés et diffusés
-  - réf: `file_agents.md` (section Pause GPU), `webradio/gpu.py`, `tests_manuels.md` n°23
-- [P1|ouvert] Contrôles manuels de l'UI unique et des plugins, navigateur puis iPhone, via `https://vertia-test.serenia-tech.fr/` : profils anonyme / Olive / admin, plugins image, morceau, jingle texte, boutons ⏮⏭ et Précédent/Suivant (tous), cartes admin, jingles urgents ; écouter la prononciation des jingles de plugins (Kokoro 52 s pour 6 s d'audio) ; la v2 de l'UI auditeur n'a jamais été vue sur iPhone
-  - fait quand: les sections 1 à 4 et 18 à 24 de `tests_manuels.md` sont vidées par contrôles réels, défauts corrigés ou consignés
+- [P1|ouvert] Lever la pause GPU et tester pour de vrai « Créer un morceau » : `webradio/gpu_pause.flag` est toujours présent (2026-12-23), fin de v9 non confirmée par la session LLM
+  - fait quand: fin de v9 confirmée, `gpu_pause.flag` supprimé, un morceau d'auditeur réel généré et diffusé
+  - réf: `file_agents.md` (section Pause GPU), `webradio/gpu.py`, `tests_manuels.md` n°21
+- [P1|ouvert] Contrôles manuels de l'UI unique et des plugins, navigateur puis iPhone : profils anonyme / Olive / admin, plugins morceau et jingle texte, boutons ⏮⏭ et Précédent/Suivant, cartes admin, jingles urgents ; pub robot, radio via passerelle, annonce habillée
+  - fait quand: les sections 1 à 4 et 18 à 27 de `tests_manuels.md` sont vidées par contrôles réels, défauts corrigés ou consignés
   - réf: `tests_manuels.md`, `webradio/listen.js`, `webradio/plugins/`, `webradio/profiles/`
-- [P1|ouvert] Stop motion : piste « robot batteur » retenue (3 poses par seconde + images de transition générées, 6 images par seconde) ; décider où l'utiliser (visuel de l'UI auditeur, pub, autre) puis l'intégrer ; planche à jour : https://claude.ai/artifact/TpxwZoKDTNRPEc4qVBinoD
-  - fait quand: l'utilisateur choisit l'usage et l'animation est intégrée ou la piste abandonnée
-  - réf: `webradio/tests_visuels/stop_motion/4_robot_batteur/` (dossier ignoré par git), `assemble.py`, `run_transitions.py`, `webradio/REGLES_GENERATION_DEV.md` section 4
+- [P1|ouvert] Mettre en service la route passerelle `/creazik` (ajoutée par OrguIA, active après redémarrage de la passerelle, avec accord de l'utilisateur), puis contrôler la connexion admin avec le nouveau mot de passe et la première annonce réelle ; le mot de passe a été redéfini le 2026-12-22 (`tools/admin_password.py`)
+  - fait quand: connexion admin réussie via la passerelle et une annonce entendue à l'antenne
+  - réf: `webradio/server.py`, `webradio/annonce_api.py`, `webradio/REGLES_GENERATION_DEV.md` section 3.13
 - [P1|ouvert] Trancher comment relire l'UI auditeur avec le son : une page d'artefact ne peut ni appeler la radio locale ni l'intégrer (option 1 : revue dans l'artefact et écoute sur `localhost:5000` ; option 2 : maquette jouant quelques morceaux téléversés, hors direct)
   - fait quand: l'utilisateur choisit une option et elle est appliquée ou écartée
   - réf: https://claude.ai/artifact/SCjtgCNBYAQhEMr56zaFuU, `revue_ui_user/revue_ui_user.html`
-- [P1|ouvert] Arrêter le mode Test (bouton « Arrêter le test », admin) : `test_loop` était encore à `true` au dernier contrôle (2026-10-18) et la radio ne joue alors que la playlist blues-rock ; puis contrôler que cette playlist (6 morceaux, poids par défaut 5) passe avec les autres
-  - fait quand: `/api/radio/state` indique `test_loop` à `false` et la playlist `blues-rock-guitare` passe à l'antenne dans la programmation normale
-  - réf: `tests_manuels.md` n°17, `webradio/radio_engine.py` (`test_loop`)
+- [P2|ouvert] Contrôler que la playlist `blues-rock-guitare` passe dans la programmation normale (`test_loop` constaté à `false` le 2026-12-23)
+  - fait quand: la playlist est entendue à l'antenne en programmation normale
+  - réf: `tests_manuels.md` n°17, `webradio/radio_engine.py`
 - [P1|ouvert] Juger les pochettes dans la section « Pochettes » (admin) et relancer le script de suivi : `webradio/tools/cover_review_watch.py` avait été lancé en arrière-plan pendant la nuit du 2026-10-15, la session a été interrompue depuis
   - fait quand: les pochettes sont validées ou abandonnées, le script est arrêté (`webradio/logs/stop_cover_review.request`), ComfyUI est arrêté avant une génération musicale
   - réf: `tests_manuels.md` n°16, `webradio/covers_review.py`, `webradio/tools/cover_review_watch.py`
@@ -82,8 +82,8 @@
 - [P2|ouvert] Câbler un protocole d'apprentissage : `webradio/learning/morceaux_rejetes.jsonl` n'est lu par aucun code de génération ; relier votes et commentaires des Tests, prompt et graine à des réglages recommandés dans le skill
   - fait quand: une procédure (script ou étape du skill) relit les votes des Tests et les rejets pour proposer les réglages d'une prochaine génération
   - réf: `webradio/tests_state.json`, `webradio/learning/morceaux_rejetes.jsonl`, `.claude/skills/generation-morceaux/SKILL.md`
-- [P2|ouvert] Avant le déploiement : retirer le bouton « Suivant » public (`PUBLIC_SKIP`), la section « Tests » (ou la verrouiller), remplacer `DEV_UNIFIED = True` en dur par un réglage explicite (le passer à faux coupe toute l'administration du port 5000 depuis l'UI unique), retirer cadenas et lien admin de l'UI auditeur, ajouter des quotas aux plugins image et morceau, renforcer les mots de passe admin et Olive, remplacer les noms d'artistes des titres de playlists par des genres, trancher l'exposition des boutons Renommer/Supprimer, refermer `/api/dynamics`, retirer ou verrouiller le bouton « Test » et la section « Pochettes »
-  - fait quand: aucun saut public possible, `DEV_UNIFIED` piloté, aucun nom d'artiste public, dynamique, Tests et quotas en place, mots de passe renforcés
+- [P2|ouvert] Avant le déploiement : retirer le bouton « Suivant » public (`PUBLIC_SKIP`), la section « Tests » (ou la verrouiller), trancher la valeur de `CREAZIK_DEV_UNIFIED` (à 1 dans `services.ps1` : administration accessible derrière la passerelle), retirer cadenas et lien admin de l'UI auditeur, ajouter des quotas au plugin morceau, renforcer les mots de passe admin et Olive, remplacer les noms d'artistes des titres de playlists par des genres, trancher l'exposition des boutons Renommer/Supprimer, refermer `/api/dynamics`, retirer ou verrouiller le bouton « Test » et la section « Pochettes »
+  - fait quand: aucun saut public possible, `CREAZIK_DEV_UNIFIED` tranché, aucun nom d'artiste public, dynamique, Tests et quotas en place, mots de passe renforcés
   - réf: `AMELIORATIONS.md`, `webradio/REGLES_GENERATION_DEV.md` sections 3.4, 3.6, 3.7, 3.12 et 5.5, `webradio/server.py`
 - [P2|ouvert] Confirmer le seuil `0.688` de `jlayout` dans `webradio/motion.js` (corriger ou assumer)
   - fait quand: l'utilisateur confirme ou demande la correction
@@ -94,7 +94,7 @@
 - [P3|ouvert] Décider si le vote unique par cookie suffit (un auditeur qui efface ses cookies ou change d'appareil revote) et si les votes auditeurs doivent un jour influer sur la rotation
   - fait quand: décision prise et appliquée
   - réf: `webradio/server.py` (`_voter_id`, `VOTER_COOKIE_USER`)
-- [P3|ouvert] Décider du sort des fichiers non versionnés laissés volontairement hors du commit : sauvegarde `DOCUMENTATION/apprentissage/radio_db_avant_remise_a_zero_2026-10-15.db` (1,7 Mo), MP3 de `TEXTES/artistes/Marie/` (2 instrus et `tops_instrus/`), `_archive_docs/`, `ad.png`, `liste_musiques_queue.md`, `webradio/jingles/annonces/` (annonces diffusées), journaux et sorties de `webradio/tests_ace/clip_atelier_invariable/`, `TEXTES/Marie-1.md` : versionner, ajouter au `.gitignore` ou stocker ailleurs
+- [P3|ouvert] Décider du sort des fichiers non versionnés laissés volontairement hors du commit : sauvegarde `DOCUMENTATION/apprentissage/radio_db_avant_remise_a_zero_2026-10-15.db` (1,7 Mo), MP3 de `TEXTES/artistes/Marie/` (2 instrus et `tops_instrus/`), `_archive_docs/`, `ad.png`, `liste_musiques_queue.md`, `webradio/jingles/annonces/` (annonces diffusées), modifications non commitées antérieures au 2026-12-22 (`MODELES_LLM/`, `OUTILS/run_textes/`, deux textes Funky Yogi, `ace_worker.py`, `compress_audio.py`, chemin ffmpeg de `user_songs.py`), journaux et sorties de `webradio/tests_ace/clip_atelier_invariable/`, `TEXTES/Marie-1.md` : versionner, ajouter au `.gitignore` ou stocker ailleurs
   - fait quand: l'utilisateur tranche et `git status` ne montre plus de résidus sans décision
   - réf: `.gitignore`, `TEXTES/artistes/Marie/INDEX.md`, `DOCUMENTATION/apprentissage/votes_archive/`
 - [P3|ouvert] Poursuivre la génération musicale en rotation (`/start_generation`, service `generation` arrêté ; `series.txt` nettoyé le 2026-10-15 ; contrôle automatique à la suppression d'une playlist encore à faire) et retirer de « idée de playlist.md » chaque entrée terminée
@@ -106,37 +106,36 @@
 - [P3|ouvert] Confirmer l'interprétation « Mike Fields = Mike Oldfield »
   - fait quand: l'utilisateur confirme ou corrige
   - réf: `PLAN_WEBRADIO.md` section 4.5
+- [P2|ouvert] Annonce aux auditeurs (règle 3.11) pour la pub robot et le retrait de la création d'image : proposer à l'utilisateur
+  - fait quand: annonce diffusée ou écartée
+  - réf: `webradio/tools/annonce.py`, `webradio/REGLES_GENERATION_DEV.md` section 3.11
 
 ## Contexte chaud
-- Le port 5000 est occupé par le serveur de cartes d'un autre projet (`challenge_magic/serveur_cartes/app.py`, session tierce) ; CréaZik n'est pas lancé. L'utilisateur a refusé qu'on le ferme (2026-11-01). Relancer CréaZik exige de libérer le port ou de le décider avec l'utilisateur.
-- Pause GPU : `webradio/gpu_pause.flag` en place ; les files d'images et de morceaux d'auditeurs attendent. Une session « Fiches_IME » utilise aussi la carte (Qwen) : se coordonner par message avant toute génération.
+- Port 5000 : passerelle (autre projet, ne pas arrêter). Radio en marche : 127.0.0.1:5010 (public, préfixe `/creazik`) et 5001 (admin local) ; annonces 5011. Coordination avec la session OrguIA ; cadre du jour : `D:\ServOMorph\OrguIA\data\runs\cadre_2026-12-23.md` (CreaZik : finir la phase 1, puis phase 2).
+- Pause GPU : `webradio/gpu_pause.flag` en place ; la file de morceaux d'auditeurs attend. Génération par le portail VertIA uniquement.
 - Roadmap écriture humaine : phase 6 en cours (écoute des 19 versions Funky Yogi). `roadmap_nuit_autonome.md` : phases 1 à 8 exécutées le 2026-10-15 ; à archiver sur accord.
-- UI unique sur le port 5000 : profils, comptes (`user_accounts.json` hors git), plugins déclaratifs ; `/listen.html` et `/suivi.html` redirigent vers `/` ; le tunnel `vertia-test.serenia-tech.fr` pointe sur `localhost:5000`. Suivi des agents : `suivi_travail/etat.json` (carte admin « Suivi du travail ») et `file_agents.md`.
+- UI unique : profils, comptes (`user_accounts.json` hors git), plugins déclaratifs ; la création d'image est supprimée (2026-12-22). Démarrer les services depuis PowerShell (`services.ps1`), pas Git Bash. Suivi des agents : `suivi_travail/etat.json` et `file_agents.md`.
 - Délégation : Codex via `_codex/run_codex.ps1`, OpenCode gratuit via `_codex/run_opencode.ps1` (briefs autonomes) ; jamais de génération d'image ou de musique par un service cloud.
 - Commandes `/tel` et `/pc` (mode téléphone), `/jingle` (annonce) ; annonce radio uniquement pour un changement visible dans l'UI auditeur (règles 3.11).
 - Avant une génération GPU, vérifier la VRAM libre (environ 1 Go pris par Windows) et que ComfyUI est arrêté.
 
-# Session du 2026-11-05
+# Session du 2026-12-23
 
 ## Décisions prises
-- UI unique sur le port 5000 en plugins (profils `classique` et `traveling-sound`, comptes par identifiant, admin avec ses cartes et boutons Précédent/Suivant globaux) ; plugins image et morceau d'auditeurs, jingle texte en admin ; tout en file GPU sans quota (choix de l'utilisateur).
-- Création d'auditeur diffusée à tous, précédée d'un jingle ; annonces radio = jingles urgents, hors gestion IA/code.
-- Délégation à Codex et OpenCode gratuit, template réutilisable `_templates/delegation/`.
-- Stop motion : piste « robot batteur » retenue, 3 poses par seconde + images de transition générées ; quatre autres pistes supprimées.
-- Pause GPU maintenue à la fin de la session de travail ; port 5000 laissé à l'autre projet.
+- Pub animée « robot batteur » (poses fautives retirées) intégrée à la radio.
+- Radio derrière la passerelle (`/creazik`), qui sert l'UI dev avec administration après connexion ; annonces externes par jeton local.
+- Création d'image supprimée pour auditeurs et admin ; génération conservée pour pochettes et affichage.
 
 ## Livrables produits ou modifiés
-- Commit `7181805` (84 fichiers, sans push) : UI unique, profils, comptes, plugins, files image/morceau, délégation, commandes `/jingle` `/tel` `/pc` : 99 tests passés selon l'agent, smoke test admin 28/28 local et tunnel.
-- `webradio/tests_visuels/stop_motion/` (ignoré par git) : robot batteur (7 poses, 7 transitions), `assemble.py`, `run_transitions.py` ; planche republiée.
-- `file_agents.md`, `webradio/REGLES_GENERATION_DEV.md` (sections 3.10 à 3.12, 4, 6) : mis à jour.
+- Commits `99f67a1` et `6a2f177`, sans push : passerelle, `annonce_api.py`, pub robot, `tools/admin_password.py`, retrait de la création d'image ; 96 tests passés au dernier passage.
+- Préférences recalculées (866 votes sur 884, 395 différences) : proposition en attente, non appliquée.
 
 ## Hypothèses validées / invalidées
-- VALIDE : connexion admin au formulaire, anonyme/Olive/admin au navigateur, routes admin refusées à Olive ; 35 transitions générées (65 s chacune) ; cadence de 3 poses par seconde convient à l'utilisateur.
-- INVALIDE : fondu enchaîné entre poses -> pivot vers de vraies images générées, demandé par l'utilisateur.
-- EN ATTENTE : rien écouté, iPhone non testé, plugins image et morceau jamais testés après la pause GPU, fin de v9 non confirmée.
+- VALIDE : routes `/creazik/` en local sur 5010, API d'annonces (401 et 400), jingle habillé généré (non diffusé).
+- EN ATTENTE : connexion via la passerelle, annonce réelle, iPhone, écoute du jingle.
 
 ## Prochaine étape exacte
-Décider de l'usage du robot batteur animé, confirmer la fin de v9 avec la session LLM puis supprimer `gpu_pause.flag` et tester image admin et morceau d'auditeur ; ensuite contrôles manuels 18 à 24 sur iPhone.
+Après redémarrage de la passerelle : faire contrôler par l'utilisateur la connexion avec le nouveau mot de passe et la première annonce ; finir la phase 1 de la roadmap webradio, puis la phase 2.
 
 ## Question bloquante pour la session suivante
-Où utiliser l'animation du robot batteur (visuel de l'UI auditeur, pub, autre) ?
+Aucune

@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.16 — 2026-12-23
+
+### Ajouté
+- Radio derrière la passerelle locale (`/creazik`, ports 5010 et 5001), API d'annonces à jeton (`annonce_api.py`) avec jingle habillé de musique.
+- Pub animée « robot batteur » ; script `tools/admin_password.py`.
+
+### Modifié
+- La passerelle sert l'UI dev (administration après connexion).
+
+### Supprimé
+- Création d'image par les auditeurs et l'admin (plugin, routes, file, tests).
+
 ## v1.15 — 2026-11-05
 
 ### Ajouté

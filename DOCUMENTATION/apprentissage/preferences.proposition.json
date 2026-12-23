@@ -1,18 +1,18 @@
 {
   "version": 1,
-  "calcule_le": "2026-10-23T18:15:34+02:00",
+  "calcule_le": "2026-12-23T11:29:38+01:00",
   "sources": {
     "votes": "webradio/votes.json + DOCUMENTATION/apprentissage/votes_archive",
-    "morceaux_votes": 867
+    "morceaux_votes": 866
   },
   "modeles": {
     "ace-step-1.5-turbo": {
       "mots_cles_caption": [
         {
           "terme": "instrumental",
-          "pour": 118,
+          "pour": 117,
           "contre": 255,
-          "taux": 0.316
+          "taux": 0.315
         },
         {
           "terme": "piano",
@@ -327,12 +327,6 @@
           "taux": 0.882
         },
         {
-          "terme": "congas",
-          "pour": 9,
-          "contre": 8,
-          "taux": 0.529
-        },
-        {
           "terme": "gentle",
           "pour": 7,
           "contre": 10,
@@ -349,6 +343,12 @@
           "pour": 12,
           "contre": 5,
           "taux": 0.706
+        },
+        {
+          "terme": "congas",
+          "pour": 8,
+          "contre": 8,
+          "taux": 0.5
         },
         {
           "terme": "strings",
@@ -492,9 +492,9 @@
       "familles_style": [
         {
           "famille": "funk-soul",
-          "pour": 65,
+          "pour": 64,
           "contre": 32,
-          "taux": 0.67
+          "taux": 0.667
         },
         {
           "famille": "hip-hop",
@@ -545,16 +545,16 @@
           "taux": 0.363
         },
         {
-          "famille": "latin-monde",
-          "pour": 19,
-          "contre": 41,
-          "taux": 0.317
-        },
-        {
           "famille": "classique-sacre",
           "pour": 23,
           "contre": 51,
           "taux": 0.311
+        },
+        {
+          "famille": "latin-monde",
+          "pour": 18,
+          "contre": 41,
+          "taux": 0.305
         },
         {
           "famille": "metal",
@@ -600,9 +600,9 @@
         },
         {
           "type": "instrumental",
-          "pour": 166,
+          "pour": 165,
           "contre": 311,
-          "taux": 0.348
+          "taux": 0.347
         },
         {
           "type": "choeur",

@@ -249,3 +249,28 @@ Charger `user.html` dans un navigateur et sur iPhone via la racine du tunnel, co
 
 ## Question bloquante pour la session suivante
 Écoute du son pour la revue : option 1 (localhost) ou option 2 (maquette dans l'artefact avec quelques morceaux téléversés) ?
+---
+# Session du 2026-11-05
+
+## Décisions prises
+- UI unique sur le port 5000 en plugins (profils `classique` et `traveling-sound`, comptes par identifiant, admin avec ses cartes et boutons Précédent/Suivant globaux) ; plugins image et morceau d'auditeurs, jingle texte en admin ; tout en file GPU sans quota (choix de l'utilisateur).
+- Création d'auditeur diffusée à tous, précédée d'un jingle ; annonces radio = jingles urgents, hors gestion IA/code.
+- Délégation à Codex et OpenCode gratuit, template réutilisable `_templates/delegation/`.
+- Stop motion : piste « robot batteur » retenue, 3 poses par seconde + images de transition générées ; quatre autres pistes supprimées.
+- Pause GPU maintenue à la fin de la session de travail ; port 5000 laissé à l'autre projet.
+
+## Livrables produits ou modifiés
+- Commit `7181805` (84 fichiers, sans push) : UI unique, profils, comptes, plugins, files image/morceau, délégation, commandes `/jingle` `/tel` `/pc` : 99 tests passés selon l'agent, smoke test admin 28/28 local et tunnel.
+- `webradio/tests_visuels/stop_motion/` (ignoré par git) : robot batteur (7 poses, 7 transitions), `assemble.py`, `run_transitions.py` ; planche republiée.
+- `file_agents.md`, `webradio/REGLES_GENERATION_DEV.md` (sections 3.10 à 3.12, 4, 6) : mis à jour.
+
+## Hypothèses validées / invalidées
+- VALIDE : connexion admin au formulaire, anonyme/Olive/admin au navigateur, routes admin refusées à Olive ; 35 transitions générées (65 s chacune) ; cadence de 3 poses par seconde convient à l'utilisateur.
+- INVALIDE : fondu enchaîné entre poses -> pivot vers de vraies images générées, demandé par l'utilisateur.
+- EN ATTENTE : rien écouté, iPhone non testé, plugins image et morceau jamais testés après la pause GPU, fin de v9 non confirmée.
+
+## Prochaine étape exacte
+Décider de l'usage du robot batteur animé, confirmer la fin de v9 avec la session LLM puis supprimer `gpu_pause.flag` et tester image admin et morceau d'auditeur ; ensuite contrôles manuels 18 à 24 sur iPhone.
+
+## Question bloquante pour la session suivante
+Où utiliser l'animation du robot batteur (visuel de l'UI auditeur, pub, autre) ?

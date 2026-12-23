@@ -5,6 +5,7 @@ Référence : `webradio/ARCHITECTURE_WEBRADIO.md`. Statuts mis à jour par `/clo
 ## Phase 1 - Base playlists et serveur sécurisé [EN COURS]
 - Génération en rotation du catalogue actuel (86 playlists musicales, 921 morceaux, 85 identifiants dans `series.txt`) + 20 jingles vocaux ; reprise via `/start_generation`.
 - Serveur sécurisé, rôles admin / auditeurs, commentaires ; base `radio.db`, avis « sans avis » et dynamique, statistiques admin, catalogue éditable, section « Tests » de l'UI admin, bouton de réinitialisation des pouces, volume des jingles réglable (faits, contrôles iPhone en attente).
+- Branchement à la passerelle locale (`/creazik`) et API d'annonces (faits le 2026-12-22 ; contrôle après redémarrage de la passerelle en attente).
 - Validation de l'écoute sur iPhone (tests manuels).
 
 **⏸ Checkpoint** — Demander à l'utilisateur de faire `/compact` avant de continuer.
