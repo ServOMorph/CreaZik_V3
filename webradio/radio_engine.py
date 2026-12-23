@@ -31,6 +31,9 @@ DUCK_LEVEL = 0.12
 DUCK_RISE_S = 3.0
 LEARNING_DIR = "learning"
 LEARNING_FILE = "morceaux_rejetes.jsonl"
+SERIES_FILE = "series.txt"
+REPLACE_ATTEMPTS = 5
+REPLACE_DELAY_S = 0.1
 LOCAL_TZ = ZoneInfo("Europe/Paris")
 ENERGY_WEIGHTS = {"onset": 0.35, "centroid_hz": 0.25, "rms_db": 0.2, "bpm": 0.2}
 
@@ -873,16 +876,48 @@ class RadioEngine:
             "skipped": sum(1 for p in plays if p["skipped"]),
         }
 
-    def _purge_track(self, key, reason):
-        record = self._learning_record(key, reason)
+    def _save_overrides(self, data):
+        path = self.root / OVERRIDES_FILE
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+        for attempt in range(REPLACE_ATTEMPTS):
+            try:
+                os.replace(tmp, path)
+                return True
+            except PermissionError:
+                time.sleep(REPLACE_DELAY_S * (attempt + 1))
+        return False
+
+    def _remove_from_series(self, ident):
+        path = self.root / SERIES_FILE
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines()
+        except FileNotFoundError:
+            return
+        kept = []
+        for line in lines:
+            words = line.split()
+            if ident not in words:
+                kept.append(line)
+            elif len(words) > 1:
+                kept.append(" ".join(w for w in words if w != ident))
+        if kept != lines:
+            tmp = path.with_suffix(".tmp")
+            tmp.write_text("".join(f"{line}\n" for line in kept), encoding="utf-8")
+            try:
+                os.replace(tmp, path)
+            except PermissionError:
+                print(f"series.txt verrouillé : retirer {ident} à la main")
+
+    def _purge_track(self, record, file):
         folder = self.root / LEARNING_DIR
         folder.mkdir(exist_ok=True)
         with open(folder / LEARNING_FILE, "a", encoding="utf-8") as f:
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
-        for p in self._track_files(self.cat.tracks[key]["file"]):
+        for p in self._track_files(file):
             try:
                 p.unlink()
-            except FileNotFoundError:
+            except OSError:
                 pass
 
     def edit_catalog(self, action, params):
@@ -901,6 +936,7 @@ class RadioEngine:
                     return False, "playlist inconnue"
             else:
                 return False, "action inconnue"
+            purges = []
             if action.startswith("delete"):
                 keys = [ident] if kind == "tracks" else [k for k, t in self.cat.tracks.items() if t["playlist"] == ident]
                 if kind == "tracks" and ident not in self.cat.tracks:
@@ -908,8 +944,8 @@ class RadioEngine:
                 live = {it["key"] for it in self.active if it["end"] > self.now()}
                 if live & set(keys):
                     return False, "un morceau de cette sélection est en cours de diffusion : réessaie après son passage"
+                purges = [(self._learning_record(k, reason), self.cat.tracks[k]["file"]) for k in keys]
                 for k in keys:
-                    self._purge_track(k, reason)
                     ov["tracks"].setdefault(k, {})["deleted"] = True
                 if kind == "playlists":
                     ov["playlists"].setdefault(ident, {})["deleted"] = True
@@ -918,10 +954,12 @@ class RadioEngine:
                 if not name or any(ord(c) < 32 for c in name):
                     return False, "nom invalide"
                 ov[kind].setdefault(ident, {})["label" if kind == "playlists" else "name"] = name
-            path = self.root / OVERRIDES_FILE
-            tmp = path.with_suffix(".tmp")
-            tmp.write_text(json.dumps(ov, ensure_ascii=False, indent=1), encoding="utf-8")
-            os.replace(tmp, path)
+            if not self._save_overrides(ov):
+                return False, "catalogue verrouillé par un autre programme : réessaie"
+            for record, file in purges:
+                self._purge_track(record, file)
+            if action == "delete_playlist":
+                self._remove_from_series(ident)
             self.cat.refresh()
             self._compose()
             self.rev += 1

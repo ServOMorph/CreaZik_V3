@@ -42,6 +42,56 @@ def syllables(line):
     return total
 
 
+CLICHES = (
+    "au fond de mon coeur", "coeur brisé", "pour toujours et à jamais", "briser les chaînes", "briser mes chaînes",
+    "les ailes de la liberté", "déployer mes ailes", "au bout de mes rêves", "la flamme de l'amour",
+    "rallumer la flamme", "une lumière dans la nuit", "sous un ciel étoilé", "comme un oiseau", "rien ne nous arrêtera",
+)
+
+
+def words_of(line):
+    return re.findall(r"[a-zàâäéèêëîïôöùûüÿœæç]+", line.lower().replace("œ", "oe"))
+
+
+def rhyme_part(word):
+    if len(word) > 3 and mute_ent(word):
+        word = word[:-3]
+    elif len(word) > 3 and word.endswith(("es", "e")) and not word.endswith(("ée", "ées")):
+        word = word[:-2] if word.endswith("es") else word[:-1]
+    else:
+        word = re.sub(r"[stxzd]$", "", word) or word
+    m = re.search(f"[{VOWELS}]+[^{VOWELS}]*$", word)
+    return m.group(0) if m else word
+
+
+def style_findings(sections):
+    found, seen = [], {}
+    for k, sec in enumerate(sections):
+        chorus = "chorus" in sec["tag"].lower()
+        for i, s in sec["text"]:
+            words = words_of(s)
+            plain = " ".join(words)
+            for cliche in CLICHES:
+                if " ".join(words_of(cliche)) in plain:
+                    found.append(("INFO", i, f"cliché : « {cliche} »"))
+            if not chorus and len(words) > 2:
+                if seen.setdefault(plain, k) != k:
+                    found.append(("INFO", i, f"répétition d'une ligne d'une autre section (hors refrain) : {s[:60]}"))
+        for (_, a), (i, b) in zip(sec["text"][::2], sec["text"][1::2]):
+            wa, wb = words_of(a), words_of(b)
+            if not wa or not wb:
+                continue
+            first, second = wa[-1], wb[-1]
+            if first == second:
+                if not chorus:
+                    found.append(("INFO", i, f"répétition : même mot à la rime « {second} »"))
+                continue
+            part = rhyme_part(first)
+            if part == rhyme_part(second) and part[-1] in VOWELS:
+                found.append(("INFO", i, f"rime pauvre possible (approximation) : « {first} » / « {second} »"))
+    return found
+
+
 def parse_sections(lines):
     sections = []
     for i, raw in enumerate(lines, 1):
@@ -109,6 +159,8 @@ def check(path, caption, duration, max_syll, hard_syll):
                 add("ERREUR", sec["line"], f"section vide [{inner}] : une section de chant sans paroles")
         if k > 0 and sec["line"] >= 2 and lines[sec["line"] - 2].strip():
             add("AVERT", sec["line"], "pas de ligne vide avant la balise")
+
+    findings.extend(style_findings(sections))
 
     n_lines = 0
     counts = []

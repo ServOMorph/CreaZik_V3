@@ -139,6 +139,7 @@ def load_jobs(playlist_filter=None):
     unknown = sorted((playlist_filter or set()) - ids)
     if unknown:
         raise RuntimeError("Identifiant de playlist inconnu : " + ", ".join(unknown))
+    renamed = read_json(HERE / "catalog_overrides.json", {}).get("tracks", {})
     entries = []
     for playlist in playlists:
         pid = playlist["id"]
@@ -156,8 +157,9 @@ def load_jobs(playlist_filter=None):
                 continue
             target = source.with_suffix(".cover.png")
             title = re.sub(r"^\d+\s*-\s*", "", track.get("name", source.stem))
+            key = f"{pid}:{track.get('test_case_id', '')}"
             entries.append({"playlist": pid, "test_case_id": str(track.get("test_case_id", "")),
-                            "key": f"{pid}:{track.get('test_case_id', '')}", "title": title,
+                            "key": key, "title": renamed.get(key, {}).get("name") or title,
                             "style": str(track.get("prompt", "")).strip() or pid,
                             "seed": zlib.crc32(f"{pid}:{track.get('test_case_id', '')}:{title}".encode("utf-8")), "source": source, "target": target})
     return entries

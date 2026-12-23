@@ -599,10 +599,41 @@ def test_rename_and_delete_with_learning_archive():
         lines = (root / "learning" / "morceaux_rejetes.jsonl").read_text(encoding="utf-8").strip().splitlines()
         rec = json.loads(lines[0])
         assert rec["key"] == "a:3" and rec["reason"] == "voix criarde" and rec["prompt"] == "x"
+        (root / "series.txt").write_text("a\nb\nab b\n", encoding="utf-8")
         assert eng.edit_catalog("delete_playlist", {"id": "b", "reason": "hors sujet"})[0]
+        assert (root / "series.txt").read_text(encoding="utf-8") == "a\nab\n"
         assert not any(k.startswith("b:") for k in eng.cat.tracks)
         assert not (root / "playlists/b/outputs/01.wav").exists()
         assert len((root / "learning" / "morceaux_rejetes.jsonl").read_text(encoding="utf-8").strip().splitlines()) == 3
+
+
+def test_delete_survives_locked_overrides(monkeypatch):
+    import radio_engine
+
+    with tempfile.TemporaryDirectory() as tmp:
+        eng, clock = make_persist(tmp, {"a": (3, 20, False)})
+        root = Path(tmp)
+        eng.cat.refresh()
+        real_replace = radio_engine.os.replace
+        failures = {"left": 99}
+
+        def locked(src, dst):
+            if str(dst).endswith("catalog_overrides.json") and failures["left"]:
+                failures["left"] -= 1
+                raise PermissionError("verrou")
+            return real_replace(src, dst)
+
+        monkeypatch.setattr(radio_engine.os, "replace", locked)
+        monkeypatch.setattr(radio_engine, "REPLACE_DELAY_S", 0)
+        learning = root / "learning" / "morceaux_rejetes.jsonl"
+        wav = root / "playlists/a/outputs/03.wav"
+        ok, msg = eng.edit_catalog("delete_track", {"key": "a:3"})
+        assert not ok and msg
+        assert wav.exists() and "a:3" in eng.cat.tracks and not learning.exists()
+        failures["left"] = 2
+        assert eng.edit_catalog("delete_track", {"key": "a:3"})[0]
+        assert not wav.exists() and "a:3" not in eng.cat.tracks
+        assert len(learning.read_text(encoding="utf-8").strip().splitlines()) == 1
 
 
 def test_delete_refused_while_playing():
