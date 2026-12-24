@@ -21,7 +21,7 @@ from datetime import datetime
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[2]
-FFMPEG = Path(r"C:\Users\raph6\Documents\ServOMorph\ffmpeg\bin\ffmpeg.exe")
+FFMPEG = Path(r"D:\ServOMorph\ffmpeg\bin\ffmpeg.exe")
 BITRATE = "192k"
 TENTATIVES = 3
 DELAI_S = 3600

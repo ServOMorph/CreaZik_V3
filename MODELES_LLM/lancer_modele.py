@@ -20,7 +20,7 @@ MUSICGEN_ROOT = Path(r"D:\AI\Musique\musicgen-small")
 SA3_ROOT = Path(r"D:\AI\Musique\stable-audio-3\optimized\tflite")
 SA3_PYTHON = SA3_ROOT / ".venv" / "Scripts" / "python.exe"
 ACE_ROOT = Path(r"D:\ServOMorph\ACE-Step-1.5")
-FFMPEG = Path(r"C:\Users\raph6\Documents\ServOMorph\ffmpeg\bin\ffmpeg.exe")
+FFMPEG = Path(r"D:\ServOMorph\ffmpeg\bin\ffmpeg.exe")
 
 
 def registry(*args):

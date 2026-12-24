@@ -16,7 +16,7 @@ MASTER = ZONE / "sorties" / "campagne_2026-10-09"
 UI_OUT = ROOT / "webradio" / "playlists" / "tests-modeles" / "outputs"
 UI_RESULTS = UI_OUT / "playlist_results.json"
 MANIFEST = MASTER / "generation_manifest.json"
-FFMPEG = Path(r"C:\Users\raph6\Documents\ServOMorph\ffmpeg\bin\ffmpeg.exe")
+FFMPEG = Path(r"D:\ServOMorph\ffmpeg\bin\ffmpeg.exe")
 FFPROBE = FFMPEG.with_name("ffprobe.exe")
 MODEL_CODES = {
     "ace": ("ACE", "ACE-Step 1.5"),

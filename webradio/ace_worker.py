@@ -32,7 +32,7 @@ VERTIA_GEN = os.path.join(VERTIA, "vertia_gen.py")
 VERTIA_PORT = os.environ.get("VERTIA_PORT", "4310")
 SESSION = "creazik"
 TIMEOUT_S = int(os.environ.get("CREAZIK_VERTIA_TIMEOUT", "3600"))
-FFMPEG_AUDIO = r"C:\Users\raph6\Documents\ServOMorph\ffmpeg\bin\ffmpeg.exe"
+FFMPEG_AUDIO = r"D:\ServOMorph\ffmpeg\bin\ffmpeg.exe"
 SECTION_SECONDS = 14.5
 MODEL = "ACE-Step 1.5 turbo" + (" + LM 0.6B" if args.lm else "")
 

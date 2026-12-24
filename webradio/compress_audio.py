@@ -5,7 +5,7 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).parent
-FFMPEG = Path(r"C:\Users\raph6\Documents\ServOMorph\ffmpeg\bin\ffmpeg.exe")
+FFMPEG = Path(r"D:\ServOMorph\ffmpeg\bin\ffmpeg.exe")
 BITRATE = "192k"
 
 
