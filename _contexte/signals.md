@@ -1,6 +1,9 @@
-# Signals — CreaZik_V3   (MAJ 2026-12-23, fin de session)
+# Signals — CreaZik_V3   (MAJ 2026-12-24, fin de session)
 
 ## Actions ouvertes
+- [P1|ouvert] Contrôle de 2 minutes sur iPhone par la passerelle, puis carte admin « Catalogue » (phase 2, `cdb73ee`)
+  - fait quand: `tests_manuels.md` n°26 et n°28 faits et vidés
+  - réf: `tests_manuels.md`, `webradio/plugins/catalogue.js`
 - [P1|ouvert] Lever la pause GPU et tester pour de vrai « Créer un morceau » : `webradio/gpu_pause.flag` est toujours présent (2026-12-23), fin de v9 non confirmée par la session LLM
   - fait quand: fin de v9 confirmée, `gpu_pause.flag` supprimé, un morceau d'auditeur réel généré et diffusé
   - réf: `file_agents.md` (section Pause GPU), `webradio/gpu.py`, `tests_manuels.md` n°21
@@ -37,7 +40,7 @@
 - [P1|ouvert] Démo T01 « Arroser Les Roses » : version 18 retenue (voix d'homme) ; écouter sa fin et décider quoi envoyer à l'auteur (texte adapté « posté », « zoublie », à lui signaler) ; l'accord écrit de l'auteur n'a pas été demandé et le statut `VALIDE` reste interdit
   - fait quand: la version à envoyer est confirmée à l'écoute (`tests_manuels.md` n°6) et l'envoi à l'auteur est décidé
   - réf: `webradio/tests_ace/demo_lagniel/outputs/18_v18_sax_silence_poste.mp3`, `TEXTES/liste_attente.md`, `TEXTES/usage_prive/INDEX.md`
-- [P1|ouvert] Compléter la commande `/generate_lyrics` (agent `textes`) : grille rimes, répétitions, clichés en plus de `check_lyrics.py`, et lot de paroles écouté et jugé
+- [P1|ouvert] Compléter la commande `/generate_lyrics` (agent `textes`) : les contrôles rimes, répétitions et clichés sont ajoutés (2026-12-24), reste le lot de paroles écouté et jugé
   - fait quand: un lot test de paroles est généré dans `TEXTES/` puis écouté et jugé
   - réf: `.claude/commands/generate_lyrics.md`, `TEXTES/tools/check_lyrics.py`, `TEXTES/agent_role.md`
 - [P1|ouvert] Écouter les jingles 1 à 5 de la catégorie WebRadio régénérés avec « IA » (Whisper entend « il y a ») et décider : valider puis régénérer les 14 autres (environ 17 min), ou changer la graphie
@@ -61,15 +64,12 @@
 - [P2|ouvert] Tester la régénération réelle d'une pochette par `cover_review_watch.py` (verdict « À refaire », graine différente, retour en fin de file) : jamais exécutée avec ComfyUI, seulement avec un générateur simulé
   - fait quand: une pochette marquée « À refaire » est régénérée, revient en attente de validation avec la mention « refaite 1/3 fois »
   - réf: `webradio/tools/cover_review_watch.py`, `webradio/tests/test_covers_review.py`
-- [P2|ouvert] Rendre la suppression de morceau résistante au verrouillage Windows : `os.replace` de `catalog_overrides.json` a échoué (PermissionError) après la purge des fichiers du morceau (incident `electro-atmospherique:3`, 2026-10-15) ; marquer le morceau supprimé avant de purger ou relancer `os.replace`
-  - fait quand: une suppression interrompue ne laisse ni morceau sans fichiers au catalogue ni enregistrement d'apprentissage perdu ou en double
-  - réf: `webradio/radio_engine.py` (`edit_catalog`, `_purge_track`), `DOCUMENTATION/apprentissage/suppression_2026-10-15.json`
-- [P2|ouvert] Tester `src_audio` (cover) et `reference_audio` de `ace_worker.py` sur un cas réel suivi d'une écoute, et contrôler qu'un cas sans ces champs se comporte comme avant (pytest `webradio/tests`)
+- [P2|ouvert] Tester `src_audio` (cover) et `reference_audio` de `ace_worker.py` sur un cas réel suivi d'une écoute, et contrôler qu'un cas sans ces champs se comporte comme avant (pytest `webradio/tests`) ; test automatique sans GPU ajouté le 2026-12-24, reste l'essai réel et l'écoute
   - fait quand: pytest `webradio/tests` passe et le cover est écouté
   - réf: `webradio/ace_worker.py` (`prepare_audio`, `task_type`), `webradio/tests_ace/clip_atelier_invariable/outputs/`
-- [P2|ouvert] Aligner les descriptions de playlist avec le nombre réel de morceaux après les suppressions du 2026-10-15 (`instrumental` dit encore « 21 morceaux », `disco-en` inchangée, autres playlists amputées)
+- [P2|ouvert] Aligner les descriptions de playlist avec le nombre réel de morceaux après les suppressions du 2026-10-15 (`instrumental` dit encore « 21 morceaux », `48 écarts listés le 2026-12-24, correction sur accord)
   - fait quand: les descriptions de `playlists.json` indiquent le nombre de morceaux réel
-  - réf: `webradio/playlists.json`, `DOCUMENTATION/apprentissage/suppression_2026-10-15.json`
+  - réf: `_docs/descriptions_playlists.md`, `webradio/playlists.json`
 - [P2|ouvert] Contrôler dans le navigateur l'UI Tests (texte sur plusieurs lignes, plier/déplier) et la diffusion de `instrumental:22` et `creation-francaise:1`
   - fait quand: UI Tests contrôlée, les deux morceaux entendus à l'antenne ou signalés défaillants
   - réf: `tests_manuels.md` n°9 à 13, `webradio/listen.js`, `webradio/services.ps1`
@@ -96,7 +96,7 @@
   - réf: `webradio/server.py` (`_voter_id`, `VOTER_COOKIE_USER`)
 - [P3|ouvert] Décider du sort des fichiers non versionnés laissés volontairement hors du commit : sauvegarde `DOCUMENTATION/apprentissage/radio_db_avant_remise_a_zero_2026-10-15.db` (1,7 Mo), MP3 de `TEXTES/artistes/Marie/` (2 instrus et `tops_instrus/`), `_archive_docs/`, `ad.png`, `liste_musiques_queue.md`, `webradio/jingles/annonces/` (annonces diffusées), modifications non commitées antérieures au 2026-12-22 (`MODELES_LLM/`, `OUTILS/run_textes/`, deux textes Funky Yogi, `ace_worker.py`, `compress_audio.py`, chemin ffmpeg de `user_songs.py`), journaux et sorties de `webradio/tests_ace/clip_atelier_invariable/`, `TEXTES/Marie-1.md` : versionner, ajouter au `.gitignore` ou stocker ailleurs
   - fait quand: l'utilisateur tranche et `git status` ne montre plus de résidus sans décision
-  - réf: `.gitignore`, `TEXTES/artistes/Marie/INDEX.md`, `DOCUMENTATION/apprentissage/votes_archive/`
+  - réf: `_docs/tri_non_commites.md` (proposition du 2026-12-24), `.gitignore`, `TEXTES/artistes/Marie/INDEX.md`, `DOCUMENTATION/apprentissage/votes_archive/`
 - [P3|ouvert] Poursuivre la génération musicale en rotation (`/start_generation`, service `generation` arrêté ; `series.txt` nettoyé le 2026-10-15 ; contrôle automatique à la suppression d'une playlist encore à faire) et retirer de « idée de playlist.md » chaque entrée terminée
   - fait quand: toutes les pistes prévues sont générées et les entrées terminées sont retirées de la liste d'idées
   - réf: `webradio/run_rotation.py`, `webradio/series.txt`, `idée de playlist.md`
@@ -111,6 +111,8 @@
   - réf: `webradio/tools/annonce.py`, `webradio/REGLES_GENERATION_DEV.md` section 3.11
 
 ## Contexte chaud
+- Source des tâches : `roadmap_dynamique.md` (les `roadmap_*.md` en phases restent) ; les branchements (CLAUDE.md, `on_start.md`, `close.md`) ne sont pas faits.
+- Relance de la radio après redémarrage (démarrage automatique non constaté), depuis PowerShell dans `webradio/` : `.\services.ps1 start -Only serveur` puis `.\services.ps1 start -Only annonces`. Ne pas lancer `start` sans `-Only` : il démarre aussi la génération.
 - Port 5000 : passerelle (autre projet, ne pas arrêter). Radio en marche : 127.0.0.1:5010 (public, préfixe `/creazik`) et 5001 (admin local) ; annonces 5011. Coordination avec la session OrguIA ; cadre du jour : `D:\ServOMorph\OrguIA\data\runs\cadre_2026-12-23.md` (CreaZik : finir la phase 1, puis phase 2).
 - Pause GPU : `webradio/gpu_pause.flag` en place ; la file de morceaux d'auditeurs attend. Génération par le portail VertIA uniquement.
 - Roadmap écriture humaine : phase 6 en cours (écoute des 19 versions Funky Yogi). `roadmap_nuit_autonome.md` : phases 1 à 8 exécutées le 2026-10-15 ; à archiver sur accord.
@@ -119,23 +121,24 @@
 - Commandes `/tel` et `/pc` (mode téléphone), `/jingle` (annonce) ; annonce radio uniquement pour un changement visible dans l'UI auditeur (règles 3.11).
 - Avant une génération GPU, vérifier la VRAM libre (environ 1 Go pris par Windows) et que ComfyUI est arrêté.
 
-# Session du 2026-12-23
+# Session du 2026-12-24
 
 ## Décisions prises
-- Pub animée « robot batteur » (poses fautives retirées) intégrée à la radio.
-- Radio derrière la passerelle (`/creazik`), qui sert l'UI dev avec administration après connexion ; annonces externes par jeton local.
-- Création d'image supprimée pour auditeurs et admin ; génération conservée pour pochettes et affichage.
+- Cadre du 2026-12-23 appliqué : phase 2 (catalogue et classement) codée ; serveur radio relancé à la demande de l'utilisateur.
+- Nuit du 24 : roadmap dynamique créée et suivie ; commit local des fichiers de la nuit autorisé, sans push.
 
 ## Livrables produits ou modifiés
-- Commits `99f67a1` et `6a2f177`, sans push : passerelle, `annonce_api.py`, pub robot, `tools/admin_password.py`, retrait de la création d'image ; 96 tests passés au dernier passage.
-- Préférences recalculées (866 votes sur 884, 395 différences) : proposition en attente, non appliquée.
+- `1ff67c8`, `cdb73ee`, `5cb6958` : contrôle iPhone n°26, catalogue, suppression résistante au verrou, retrait de `series.txt`, noms sur pochettes, contrôles de paroles, tests (110 passés depuis `webradio/`).
+- `roadmap_dynamique.md`, `_docs/tri_non_commites.md`, `_docs/descriptions_playlists.md`.
+- Fichiers de clôture écrits, non commités.
 
 ## Hypothèses validées / invalidées
-- VALIDE : routes `/creazik/` en local sur 5010, API d'annonces (401 et 400), jingle habillé généré (non diffusé).
-- EN ATTENTE : connexion via la passerelle, annonce réelle, iPhone, écoute du jingle.
+- VALIDE : routes du catalogue actives (401 sans connexion) après relance.
+- INVALIDE : suite complète lancée depuis la racine -> un test de passerelle dépend du dossier courant ; lancer depuis `webradio/`.
+- EN ATTENTE : contrôles écran, iPhone et écoute ; nouveau code de la nuit chargé au prochain redémarrage ; préférences (395 différences, 866 votes sur 884).
 
 ## Prochaine étape exacte
-Après redémarrage de la passerelle : faire contrôler par l'utilisateur la connexion avec le nouveau mot de passe et la première annonce ; finir la phase 1 de la roadmap webradio, puis la phase 2.
+Après le redémarrage de Windows : relancer la radio (contexte chaud), puis voir le travail du jour ; contrôles n°26 et n°28.
 
 ## Question bloquante pour la session suivante
-Aucune
+Commiter les fichiers de clôture ?

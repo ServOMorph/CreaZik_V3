@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.17 — 2026-12-24
+
+### Ajouté
+- Catalogue et classement des morceaux (carte admin « Catalogue », `catalog_build.py`, `taxonomy.json`).
+- `roadmap_dynamique.md`, rapports `_docs/`, contrôles des paroles (rimes, répétitions, clichés), tests.
+
+### Corrigé
+- Suppression de morceau résistante au verrouillage Windows ; playlist supprimée retirée de `series.txt` ; noms modifiés utilisés sur les pochettes.
+
 ## v1.16 — 2026-12-23
 
 ### Ajouté

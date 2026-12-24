@@ -274,3 +274,26 @@ Décider de l'usage du robot batteur animé, confirmer la fin de v9 avec la sess
 
 ## Question bloquante pour la session suivante
 Où utiliser l'animation du robot batteur (visuel de l'UI auditeur, pub, autre) ?
+
+---
+
+# Session du 2026-12-23
+
+## Décisions prises
+- Pub animée « robot batteur » (poses fautives retirées) intégrée à la radio.
+- Radio derrière la passerelle (`/creazik`), qui sert l'UI dev avec administration après connexion ; annonces externes par jeton local.
+- Création d'image supprimée pour auditeurs et admin ; génération conservée pour pochettes et affichage.
+
+## Livrables produits ou modifiés
+- Commits `99f67a1` et `6a2f177`, sans push : passerelle, `annonce_api.py`, pub robot, `tools/admin_password.py`, retrait de la création d'image ; 96 tests passés au dernier passage.
+- Préférences recalculées (866 votes sur 884, 395 différences) : proposition en attente, non appliquée.
+
+## Hypothèses validées / invalidées
+- VALIDE : routes `/creazik/` en local sur 5010, API d'annonces (401 et 400), jingle habillé généré (non diffusé).
+- EN ATTENTE : connexion via la passerelle, annonce réelle, iPhone, écoute du jingle.
+
+## Prochaine étape exacte
+Après redémarrage de la passerelle : faire contrôler par l'utilisateur la connexion avec le nouveau mot de passe et la première annonce ; finir la phase 1 de la roadmap webradio, puis la phase 2.
+
+## Question bloquante pour la session suivante
+Aucune

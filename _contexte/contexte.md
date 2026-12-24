@@ -10,12 +10,11 @@ expérimentation de création de musique avec IA instrumental et vocal, avec mod
 - Audio diffusé : MP3 192 kbit/s uniquement. Règles détaillées : `webradio/REGLES_GENERATION_DEV.md`.
 
 ## État actuel (réécrit intégralement à chaque /close)
-Radio en marche derrière la passerelle : 127.0.0.1:5010 (`/creazik`, UI dev), 5001 (admin local), annonces 5011 ; commits `99f67a1` et `6a2f177`, sans push.
-Pub animée « robot batteur » intégrée ; création d'image supprimée. File de morceaux d'auditeurs en pause (`gpu_pause.flag`).
-Restent : redémarrage de la passerelle et connexion réelle, contrôles manuels et iPhone, écoute des 19 versions Funky Yogi, préférences en attente d'accord, clip L'Invariable, déploiement.
+Radio derrière la passerelle : 127.0.0.1:5010 (`/creazik`, UI dev), 5001 (admin local), annonces 5011 ; catalogue et classement (phase 2) codés.
+Tâches suivies dans `roadmap_dynamique.md` ; commits locaux jusqu'à `5cb6958`, sans push. File de morceaux d'auditeurs en pause (`gpu_pause.flag`).
+Restent : contrôles manuels et iPhone, écoute des 19 versions Funky Yogi, préférences en attente d'accord, clip L'Invariable, déploiement.
 
 ## Décisions structurantes (append only — 10 entrées max, 5 lignes max/entrée, archiver au-delà)
-- 2026-10-10 : Paroles classées par artiste dans `TEXTES/artistes/` ; l'utilisateur déclare être Funky Yogi et détenir les droits sur ce texte, et déclare disposer des droits sur les textes Marie.
 - 2026-10-10 : section Tests rangée en dossiers (clé `folder` ou règles du serveur) avec commentaire par version dans `tests_state.json` ; bouton « Test » supprimé.
 - 2026-10-10 : Graine toujours imposée pour les tests ; sidecar et manifeste par génération ; « garde » = ranger le MP3 chez l'artiste ; instrus de Marie générés par 5 graines puis triés à l'écoute (intro non pilotable).
 - 2026-10-12 : Écriture humaine : Funky Yogi mis en musique (electro/funk/disco/soul, ~120 BPM), préférences issues des seuls votes radio avec accord avant mise à jour ; chansons françaises retirées de la radio sauf 14 versions.
@@ -26,3 +25,4 @@ Restent : redémarrage de la passerelle et connexion réelle, contrôles manuels
 - 2026-10-18 : Votes auditeurs collectés à part (`user_votes.json`, cookie `creazik_voter_u`, en-tête `X-Creazik-Ui`), sans effet sur la rotation, pour analyse manuelle avant suppression ou pondération ; pubs et jingles Traveling Sound supprimés.
 - 2026-11-05 : UI unique sur le port 5000 en plugins déclaratifs avec profils et comptes ; plugins image et morceau d'auditeurs en file GPU sans quota (phase de test) ; création d'auditeur diffusée à tous après un jingle ; annonces radio réservées aux changements visibles de l'UI auditeur, diffusées sans passage par les Tests ; délégation Codex et OpenCode gratuit (jamais pour image ou musique).
 - 2026-12-22 : Radio derrière la passerelle locale (`/creazik`), UI dev avec administration après connexion ; annonces externes par API à jeton (texte neutre, 6 par heure) ; création d'image par auditeurs et admin supprimée, génération réservée aux pochettes et à l'affichage ; pub animée « robot batteur ».
+- 2026-12-24 : `roadmap_dynamique.md` devient la source des tâches ; les roadmaps en phases restent en place.

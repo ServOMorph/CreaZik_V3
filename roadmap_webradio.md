@@ -12,6 +12,7 @@ Référence : `webradio/ARCHITECTURE_WEBRADIO.md`. Statuts mis à jour par `/clo
 Attendre sa réponse écrite. Ne pas commencer la phase suivante sans confirmation.
 
 ## Phase 2 - Catalogue et taxonomie [TODO]
+- Codée le 2026-12-23 (`cdb73ee`), contrôle à l'écran en attente (`tests_manuels.md` n°28).
 - `catalog.json`, `taxonomy.json`, script de construction à partir des playlists générées.
 - Classement initial et correction manuelle dans l'admin.
 - Tests : intégrité du catalogue sur les 178 morceaux.
