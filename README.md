@@ -4,7 +4,7 @@ WebRadio IA locale : musique générée en local avec ACE-Step 1.5, diffusée en
 
 ## Stack
 - Génération : ACE-Step 1.5 (RTX 4060 8 Go), voix des jingles Chatterbox multilingue, pochettes ComfyUI-Qwen.
-- Radio : serveur Python (port 5010 derrière la passerelle, administration locale 5001), moteur `webradio/radio_engine.py`, audio MP3 uniquement.
+- Radio : serveur Python (port 5010 derrière la passerelle, administration locale 5012), moteur `webradio/radio_engine.py`, audio MP3 uniquement.
 
 ## Structure
 - `webradio/` : application (serveur, moteur, client, génération, playlists) ; `webradio/user.html` : interface auditeur (page d'accueil de la radio).
@@ -15,6 +15,7 @@ WebRadio IA locale : musique générée en local avec ACE-Step 1.5, diffusée en
 - `TEXTES/` : paroles classées par artiste et textes destinés à la génération musicale.
 
 ## État actuel
+Catalogue et classement des morceaux dans l'admin (2026-12-23) ; tâches suivies dans `roadmap_dynamique.md`.
 UI unique (`webradio/user.html`) derrière la passerelle (`/creazik`) : profils et comptes, plugins auditeur (styles, création de morceau) et admin (programmation, outils, jingle texte, suivi du travail), pub animée « robot batteur », annonces externes par API locale à jeton (`webradio/annonce_api.py`). La création d'image a été retirée.
 La file de morceaux d'auditeurs est en pause (`webradio/gpu_pause.flag`) pendant un entraînement GPU externe. Section « Tests » pour écouter les créations avant toute diffusion de contenu généré par l'administrateur.
 Réorientation vers l'écriture humaine (`OUTILS/`, 19 versions Funky Yogi à écouter) ; Écoutes, contrôles iPhone, validation des préférences et déploiement VPS en attente.

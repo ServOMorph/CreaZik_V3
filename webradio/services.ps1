@@ -9,7 +9,7 @@ $acePython = 'D:\ServOMorph\ACE-Step-1.5\.venv\Scripts\python.exe'
 $gitBash = 'C:\Program Files\Git\bin\bash.exe'
 
 $services = @(
-    @{ Name = 'serveur';    Match = 'server\.py';      File = 'python';  Args = @('server.py', '--port', '5010', '--no-browser') },
+    @{ Name = 'serveur';    Match = 'server\.py --port 5010'; File = 'python';  Args = @('server.py', '--port', '5010', '--admin-port', '5012', '--no-browser') },
     @{ Name = 'annonces';   Match = 'annonce_api\.py';  File = 'python';  Args = @('annonce_api.py') },
     @{ Name = 'analyse';    Match = 'analyze_viz\.py'; File = $acePython; Args = @('analyze_viz.py', '--watch') },
     @{ Name = 'compression'; Match = 'compress_audio\.py'; File = 'python'; Args = @('compress_audio.py', '--watch') },

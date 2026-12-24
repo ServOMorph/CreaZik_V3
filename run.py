@@ -7,7 +7,7 @@ from pathlib import Path
 WEBRADIO = Path(__file__).resolve().parent / "webradio"
 PORT = 5000
 URL = f"http://localhost:{PORT}/"
-ADMIN_PORT = 5001
+ADMIN_PORT = 5012
 ADMIN_URL = f"http://localhost:{ADMIN_PORT}/radio.html"
 
 

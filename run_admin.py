@@ -5,7 +5,7 @@ import webbrowser
 from pathlib import Path
 
 WEBRADIO = Path(__file__).resolve().parent / "webradio"
-PORT = 5001
+PORT = 5012
 URL = f"http://localhost:{PORT}/radio.html"
 
 
