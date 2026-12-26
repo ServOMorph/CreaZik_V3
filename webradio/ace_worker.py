@@ -7,9 +7,14 @@ import random
 import re
 import struct
 import subprocess
+import sys
 import time
 import urllib.request
 from datetime import datetime
+from pathlib import Path
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import storage  # noqa: E402
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--config", required=True)
@@ -56,8 +61,20 @@ def write_json(path, data):
     os.replace(temporary_path, path)
 
 
+written = set()
+
+
 def save():
-    write_json(results_path, results)
+    with storage.process_lock(results_path):
+        try:
+            with open(results_path, encoding="utf-8") as f:
+                disk = json.load(f)["generations"]
+        except (OSError, ValueError, KeyError):
+            disk = None
+        if disk is not None:
+            results["generations"] = storage.merge_generations(results["generations"], disk, written)
+        write_json(results_path, results)
+        written.update(os.path.splitext(str(g.get("output_file", "")))[0] for g in results["generations"])
 
 
 def vertia(*cli, timeout=None):
@@ -252,6 +269,7 @@ if os.path.exists(results_path):
     try:
         with open(results_path, "r", encoding="utf-8") as f:
             previous = {g["test_case_id"]: g for g in json.load(f).get("generations", [])}
+        written.update(os.path.splitext(str(g.get("output_file", "")))[0] for g in previous.values())
     except Exception:
         previous = {}
 

@@ -346,6 +346,10 @@ def tests_slug(text):
 def tests_folder(test_id, g, model):
     explicit = clean_text(g.get("folder", ""), 80)
     if explicit:
+        source = str(g.get("reference", ""))
+        if source.startswith("TEXTES/") and source.endswith(".md"):
+            title = Path(source).stem.replace("-", " ").capitalize()
+            explicit = f"{explicit} · {title}"
         return test_id + "/" + tests_slug(explicit), explicit
     if test_id == "tests-modeles":
         return test_id + "/" + tests_slug(model), "Modèles · " + model
@@ -443,7 +447,7 @@ def tests_delete(file):
     test_id = file.split("/")[1]
     results_path = TESTS_DIRS[test_id] / "playlist_results.json"
     stem = file[:-4]
-    with TESTS_LOCK:
+    with TESTS_LOCK, storage.process_lock(results_path):
         results = storage.read(results_path, {}, dict)
         state = tests_state()
         metadata_files = [str(g.get("metadata_file", "")) for g in results.get("generations", [])

@@ -4,6 +4,7 @@ import os
 import shutil
 import threading
 import time
+from contextlib import contextmanager
 from datetime import date, datetime
 from pathlib import Path
 
@@ -28,6 +29,48 @@ class WriteFailed(OSError):
 def lock(path):
     with _locks_guard:
         return _locks.setdefault(os.path.abspath(path), threading.RLock())
+
+
+@contextmanager
+def process_lock(path, timeout=30):
+    """Verrou entre processus (serveur, worker) autour d'une lecture suivie d'une écriture."""
+    with lock(path), open(f"{path}.lock", "a+b") as f:
+        deadline = time.monotonic() + timeout
+        while True:
+            try:
+                _lock_file(f, True)
+                break
+            except OSError as e:
+                if time.monotonic() > deadline:
+                    raise WriteFailed(f"{Path(path).name} est verrouillé par un autre programme.") from e
+                time.sleep(RETRY_DELAY_S)
+        try:
+            yield
+        finally:
+            _lock_file(f, False)
+
+
+def _lock_file(f, acquire):
+    f.seek(0)
+    if os.name == "nt":
+        import msvcrt
+        msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK if acquire else msvcrt.LK_UNLCK, 1)
+    else:
+        import fcntl
+        fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB if acquire else fcntl.LOCK_UN)
+
+
+def merge_generations(mine, disk, written):
+    """Fusionne la liste en mémoire d'un worker avec celle du disque.
+
+    `written` : clés déjà présentes sur disque. Une clé disparue depuis a été supprimée.
+    """
+    key = lambda g: os.path.splitext(str(g.get("output_file", "")))[0]
+    on_disk = {key(g) for g in disk}
+    gone = written - on_disk
+    kept = [g for g in mine if key(g) not in gone]
+    cases = {str(g.get("test_case_id")) for g in mine}
+    return kept + [g for g in disk if str(g.get("test_case_id")) not in cases]
 
 
 def alert(path, message):
