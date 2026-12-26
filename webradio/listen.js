@@ -736,7 +736,7 @@
     }
 
     function startCaptionTyping(title, desc) {
-        const key = title + ' ' + desc;
+        const key = title + '\0' + desc;
         if (key === capKey && capTimer) return;
         stopCaptionTyping();
         capKey = key;
