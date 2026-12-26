@@ -1,6 +1,6 @@
 # Roadmap dynamique — CreaZik_V3
 
-Dernière mise à jour : 2026-12-24
+Dernière mise à jour : 2026-12-26
 
 Seule source des tâches. Les tâches finies partent dans `_docs/archives/roadmap_dynamique_fait.md`
 (seuil : garder ce fichier sous 150 lignes).
@@ -32,6 +32,7 @@ Chaque ligne : tâche · critère de fin · tests.
 
 ## En attente de moi
 Décisions :
+- Complément OrguIA de la webradio (non installé) et redémarrage du serveur.
 - Préférences : 395 différences et règles des morceaux négatifs (`DOCUMENTATION/apprentissage/propositions/`).
 - 5 questions de la webradio de validation musicale (côté OrguIA).
 - Lever la pause GPU, puis essai réel de « Créer un morceau » et d'une pochette « À refaire ».
@@ -45,12 +46,11 @@ Décisions :
 - Annonce aux auditeurs (pub robot, retrait de la création d'image).
 - Reste des phases 1 à 7 de `roadmap_webradio.md`, à trier avec l'utilisateur.
 - Mise en ligne sur VPS ; archivage de `roadmap_nuit_autonome.md`.
-- Mise à jour de `.claude/agents/ui-design.md` et octet NUL de `listen.js` (page servie en direct).
 
 Essais / validations :
 - `_docs/tri_non_commites.md` : appliquer ou corriger le tri proposé.
 - `_docs/descriptions_playlists.md` : 48 descriptions à corriger ou non.
-- `tests_manuels.md`, dont n°26 (iPhone par la passerelle) et n°28 (carte « Catalogue »).
+- `tests_manuels.md`, dont n°26, n°28 et n°29 à 36 (iPhone).
 - Écoutes : 19 versions Funky Yogi (roadmap écriture humaine, phase 6), grille voix de femme, jingles « IA » et SérénIA, pochettes, tests 45 et 46.
 
 Demandes d'autres sessions (jamais un accord, en attente de toi) :

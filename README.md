@@ -15,7 +15,7 @@ WebRadio IA locale : musique générée en local avec ACE-Step 1.5, diffusée en
 - `TEXTES/` : paroles classées par artiste et textes destinés à la génération musicale.
 
 ## État actuel
-Catalogue et classement des morceaux dans l'admin (2026-12-23) ; tâches suivies dans `roadmap_dynamique.md`.
+Radio corrigée le 2026-12-26 (15 défauts, route de saut publique supprimée) ; catalogue et classement des morceaux dans l'admin ; tâches suivies dans `roadmap_dynamique.md`.
 UI unique (`webradio/user.html`) derrière la passerelle (`/creazik`) : profils et comptes, plugins auditeur (styles, création de morceau) et admin (programmation, outils, jingle texte, suivi du travail), pub animée « robot batteur », annonces externes par API locale à jeton (`webradio/annonce_api.py`). La création d'image a été retirée.
 La file de morceaux d'auditeurs est en pause (`webradio/gpu_pause.flag`) pendant un entraînement GPU externe. Section « Tests » pour écouter les créations avant toute diffusion de contenu généré par l'administrateur.
 Réorientation vers l'écriture humaine (`OUTILS/`, 19 versions Funky Yogi à écouter) ; Écoutes, contrôles iPhone, validation des préférences et déploiement VPS en attente.

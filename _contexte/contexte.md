@@ -10,12 +10,11 @@ expérimentation de création de musique avec IA instrumental et vocal, avec mod
 - Audio diffusé : MP3 192 kbit/s uniquement. Règles détaillées : `webradio/REGLES_GENERATION_DEV.md`.
 
 ## État actuel (réécrit intégralement à chaque /close)
-Radio derrière la passerelle : 127.0.0.1:5010 (`/creazik`, UI dev), 5001 (admin local), annonces 5011 ; catalogue et classement (phase 2) codés.
-Tâches suivies dans `roadmap_dynamique.md` ; commits locaux jusqu'à `5cb6958`, sans push. File de morceaux d'auditeurs en pause (`gpu_pause.flag`).
-Restent : contrôles manuels et iPhone, écoute des 19 versions Funky Yogi, préférences en attente d'accord, clip L'Invariable, déploiement.
+Radio derrière la passerelle : 127.0.0.1:5010 (`/creazik`, UI dev), 5012 (admin local), annonces 5011 ; 15 défauts corrigés, `/api/skip` supprimée.
+Commits locaux jusqu'à `7df211f`, sans push ; 228 tests passés. File de morceaux d'auditeurs en pause (`gpu_pause.flag`).
+Restent : complément OrguIA non installé, redémarrage du serveur, contrôles iPhone, écoute Funky Yogi, préférences, clip L'Invariable, déploiement.
 
 ## Décisions structurantes (append only — 10 entrées max, 5 lignes max/entrée, archiver au-delà)
-- 2026-10-10 : section Tests rangée en dossiers (clé `folder` ou règles du serveur) avec commentaire par version dans `tests_state.json` ; bouton « Test » supprimé.
 - 2026-10-10 : Graine toujours imposée pour les tests ; sidecar et manifeste par génération ; « garde » = ranger le MP3 chez l'artiste ; instrus de Marie générés par 5 graines puis triés à l'écoute (intro non pilotable).
 - 2026-10-12 : Écriture humaine : Funky Yogi mis en musique (electro/funk/disco/soul, ~120 BPM), préférences issues des seuls votes radio avec accord avant mise à jour ; chansons françaises retirées de la radio sauf 14 versions.
 - 2026-10-12 : À chaque ajout de morceau à la WebRadio, prendre les JSON (sidecar, audiomap) avec ; playlist `creation-francaise` créée pour les créations originales.
@@ -26,3 +25,4 @@ Restent : contrôles manuels et iPhone, écoute des 19 versions Funky Yogi, pré
 - 2026-11-05 : UI unique sur le port 5000 en plugins déclaratifs avec profils et comptes ; plugins image et morceau d'auditeurs en file GPU sans quota (phase de test) ; création d'auditeur diffusée à tous après un jingle ; annonces radio réservées aux changements visibles de l'UI auditeur, diffusées sans passage par les Tests ; délégation Codex et OpenCode gratuit (jamais pour image ou musique).
 - 2026-12-22 : Radio derrière la passerelle locale (`/creazik`), UI dev avec administration après connexion ; annonces externes par API à jeton (texte neutre, 6 par heure) ; création d'image par auditeurs et admin supprimée, génération réservée aux pochettes et à l'affichage ; pub animée « robot batteur ».
 - 2026-12-24 : `roadmap_dynamique.md` devient la source des tâches ; les roadmaps en phases restent en place.
+- 2026-12-26 : données illisibles jamais réécrites, réglages versionnés ; `/api/skip` supprimée ; « Favoris uniquement » sans favori garde la programmation normale.

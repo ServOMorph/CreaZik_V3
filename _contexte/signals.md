@@ -1,6 +1,15 @@
-# Signals — CreaZik_V3   (MAJ 2026-12-24, fin de session)
+# Signals — CreaZik_V3   (MAJ 2026-12-26, fin de session)
 
 ## Actions ouvertes
+- [P1|ouvert] Poser ou refuser le complément OrguIA de la webradio (5 défauts, dont un réglage perdu affiché « Enregistré ») : prêt et non installé, applicable au 2026-12-26 sur `7df211f`
+  - fait quand: complément posé, suite complète passée, serveur puis annonces redémarrés avec `-Only` et commit local ; ou complément refusé
+  - réf: `D:\ServOMorph\Ateliers\revues_1226\creazik_complement.patch`, `D:\ServOMorph\Ateliers\revues_1226\creazik_contre_relecture.md`
+- [P1|ouvert] Redémarrer le serveur radio pour activer le verrou des Tests et les dossiers par texte source (`7e2fb23`)
+  - fait quand: serveur redémarré avec accord, dossiers « Funky Yogi · <texte> » visibles
+  - réf: `webradio/server.py`, `webradio/storage.py`
+- [P1|ouvert] Faire les contrôles iPhone des corrections du 26 (coupure réseau, verrouillage, premier appui, cadenas, pochettes, appel, Gestion, jingles)
+  - fait quand: `tests_manuels.md` n°29 à 36 faits et vidés
+  - réf: `tests_manuels.md`, `D:\ServOMorph\Ateliers\revues_1226\creazik_corrections.md`
 - [P1|ouvert] Contrôle de 2 minutes sur iPhone par la passerelle, puis carte admin « Catalogue » (phase 2, `cdb73ee`)
   - fait quand: `tests_manuels.md` n°26 et n°28 faits et vidés
   - réf: `tests_manuels.md`, `webradio/plugins/catalogue.js`
@@ -55,9 +64,6 @@
 - [P2|ouvert] Confirmation par la session VibeObs de l'intégration du template de délégation Codex/OpenCode (message envoyé le 2026-10-31, aucune réponse) ; aucun appel réel depuis une copie installée
   - fait quand: VibeObs confirme l'intégration ou l'utilisateur écarte le sujet
   - réf: `_templates/delegation/README.md`, `file_agents.md`
-- [P2|ouvert] Mettre à jour `.claude/agents/ui-design.md` (cite encore `listen.html`, supprimée le 2026-10-31) et examiner l'octet NUL préexistant de `webradio/listen.js` (git le traite comme binaire)
-  - fait quand: l'agent cite les pages actuelles et `listen.js` est lu comme texte par git
-  - réf: `.claude/agents/ui-design.md`, `webradio/listen.js`
 - [P2|ouvert] Analyser les votes des auditeurs quand il y en aura (`python webradio/tools/user_votes_report.py --min-votes N`) : écarter les votes de l'appareil du développeur, comparer au score de gestion, décider suppression ou pondération ; ces votes n'agissent pas sur la rotation ; un vote de test a été retiré de `user_votes.json` le 2026-10-31
   - fait quand: un rapport est produit sur de vrais votes et les décisions (suppression, poids) sont prises ou écartées
   - réf: `webradio/user_votes.json` (non versionné), `webradio/tools/user_votes_report.py`, `webradio/server.py` (`set_user_vote`)
@@ -79,11 +85,8 @@
 - [P2|ouvert] Écouter et donner son avis sur le test 45 (Funky Yogi nu-disco) et le test 46 (Marie rap mélodique avec voix) de la section Tests
   - fait quand: avis donné et réglages ou graine retenus consignés, `tests_manuels.md` n°7 et n°8 vidés
   - réf: `tests_manuels.md` n°7 et n°8, `webradio/tests_ace/funky_yogi/`, `webradio/tests_ace/marie_rap/`
-- [P2|ouvert] Câbler un protocole d'apprentissage : `webradio/learning/morceaux_rejetes.jsonl` n'est lu par aucun code de génération ; relier votes et commentaires des Tests, prompt et graine à des réglages recommandés dans le skill
-  - fait quand: une procédure (script ou étape du skill) relit les votes des Tests et les rejets pour proposer les réglages d'une prochaine génération
-  - réf: `webradio/tests_state.json`, `webradio/learning/morceaux_rejetes.jsonl`, `.claude/skills/generation-morceaux/SKILL.md`
-- [P2|ouvert] Avant le déploiement : retirer le bouton « Suivant » public (`PUBLIC_SKIP`), la section « Tests » (ou la verrouiller), trancher la valeur de `CREAZIK_DEV_UNIFIED` (à 1 dans `services.ps1` : administration accessible derrière la passerelle), retirer cadenas et lien admin de l'UI auditeur, ajouter des quotas au plugin morceau, renforcer les mots de passe admin et Olive, remplacer les noms d'artistes des titres de playlists par des genres, trancher l'exposition des boutons Renommer/Supprimer, refermer `/api/dynamics`, retirer ou verrouiller le bouton « Test » et la section « Pochettes »
-  - fait quand: aucun saut public possible, `CREAZIK_DEV_UNIFIED` tranché, aucun nom d'artiste public, dynamique, Tests et quotas en place, mots de passe renforcés
+- [P2|ouvert] Avant le déploiement : retirer la section « Tests » (ou la verrouiller), trancher la valeur de `CREAZIK_DEV_UNIFIED` (à 1 dans `services.ps1` : administration accessible derrière la passerelle), retirer cadenas et lien admin de l'UI auditeur, ajouter des quotas au plugin morceau, renforcer les mots de passe admin et Olive, remplacer les noms d'artistes des titres de playlists par des genres, trancher l'exposition des boutons Renommer/Supprimer, refermer `/api/dynamics`, retirer ou verrouiller le bouton « Test » et la section « Pochettes »
+  - fait quand: `CREAZIK_DEV_UNIFIED` tranché, aucun nom d'artiste public, dynamique, Tests et quotas en place, mots de passe renforcés
   - réf: `AMELIORATIONS.md`, `webradio/REGLES_GENERATION_DEV.md` sections 3.4, 3.6, 3.7, 3.12 et 5.5, `webradio/server.py`
 - [P2|ouvert] Confirmer le seuil `0.688` de `jlayout` dans `webradio/motion.js` (corriger ou assumer)
   - fait quand: l'utilisateur confirme ou demande la correction
@@ -94,9 +97,9 @@
 - [P3|ouvert] Décider si le vote unique par cookie suffit (un auditeur qui efface ses cookies ou change d'appareil revote) et si les votes auditeurs doivent un jour influer sur la rotation
   - fait quand: décision prise et appliquée
   - réf: `webradio/server.py` (`_voter_id`, `VOTER_COOKIE_USER`)
-- [P3|ouvert] Décider du sort des fichiers non versionnés laissés volontairement hors du commit : sauvegarde `DOCUMENTATION/apprentissage/radio_db_avant_remise_a_zero_2026-10-15.db` (1,7 Mo), MP3 de `TEXTES/artistes/Marie/` (2 instrus et `tops_instrus/`), `_archive_docs/`, `ad.png`, `liste_musiques_queue.md`, `webradio/jingles/annonces/` (annonces diffusées), modifications non commitées antérieures au 2026-12-22 (`MODELES_LLM/`, `OUTILS/run_textes/`, deux textes Funky Yogi, `ace_worker.py`, `compress_audio.py`, chemin ffmpeg de `user_songs.py`), journaux et sorties de `webradio/tests_ace/clip_atelier_invariable/`, `TEXTES/Marie-1.md` : versionner, ajouter au `.gitignore` ou stocker ailleurs
+- [P3|ouvert] Décider du sort des fichiers non versionnés (sauvegarde `radio_db_avant_remise_a_zero_2026-10-15.db`, MP3 de `TEXTES/artistes/Marie/`, `_archive_docs/`, `ad.png`, `liste_musiques_queue.md`, `webradio/jingles/annonces/`, `TEXTES/Marie-1.md`) et relire `miracle.md` et `truc.md` (modifiés, repassés `A_RELIRE`)
   - fait quand: l'utilisateur tranche et `git status` ne montre plus de résidus sans décision
-  - réf: `_docs/tri_non_commites.md` (proposition du 2026-12-24), `.gitignore`, `TEXTES/artistes/Marie/INDEX.md`, `DOCUMENTATION/apprentissage/votes_archive/`
+  - réf: `_docs/tri_non_commites.md`, `.gitignore`, `TEXTES/artistes/funky-yogi/textes/`
 - [P3|ouvert] Poursuivre la génération musicale en rotation (`/start_generation`, service `generation` arrêté ; `series.txt` nettoyé le 2026-10-15 ; contrôle automatique à la suppression d'une playlist encore à faire) et retirer de « idée de playlist.md » chaque entrée terminée
   - fait quand: toutes les pistes prévues sont générées et les entrées terminées sont retirées de la liste d'idées
   - réf: `webradio/run_rotation.py`, `webradio/series.txt`, `idée de playlist.md`
@@ -113,32 +116,34 @@
 ## Contexte chaud
 - Source des tâches : `roadmap_dynamique.md` (les `roadmap_*.md` en phases restent) ; les branchements (CLAUDE.md, `on_start.md`, `close.md`) ne sont pas faits.
 - Relance de la radio après redémarrage (démarrage automatique non constaté), depuis PowerShell dans `webradio/` : `.\services.ps1 start -Only serveur` puis `.\services.ps1 start -Only annonces`. Ne pas lancer `start` sans `-Only` : il démarre aussi la génération.
-- Port 5000 : passerelle (autre projet, ne pas arrêter). Radio en marche : 127.0.0.1:5010 (public, préfixe `/creazik`) et 5001 (admin local) ; annonces 5011. Coordination avec la session OrguIA ; cadre du jour : `D:\ServOMorph\OrguIA\data\runs\cadre_2026-12-23.md` (CreaZik : finir la phase 1, puis phase 2).
+- Port 5000 : passerelle (autre projet, ne pas arrêter). Radio en marche : 127.0.0.1:5010 (public, préfixe `/creazik`) et 5012 (admin local ; 5001 est pris par `stt_server.py`, autre projet) ; annonces 5011. Coordination avec la session OrguIA.
 - Pause GPU : `webradio/gpu_pause.flag` en place ; la file de morceaux d'auditeurs attend. Génération par le portail VertIA uniquement.
 - Roadmap écriture humaine : phase 6 en cours (écoute des 19 versions Funky Yogi). `roadmap_nuit_autonome.md` : phases 1 à 8 exécutées le 2026-10-15 ; à archiver sur accord.
 - UI unique : profils, comptes (`user_accounts.json` hors git), plugins déclaratifs ; la création d'image est supprimée (2026-12-22). Démarrer les services depuis PowerShell (`services.ps1`), pas Git Bash. Suivi des agents : `suivi_travail/etat.json` et `file_agents.md`.
 - Délégation : Codex via `_codex/run_codex.ps1`, OpenCode gratuit via `_codex/run_opencode.ps1` (briefs autonomes) ; jamais de génération d'image ou de musique par un service cloud.
 - Commandes `/tel` et `/pc` (mode téléphone), `/jingle` (annonce) ; annonce radio uniquement pour un changement visible dans l'UI auditeur (règles 3.11).
 - Avant une génération GPU, vérifier la VRAM libre (environ 1 Go pris par Windows) et que ComfyUI est arrêté.
+- Commits du 26 : `493d09a`, `49854e2`, `7e2fb23`, `7df211f`, sans push. `listen.js` : commiter avec `git -c core.autocrlf=false` pour garder ses fins de ligne.
 
-# Session du 2026-12-24
+# Session du 2026-12-26
 
 ## Décisions prises
-- Cadre du 2026-12-23 appliqué : phase 2 (catalogue et classement) codée ; serveur radio relancé à la demande de l'utilisateur.
-- Nuit du 24 : roadmap dynamique créée et suivie ; commit local des fichiers de la nuit autorisé, sans push.
+- « Favoris uniquement » sans favori : la programmation normale continue.
+- Route publique `/api/skip` supprimée ; pause GPU maintenue.
+- Administration locale sur 5012 (24/12).
 
 ## Livrables produits ou modifiés
-- `1ff67c8`, `cdb73ee`, `5cb6958` : contrôle iPhone n°26, catalogue, suppression résistante au verrou, retrait de `series.txt`, noms sur pochettes, contrôles de paroles, tests (110 passés depuis `webradio/`).
-- `roadmap_dynamique.md`, `_docs/tri_non_commites.md`, `_docs/descriptions_playlists.md`.
-- Fichiers de clôture écrits, non commités.
+- `493d09a` : correctif OrguIA (15 défauts). `49854e2` : `/api/skip` supprimée.
+- `7e2fb23` : verrou des résultats de Tests, `tools/learning_report.py`, dossiers par texte source.
+- `7df211f` : octet NUL de `listen.js`, agent `ui-design`, `AMELIORATIONS.md`.
 
 ## Hypothèses validées / invalidées
-- VALIDE : routes du catalogue actives (401 sans connexion) après relance.
-- INVALIDE : suite complète lancée depuis la racine -> un test de passerelle dépend du dossier courant ; lancer depuis `webradio/`.
-- EN ATTENTE : contrôles écran, iPhone et écoute ; nouveau code de la nuit chargé au prochain redémarrage ; préférences (395 différences, 866 votes sur 884).
+- VALIDE : 228 tests passés au dernier passage.
+- INVALIDE : lots de tests lancés ensemble -> un test de délai a échoué une fois, réussi seul.
+- EN ATTENTE : contrôles iPhone ; verrou et dossiers non actifs avant redémarrage ; préférences (866 votes sur 884).
 
 ## Prochaine étape exacte
-Après le redémarrage de Windows : relancer la radio (contexte chaud), puis voir le travail du jour ; contrôles n°26 et n°28.
+Décider du complément OrguIA (non installé), redémarrer le serveur, puis faire les contrôles iPhone.
 
 ## Question bloquante pour la session suivante
-Commiter les fichiers de clôture ?
+Poser le complément et redémarrer le serveur et les annonces ?

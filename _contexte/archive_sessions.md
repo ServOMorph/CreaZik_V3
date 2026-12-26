@@ -297,3 +297,26 @@ Après redémarrage de la passerelle : faire contrôler par l'utilisateur la con
 
 ## Question bloquante pour la session suivante
 Aucune
+
+---
+# Session du 2026-12-24
+
+## Décisions prises
+- Cadre du 2026-12-23 appliqué : phase 2 (catalogue et classement) codée ; serveur radio relancé à la demande de l'utilisateur.
+- Nuit du 24 : roadmap dynamique créée et suivie ; commit local des fichiers de la nuit autorisé, sans push.
+
+## Livrables produits ou modifiés
+- `1ff67c8`, `cdb73ee`, `5cb6958` : contrôle iPhone n°26, catalogue, suppression résistante au verrou, retrait de `series.txt`, noms sur pochettes, contrôles de paroles, tests (110 passés depuis `webradio/`).
+- `roadmap_dynamique.md`, `_docs/tri_non_commites.md`, `_docs/descriptions_playlists.md`.
+- Fichiers de clôture écrits, non commités.
+
+## Hypothèses validées / invalidées
+- VALIDE : routes du catalogue actives (401 sans connexion) après relance.
+- INVALIDE : suite complète lancée depuis la racine -> un test de passerelle dépend du dossier courant ; lancer depuis `webradio/`.
+- EN ATTENTE : contrôles écran, iPhone et écoute ; nouveau code de la nuit chargé au prochain redémarrage ; préférences (395 différences, 866 votes sur 884).
+
+## Prochaine étape exacte
+Après le redémarrage de Windows : relancer la radio (contexte chaud), puis voir le travail du jour ; contrôles n°26 et n°28.
+
+## Question bloquante pour la session suivante
+Commiter les fichiers de clôture ?

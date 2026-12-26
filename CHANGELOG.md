@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.18 — 2026-12-26
+
+### Ajouté
+- Rapport d'apprentissage en lecture seule (`webradio/tools/learning_report.py`), dossiers de Tests par texte source.
+
+### Modifié
+- Administration locale sur le port 5012 ; route publique `/api/skip` supprimée.
+
+### Corrigé
+- 15 défauts de la webradio (données illisibles, reprise du son, versions des réglages) ; verrou sur les résultats de Tests ; détection du serveur dans `services.ps1`.
+
 ## v1.17 — 2026-12-24
 
 ### Ajouté

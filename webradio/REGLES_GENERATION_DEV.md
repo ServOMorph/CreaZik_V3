@@ -79,6 +79,7 @@ Document établi à partir des décisions prises au fil des conversations. Chaqu
 - Les pouces haut et bas peuvent être cliqués autant de fois que souhaité ; chaque clic modifie le poids ; un morceau dont le score (haut moins bas) est négatif n'est plus diffusé automatiquement (il reste programmable à la main par l'admin).
 - Commentaires associés au morceau en cours ; un commentaire au hasard est mis en avant toutes les 5 s.
 - Un bouton de réinitialisation, entre les pouces, remet à zéro les pouces du morceau en cours uniquement (`/api/vote/reset`, désactivé sans pouce). Il n'y a plus de bouton « sans avis ».
+- « Favoris uniquement » sans favori à jouer : la programmation normale continue, avec un message dans Gestion (2026-12-26).
 - Favoris disponibles ; la réinitialisation globale des votes est dans la page de gestion.
 
 ### 3.4 Dynamique de la journée
@@ -197,7 +198,7 @@ La création d'image par les auditeurs et l'admin est supprimée (décision du 2
 
 - Validation à l'écoute de la prononciation de « IA » dans les jingles 1 à 5 de la catégorie WebRadio (Whisper entend « il y a ») ; si validée, régénérer les 14 autres ; textes des jingles SérénIA Tech non validés.
 - Mot de passe admin changé le 2026-10-30 (ancien refusé, nouveau accepté) ; à renforcer avant le déploiement avec celui d'Olive.
-- Pause GPU : `webradio/gpu_pause.flag` suspend la file de morceaux d'auditeurs (entraînement v9 de la session LLM) ; toujours en place au 2026-12-23. Test réel du morceau d'auditeur en attente de sa suppression.
+- Pause GPU : `webradio/gpu_pause.flag` suspend la file de morceaux d'auditeurs (entraînement v9 de la session LLM) ; toujours en place au 2026-12-26. Test réel du morceau d'auditeur en attente de sa suppression.
 - Compte `Olive` (profil `traveling-sound`) créé le 2026-10-31 avec le mot de passe faible `Olive` demandé par l'utilisateur : à renforcer (`tools/user_add.py Olive traveling-sound`). Connexion admin réelle, sélecteur « voir comme » et cartes admin de l'UI unique contrôlés seulement par les tests automatiques, `tools/admin_smoke.py` (banc local à identifiants temporaires) et au navigateur avec une session simulée.
 - Rythme de génération du lot de pochettes ; fiabilité du texte des pochettes (prompt en trois lignes, titre et style plus grands, non testé sur un lot).
 - Passerelle : connexion réelle, relais des cookies et des POST, première annonce diffusée et iPhone non vérifiés.

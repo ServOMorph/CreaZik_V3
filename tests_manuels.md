@@ -33,3 +33,11 @@
     Plus tard : commentaires et pubs par la même adresse.
 28. Carte admin « Catalogue » (après relance du serveur radio, pas avant la démo de 20h) : le total et « 0 non classés » s'affichent ; recherche, filtre, « Voir plus » ; changer le classement d'un morceau (repère « corrigé »), puis « Automatique » le remet ; aucun débordement à 375 px.
 27. Annonce avec habillage musical (POST 127.0.0.1:5011) : écouter le jingle (10 s, voix, 10 s), juger la prononciation et le mélange avec le morceau suivant lancé en fond.
+29. iPhone, Coupure : lancer la radio, mode avion une vingtaine de secondes autour d'un changement de morceau ; le son reprend en une dizaine de secondes.
+30. iPhone, Même contrôle écran verrouillé.
+31. iPhone, Premier appui : ouvrir la page et toucher lecture une seule fois.
+32. iPhone, Cadenas visible sous « Interfaces » et ouvrant la connexion (par la passerelle).
+33. iPhone, Pochettes : l'image s'affiche dans la carte.
+34. iPhone, Appel ou Siri pendant l'écoute : le son revient ensuite.
+35. iPhone, Gestion : changer un réglage au téléphone puis un autre sur une page restée ouverte au PC ; le PC prévient, le réglage du téléphone reste.
+36. iPhone, Jingles : écouter environ une heure ; aucun morceau ne revient en arrière après un jingle.
