@@ -97,11 +97,11 @@ Document établi à partir des décisions prises au fil des conversations. Chaqu
 
 ### 3.6 Base de données, avis et suppression
 - `radio.db` (SQLite, non versionnée) enregistre chaque diffusion de morceau (horodatage, durée écoutée, passage forcé), les marqueurs « écouté, sans avis » (conservés en base, plus de bouton dans l'UI), les avis de dynamique Slow / Medium / High et l'historique des votes.
-- L'administration (connexion, `/radio.html`, cartes admin de `/`) est servie sur le port 5000 tant que `DEV_UNIFIED` est actif (le passer à faux coupe l'administration sur ce port) ; `/api/skip` et `/api/dynamics` restent ouvertes côté serveur (la page `user.html` ne les appelle pas) et seront fermées avant le déploiement.
+- L'administration (connexion, `/radio.html`, cartes admin de `/`) est servie sur le port 5000 tant que `DEV_UNIFIED` est actif (le passer à faux coupe l'administration sur ce port) ; `/api/dynamics` reste ouverte côté serveur (la page `user.html` ne l'appelle pas) et sera fermée avant le déploiement.
 - Les avis Slow/Medium/High (0,15 / 0,5 / 0,85) sont fusionnés avec l'énergie mesurée dans la dynamique de la journée ; poids réglable (`dyn_user_weight`), croissant avec le nombre d'avis.
 - La section admin « Statistiques » expose les indicateurs, constats automatiques, tableaux triables et exports JSON (avec dictionnaire des champs) et CSV pour analyse humaine et IA.
 - Suppression d'un morceau ou d'une playlist : le MP3, la pochette et les fichiers dérivés sont effacés, l'entrée est masquée via `catalog_overrides.json` (le statut « generated » est conservé pour que la rotation ne le régénère pas) et les données de création (prompt, paroles, modèle, caractéristiques, votes, motif) sont ajoutées à `learning/morceaux_rejetes.jsonl`, corpus de ce qu'il ne faut pas reproduire. Refusé si le morceau est en cours de diffusion. Le renommage passe aussi par `catalog_overrides.json`.
-- Phase de test : le bouton « Suivant » est public (`PUBLIC_SKIP`) ; à retirer avant le déploiement (voir `AMELIORATIONS.md`).
+- Seul l'admin change le morceau pour tous (« Suivant (tous) », action `skip` de `/api/radio/action`) ; la route publique `/api/skip` est supprimée (2026-12-26).
 
 ### 3.7 Section Tests de l'UI (admin)
 - « Tests » et « Gestion WebRadio » sont des cartes de plugins admin de la page `/` (`plugins/tests.js`, `plugins/gestion.js`), repliables, visibles dès que l'admin est connecté (même en « voir comme » un profil) ; lancer une version de test coupe l'écoute de la radio, relancer la radio arrête le test. « Tests » liste les versions de `webradio/playlists/tests-ace/outputs/playlist_results.json` (hors catalogue, jamais diffusées), du plus récent au plus ancien : lecture, pouces haut/bas, suppression avec confirmation, barre de position.
@@ -202,7 +202,7 @@ La création d'image par les auditeurs et l'admin est supprimée (décision du 2
 - Rythme de génération du lot de pochettes ; fiabilité du texte des pochettes (prompt en trois lignes, titre et style plus grands, non testé sur un lot).
 - Passerelle : connexion réelle, relais des cookies et des POST, première annonce diffusée et iPhone non vérifiés.
 - Comportements iPhone non vérifiés : fondus audio dont le fondu sous jingle, lecture automatique après connexion, écran verrouillé, cycle visuel, transitions et clics sur les pubs.
-- Bouton « Suivant » public et exposition des boutons Renommer/Supprimer : à retirer ou verrouiller avant le déploiement.
+- Exposition des boutons Renommer/Supprimer : à retirer ou verrouiller avant le déploiement.
 - Réorganisation de l'UI admin : propositions de l'agent design (barre d'accès rapide, onglets) en attente de choix ; sort de `ui.html`.
 - La suppression d'une playlist retire son identifiant de `series.txt` (2026-12-24, actif au redémarrage du serveur).
 - Génération ACE : le timbre de voix n'est pas constant sur un morceau (même sur 40 s). Voix de femme sur la démo T01 : instable sur les tests 11, 13 (duo homme/femme inopérant), 14, 15 et 19 (la 15, tirage aléatoire, était la meilleure selon l'écoute). Les tests « seed » du test Marie (v7 à v9) ne concluent rien : les graines n'étaient pas appliquées. Grille avec graines appliquées à écouter : tests 26 à 31 (135 s) et 39 à 44 (60 s, texte corrigé). Une cause de blocage du décodage est la VRAM libre insuffisante, pas la durée seule.

@@ -29,7 +29,6 @@ COMMENTS_FILE = HERE / "comments.json"
 COOKIE = "creazik_admin"
 SESSION_COOKIE = "creazik_session"
 VIEW_AS_COOKIE = "creazik_view_as"
-PUBLIC_SKIP = True
 URL_PREFIX = "/creazik"
 PRIVATE_PREFIXES = ("/playlists/tests-ace/", "/playlists/tests-modeles/")
 DEV_UNIFIED = os.environ.get("CREAZIK_DEV_UNIFIED") == "1"
@@ -856,13 +855,6 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if path == "/api/dynamics":
             self._post_dynamics()
-            return
-        if path == "/api/skip":
-            if not PUBLIC_SKIP or not vote_allowed(self._client_ip(), 20):
-                self.send_error(403)
-                return
-            ENGINE.action("skip", {})
-            self._send_json(200, {"ok": True})
             return
         if not self._is_admin():
             self.send_error(401)

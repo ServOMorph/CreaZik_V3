@@ -264,6 +264,8 @@ def test_autre_site_refuse(data, sites, monkeypatch):
         assert call(port, "POST", "/api/skip", {}, **headers)[0] == 403, headers
         assert call(port, "POST", "/api/vote", vote, **headers)[0] == 403, headers
     assert not skipped and not server.VOTES_FILE.exists()
+    assert call(port, "POST", "/api/skip", {})[0] in (401, 404)
+    assert not skipped
     monkeypatch.setattr(server, "USER_VOTES_FILE", data / "user_votes.json")
     for headers in ({}, {"Origin": f"http://{host}"}, {"Sec_Fetch_Site": "same-origin", "Origin": f"http://{host}"},
                     {"Origin": "https://passerelle.example", "X_Forwarded_Host": "passerelle.example"}):

@@ -6,7 +6,7 @@ Cette liste centrale recense les améliorations encore ouvertes. Garder chaque e
 
 - [ ] Appliquer techniquement la validation préalable des nouveaux contenus : diriger les générations vers l'interface de Tests (ou y ajouter le support des formats nécessaires), puis empêcher leur ajout aux playlists diffusées et à la rotation sans demande explicite de l'utilisateur. La génération et la rotation actuelles écrivent encore directement dans les sorties des playlists.
 - [ ] Avant le déploiement de l'application, remplacer les noms d'artistes dans les titres des playlists inspirées par des formulations descriptives des genres musicaux. Les noms sont conservés pendant le développement ; voir les précautions dans `webradio/REGLES_GENERATION_DEV.md`.
-- [ ] Avant le déploiement : fermer `/api/skip` et retirer `PUBLIC_SKIP` dans server.py (la page `user.html` n'a plus le bouton « Suivant »), ainsi que les boutons Renommer/Supprimer si exposés. Le saut change le morceau pour tous les auditeurs ; il n'est public que pendant la phase de test.
+- [ ] Avant le déploiement : retirer ou verrouiller les boutons Renommer/Supprimer si exposés (`/api/skip` supprimée le 2026-12-26).
 - [ ] Choisir parmi les propositions de réaménagement de l'UI admin (barre d'accès rapide, onglets Direct/Réglages/Catalogue/Analyse, tableau de bord Direct, réglages simples/avancés) et les appliquer.
 - [ ] Décider du sort de `webradio/ui.html` (explorateur) maintenant que ses fonctions sont dans le catalogue admin ; le supprimer ou le garder.
 - [ ] Ajouter à la suppression d'une playlist un retrait automatique de son identifiant de `series.txt` (nettoyé à la main le 2026-10-15), sinon la rotation la régénère.
