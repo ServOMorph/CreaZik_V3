@@ -43,7 +43,8 @@ Commandes : `python ..\\run.py` ouvre l'écoute auditeur sur `http://localhost:5
 ## Données de la radio
 
 - Direct : `GET /api/radio/state` (public), actions admin `POST /api/radio/action`.
-- Réglages : `POST /api/radio` (admin). Statistiques de passage : `GET /api/radio/stats` (admin). Énergie de génération mesurée : `GET /api/energy`.
+- Réglages : `GET /api/radio` (admin) rend `{version, data}` ; `POST /api/radio` exige cette version dans l'en-tête `X-Creazik-Version`, sinon 409 et rien n'est écrit. Même règle pour `/api/favorites` et `/api/content`. Statistiques de passage : `GET /api/radio/stats` (admin). Énergie de génération mesurée : `GET /api/energy`.
+- Fichiers de données (`storage.py`) : seul un fichier absent vaut vide. Un fichier illisible n'est jamais réécrit (copie `.illisible-<date>`, réponse 503, alerte dans l'administration) ; `.veille` garde l'état d'avant la première écriture du jour.
 - Pouces : `POST /api/vote` (chaque clic compte). Commentaires : `GET/POST /api/comments` (filtre `?key=` par morceau).
 
 ## Tests

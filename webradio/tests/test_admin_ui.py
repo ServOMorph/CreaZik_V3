@@ -133,3 +133,30 @@ def test_global_prev_replays_last_played_song():
             run(eng2, clock2, 100)
             key2 = [p["key"] for p in eng2.snapshot(admin=True)["played"] if not p["jingle"]][-1]
             assert eng2.action("now", {"key": key2}) and eng2.current["key"] == key2
+
+
+@pytest.mark.skipif(NODE is None, reason="node absent")
+def test_global_prev_walks_back_even_with_a_jingle_first():
+    script = (
+        "const fs=require('fs');let def=null;global.window={CreaZik:{registerPlugin:d=>{def=d;}}};"
+        "eval(fs.readFileSync(process.argv[1],'utf8'));"
+        "const t=k=>({key:k,start:k.charCodeAt(0)}),step=def.stepBack,got=[];"
+        "let s=step(null,{played:[t('a'),t('b'),{key:'j',jingle:true},t('c')],active:[t('d')]});got.push(s.keys[s.pos]);"
+        "s=step(s,{played:[t('a'),t('b'),t('c'),t('d')],active:[{key:'j',jingle:true,start:9}],upcoming:[{key:'c',explicit:true}]});got.push(s.keys[s.pos]);"
+        "s=step(s,{played:[],active:[t('b')]});got.push(s.keys[s.pos]);"
+        "s=step(s,{played:[],active:[t('a')]});got.push(s.keys[s.pos]||null);"
+        "s=step(s,{played:[t('a'),t('x')],active:[t('y')]});got.push(s.keys[s.pos]);"
+        "console.log(JSON.stringify(got));"
+    )
+    out = subprocess.run([NODE, "-e", script, str(ROOT / "plugins" / "commandes_globales.js")],
+                         capture_output=True, text=True, timeout=30, check=True).stdout
+    assert json.loads(out) == ["c", "b", "a", None, "x"]
+
+
+@pytest.mark.skipif(NODE is None, reason="node absent")
+def test_song_plugin_says_paused():
+    source = (ROOT / "plugins" / "song.js").read_text(encoding="utf-8")
+    body = source[source.index("function stateText"):source.index("window.CreaZik")]
+    script = "const STAGES={};" + body + "console.log(stateText({status:'queued',state:{paused:true,ahead:0}}));"
+    out = subprocess.run([NODE, "-e", script], capture_output=True, text=True, encoding="utf-8", timeout=30, check=True).stdout
+    assert "pause" in out and "imminent" not in out

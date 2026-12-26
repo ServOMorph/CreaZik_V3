@@ -161,6 +161,11 @@ button:disabled { opacity: 0.45; cursor: default; }
   50% { opacity: 1; }
 }
 
+body:has(.passerelle-menu) .mode-icon { top: calc(env(safe-area-inset-top) + 56px); }
+
+.vote-hint,
+.file-alerts { margin: 8px 0; text-align: center; }
+
 .mode-icon {
   position: fixed;
   top: calc(env(safe-area-inset-top) + 10px);

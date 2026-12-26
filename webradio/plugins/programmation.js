@@ -105,8 +105,9 @@
                 if (act === 'pl-now') { adm.radioAction({action: 'playlist_front', id: playlistId}); return; }
                 if (btn.dataset.src === 'queue') {
                     const index = parseInt(btn.dataset.qi, 10);
-                    if (act === 'remove') adm.radioAction({action: 'remove', index});
-                    else adm.radioAction({action: 'move_front', index});
+                    const key = btn.dataset.key;
+                    if (act === 'remove') adm.radioAction({action: 'remove', index, key});
+                    else adm.radioAction({action: 'move_front', index, key});
                     return;
                 }
                 adm.radioAction({action: act === 'now' ? 'front' : 'next', key: btn.dataset.key});

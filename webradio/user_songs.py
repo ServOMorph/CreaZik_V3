@@ -16,6 +16,7 @@ sys.path.insert(0, str(HERE.parent / "TEXTES" / "tools"))
 import check_lyrics
 import generate_lyrics
 import gpu
+import storage
 
 PID = "creations-auditeurs"
 LABEL = "Créations des auditeurs"
@@ -271,15 +272,17 @@ def ensure_playlist():
     if not results.exists():
         write_json(results, {"playlist": LABEL, "model": "ACE-Step 1.5 turbo", "generations": []})
     reg_path = HERE / "playlists.json"
-    reg = read_json(reg_path, [])
-    if not any(p.get("id") == PID for p in reg):
-        reg.append({"id": PID, "label": LABEL, "results": f"playlists/{PID}/outputs/playlist_results.json", "description": DESCRIPTION})
-        write_json(reg_path, reg)
+    with storage.lock(reg_path):
+        reg = storage.read(reg_path, [], list)
+        if not any(isinstance(p, dict) and p.get("id") == PID for p in reg):
+            reg.append({"id": PID, "label": LABEL, "results": f"playlists/{PID}/outputs/playlist_results.json", "description": DESCRIPTION})
+            storage.write(reg_path, reg, backup=True)
     st_path = HERE / "radio_settings.json"
-    st = read_json(st_path, None)
-    if isinstance(st, dict) and (st.get("weights") or {}).get(PID) != 0:
-        st.setdefault("weights", {})[PID] = 0
-        write_json(st_path, st)
+    with storage.lock(st_path):
+        st = storage.read(st_path, None, dict)
+        if isinstance(st, dict) and (st.get("weights") or {}).get(PID) != 0:
+            st["weights"] = dict(st.get("weights") or {}, **{PID: 0})
+            storage.write(st_path, st, backup=True)
     sc_path = HERE / "scenes_spec.json"
     sc = read_json(sc_path, None)
     if isinstance(sc, dict) and isinstance(sc.get("playlists"), dict) and PID not in sc["playlists"]:
@@ -446,6 +449,7 @@ class SongQueue:
                 out["position"] = self.order.index(job_id) + 1 if job_id in self.order else 1
                 out["ahead"] = out["position"] - 1 + sum(1 for j in self.jobs.values() if j["status"] == "running")
                 out["waiting_music"] = bool(job.get("waiting_music"))
+                out["paused"] = gpu.paused()
             elif job["status"] == "running":
                 out["stage"] = job.get("stage", "lyrics")
                 out["started_at"] = job.get("started_at")

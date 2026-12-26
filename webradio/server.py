@@ -18,6 +18,7 @@ import accounts
 import admin_jingle
 import catalog_build
 import covers_review
+import storage
 import user_songs
 from radio_engine import RadioEngine
 from stats_db import parse_level
@@ -45,6 +46,7 @@ ADMIN_POST_TARGETS = {
     "/api/radio": (HERE / "radio_settings.json", "dict"),
     "/api/content": (HERE / "radio_content.json", "dict"),
 }
+VERSION_HEADER = "X-Creazik-Version"
 
 STATIC_FILES = {"/user.html", "/silence.wav", "/listen.css", "/listen.js", "/mascot.js", "/visuals.js", "/cover-placeholder.png",
                 "/traveling-sound.png", "/pub-robot.jpg", "/scenes.js", "/transitions.js", "/motion.js", "/scenes_spec.json", "/radio_content.json",
@@ -199,20 +201,14 @@ _vote_times = {}
 
 
 def read_votes():
-    try:
-        data = json.loads(VOTES_FILE.read_text(encoding="utf-8"))
-    except Exception:
-        data = {}
+    data = storage.read(VOTES_FILE, {}, dict)
     data.setdefault("tracks", {})
     data.setdefault("voters", {})
     return data
 
 
 def read_user_votes():
-    try:
-        data = json.loads(USER_VOTES_FILE.read_text(encoding="utf-8"))
-    except Exception:
-        data = {}
+    data = storage.read(USER_VOTES_FILE, {}, dict)
     data.setdefault("voters", {})
     return data
 
@@ -231,7 +227,8 @@ def set_user_vote(voter, key, vote):
 
 
 def user_votes_mine(voter):
-    mine = read_user_votes()["voters"].get(voter, {})
+    with VOTES_LOCK:
+        mine = read_user_votes()["voters"].get(voter, {})
     return {k: {"up": 1 if v.get("vote") == "up" else 0, "down": 1 if v.get("vote") == "down" else 0} for k, v in mine.items()}
 
 
@@ -304,16 +301,11 @@ def reset_votes(key):
 
 
 def read_comments():
-    try:
-        return json.loads(COMMENTS_FILE.read_text(encoding="utf-8"))
-    except Exception:
-        return []
+    return storage.read(COMMENTS_FILE, [], list)
 
 
 def write_json_atomic(path, data):
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    os.replace(tmp, path)
+    storage.write(path, data, backup=True)
 
 
 def clean_text(s, limit):
@@ -334,6 +326,10 @@ def tests_read(path, fallback):
         return json.loads(path.read_text(encoding="utf-8"))
     except Exception:
         return fallback
+
+
+def tests_state():
+    return storage.read(TESTS_STATE, {}, dict)
 
 
 TESTS_FOLDER_RULES = [
@@ -362,7 +358,7 @@ def tests_folder(test_id, g, model):
 
 
 def tests_list():
-    state = tests_read(TESTS_STATE, {})
+    state = tests_state()
     votes = state.get("votes", {})
     played = state.get("played", {})
     comments = state.get("comments", {})
@@ -391,7 +387,7 @@ def tests_list():
 
 def tests_retry_purge():
     with TESTS_LOCK:
-        state = tests_read(TESTS_STATE, {})
+        state = tests_state()
         before = state.get("pending_delete") or []
         left = tests_purge(before)
         if left != before:
@@ -403,7 +399,7 @@ def tests_mark_played(file):
     if file not in {i["file"] for i in tests_list()}:
         return False
     with TESTS_LOCK:
-        state = tests_read(TESTS_STATE, {})
+        state = tests_state()
         played = state.setdefault("played", {})
         if file not in played:
             played[file] = datetime.now().isoformat(timespec="seconds")
@@ -415,7 +411,7 @@ def tests_vote(file, vote):
     if file not in {i["file"] for i in tests_list()} or vote not in ("up", "down", "none"):
         return False
     with TESTS_LOCK:
-        state = tests_read(TESTS_STATE, {})
+        state = tests_state()
         votes = state.setdefault("votes", {})
         if vote == "none":
             votes.pop(file, None)
@@ -430,7 +426,7 @@ def tests_comment(file, text):
         return False
     text = CTRL_RE.sub("", str(text)).strip()[:2000]
     with TESTS_LOCK:
-        state = tests_read(TESTS_STATE, {})
+        state = tests_state()
         comments = state.setdefault("comments", {})
         if text:
             comments[file] = text
@@ -449,13 +445,13 @@ def tests_delete(file):
     results_path = TESTS_DIRS[test_id] / "playlist_results.json"
     stem = file[:-4]
     with TESTS_LOCK:
-        results = tests_read(results_path, {})
+        results = storage.read(results_path, {}, dict)
+        state = tests_state()
         metadata_files = [str(g.get("metadata_file", "")) for g in results.get("generations", [])
                           if re.sub(r"\.wav$", ".mp3", str(g.get("output_file", ""))) == file]
         results["generations"] = [g for g in results.get("generations", [])
                                   if re.sub(r"\.wav$", ".mp3", str(g.get("output_file", ""))) != file]
         write_json_atomic(results_path, results)
-        state = tests_read(TESTS_STATE, {})
         state.get("votes", {}).pop(file, None)
         state.get("played", {}).pop(file, None)
         pending = state.setdefault("pending_delete", [])
@@ -551,7 +547,17 @@ class Handler(SimpleHTTPRequestHandler):
             self.wfile.write(data)
 
     def _is_user_ui_request(self):
-        return self.headers.get("X-Creazik-Ui") == "user"
+        return not self._is_admin() or self.headers.get("X-Creazik-Ui") == "user"
+
+    def _foreign_origin(self):
+        site = self.headers.get("Sec-Fetch-Site", "").lower()
+        if site:
+            return site not in ("same-origin", "none")
+        origin = self.headers.get("Origin")
+        if not origin or (origin == "null" and urlsplit(self.path).path == "/login"):
+            return False
+        host = urlsplit(origin).netloc.lower()
+        return host not in {h.strip().lower() for h in (self.headers.get("Host", ""), self.headers.get("X-Forwarded-Host", "")) if h}
 
     def _vote_view(self, entry, mine):
         if self._is_user_ui_request():
@@ -601,10 +607,16 @@ class Handler(SimpleHTTPRequestHandler):
         return json.loads(self.rfile.read(n).decode("utf-8"))
 
     def do_GET(self):
-        self._route(head=False)
+        try:
+            self._route(head=False)
+        except (storage.UnreadableFile, storage.WriteFailed) as e:
+            self._unavailable(e)
 
     def do_HEAD(self):
-        self._route(head=True)
+        try:
+            self._route(head=True)
+        except (storage.UnreadableFile, storage.WriteFailed) as e:
+            self._unavailable(e)
 
     def _route(self, head):
         if self.path.split("?")[0] == URL_PREFIX:
@@ -745,6 +757,14 @@ class Handler(SimpleHTTPRequestHandler):
                 tracks = dict(ENGINE.cat.tracks)
             self._send_json(200, catalog_build.rebuild(HERE, tracks))
             return
+        if path in ADMIN_POST_TARGETS:
+            if not self._is_admin() or self._is_user_interface():
+                self.send_error(401)
+                return
+            file, kind = ADMIN_POST_TARGETS[path]
+            data, version = storage.read_versioned(file, {} if kind == "dict" else [], dict if kind == "dict" else list)
+            self._send_json(200, {"version": version, "data": data})
+            return
         if path == "/api/catalog/overrides":
             if not self._is_admin() or self._is_user_interface():
                 self.send_error(401)
@@ -797,11 +817,24 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path.startswith(URL_PREFIX + "/"):
             self.path = self.path[len(URL_PREFIX):]
 
+    def _unavailable(self, error):
+        detail = str(error) if self._is_admin() else "Données momentanément indisponibles : rien n'a été enregistré."
+        self._send_json(503, {"error": detail})
+
     def do_POST(self):
+        try:
+            self._route_post()
+        except (storage.UnreadableFile, storage.WriteFailed) as e:
+            self._unavailable(e)
+
+    def _route_post(self):
         self._strip_prefix()
         path = urlsplit(self.path).path
         if self._is_user_interface() and path not in ("/api/comments", "/api/vote", "/api/vote/reset", "/api/neutral"):
             self.send_error(404)
+            return
+        if self._foreign_origin():
+            self._send_json(403, {"error": "demande venue d'un autre site : refusée"})
             return
         if path == "/login":
             self._login()
@@ -845,9 +878,7 @@ class Handler(SimpleHTTPRequestHandler):
                     raise ValueError("liste de chaînes attendue")
                 if kind == "dict" and not isinstance(data, dict):
                     raise ValueError("objet attendu")
-                write_json_atomic(file, data)
-                self.send_response(204)
-                self.end_headers()
+                self._save_versioned(file, data)
             elif path == "/api/session/view-as":
                 body = self._read_json_body(1024)
                 pid = str(body.get("profile") or "") if isinstance(body, dict) else ""
@@ -931,8 +962,22 @@ class Handler(SimpleHTTPRequestHandler):
                 self.send_error(404)
         except OverflowError:
             self.send_error(413)
+        except (storage.UnreadableFile, storage.WriteFailed):
+            raise
         except Exception as e:
             self.send_error(400, str(e)[:80])
+
+    def _save_versioned(self, file, data):
+        seen = self.headers.get(VERSION_HEADER)
+        with storage.lock(file):
+            _, version = storage.read_versioned(file, None, type(data))
+            if seen != version:
+                self._send_json(409, {"error": "Réglages changés ailleurs entre-temps : rien n'a été enregistré." if seen
+                                      else "Page ancienne : recharge-la. Rien n'a été enregistré.", "version": version})
+                return
+            write_json_atomic(file, data)
+            _, version = storage.read_versioned(file, None, type(data))
+        self._send_json(200, {"version": version})
 
     def _post_vote(self):
         try:
@@ -950,10 +995,11 @@ class Handler(SimpleHTTPRequestHandler):
             self._send_json(429, {"error": "trop de votes, réessaie dans une minute"})
             return
         playlist_id = key.split(":")[0]
+        known = {pl["id"] for pl in ENGINE.cat.playlists}
         try:
-            known = {b["id"] for b in json.loads((HERE / "playlists.json").read_text(encoding="utf-8"))}
+            known.update(b["id"] for b in json.loads((HERE / "playlists.json").read_text(encoding="utf-8")))
         except Exception:
-            known = set()
+            pass
         if playlist_id not in known:
             self._send_json(400, {"error": "morceau inconnu"})
             return
@@ -1194,24 +1240,43 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 ANNOUNCE_REQUESTS = HERE / "annonces_requests"
+ANNOUNCE_READS = 3
+_announce_failures = {}
+
+
+def process_announce(f):
+    try:
+        key = str(json.loads(f.read_text(encoding="utf-8")).get("key", ""))
+        with ENGINE.lock:
+            ENGINE.cat.refresh()
+        ok = ENGINE.add_urgent(key)
+        sys.stderr.write(f"[{datetime.now():%H:%M:%S}] annonce {key} : {'programmée' if ok else 'introuvable'}\n")
+    except Exception as e:
+        failures = _announce_failures[f.name] = _announce_failures.get(f.name, 0) + 1
+        if failures < ANNOUNCE_READS:
+            return
+        sys.stderr.write(f"[{datetime.now():%H:%M:%S}] annonce mise de côté {f.name} : {type(e).__name__} {e}\n")
+        aside = f.with_name("rejetees")
+        try:
+            aside.mkdir(exist_ok=True)
+            os.replace(f, aside / f.name)
+        except OSError:
+            return
+    _announce_failures.pop(f.name, None)
+    try:
+        f.unlink(missing_ok=True)
+    except OSError:
+        pass
 
 
 def watch_announce_requests():
     ANNOUNCE_REQUESTS.mkdir(exist_ok=True)
     while True:
-        for f in sorted(ANNOUNCE_REQUESTS.glob("*.json")):
-            try:
-                key = str(json.loads(f.read_text(encoding="utf-8")).get("key", ""))
-                with ENGINE.lock:
-                    ENGINE.cat.refresh()
-                ok = ENGINE.add_urgent(key)
-                sys.stderr.write(f"[{datetime.now():%H:%M:%S}] annonce {key} : {'programmée' if ok else 'introuvable'}\n")
-            except (OSError, ValueError) as e:
-                sys.stderr.write(f"[{datetime.now():%H:%M:%S}] annonce illisible {f.name} : {e}\n")
-            try:
-                f.unlink()
-            except OSError:
-                pass
+        try:
+            for f in sorted(ANNOUNCE_REQUESTS.glob("*.json")):
+                process_announce(f)
+        except Exception as e:
+            sys.stderr.write(f"[{datetime.now():%H:%M:%S}] surveillance des annonces : {type(e).__name__} {e}\n")
         time.sleep(2)
 
 

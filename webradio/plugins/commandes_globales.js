@@ -10,11 +10,26 @@
         return null;
     }
 
+    function onAir(live) {
+        const list = (live.active || []).filter(it => it && !it.jingle);
+        return list.length ? list.reduce((a, b) => (b.start >= a.start ? b : a)).key : null;
+    }
+
+    function stepBack(trail, live) {
+        const played = (Array.isArray(live.played) ? live.played : []).filter(it => it && !it.jingle && it.key).map(it => it.key);
+        const asked = trail ? trail.keys[trail.pos] : undefined;
+        const coming = (live.upcoming || []).slice(0, 2).some(it => it.explicit && it.key === asked);
+        if (asked && (onAir(live) === asked || coming)) return {keys: trail.keys, pos: trail.pos - 1};
+        return {keys: played, pos: played.length - 1};
+    }
+
     window.CreaZik.registerPlugin({
         id: 'commandes-globales',
         title: 'Commandes globales (tous les auditeurs)',
         prevKey,
+        stepBack,
         init(ctx) {
+            let trail = null;
             const adm = ctx.admin;
             if (!adm) return;
             ctx.body.className = 'global-ctl';
@@ -30,8 +45,10 @@
                 if (!btn || btn.disabled) return;
                 hint.textContent = '';
                 let body;
+                let next = null;
                 if (btn.dataset.act === 'prev') {
-                    const key = prevKey(adm.live().played);
+                    next = stepBack(trail, adm.live());
+                    const key = next.keys[next.pos];
                     if (!key) {
                         hint.textContent = 'Aucun morceau précédent.';
                         return;
@@ -42,6 +59,7 @@
                 }
                 btns.forEach(b => { b.disabled = true; });
                 const ok = await adm.radioAction(body);
+                if (ok) trail = next;
                 hint.textContent = ok ? '' : 'Action refusée par le serveur.';
                 setTimeout(() => btns.forEach(b => { b.disabled = false; }), 800);
             });

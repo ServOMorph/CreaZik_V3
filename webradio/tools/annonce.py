@@ -2,6 +2,7 @@ import argparse
 import datetime
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -12,6 +13,11 @@ TTS = Path(r"D:\ServOMorph\TTS_Local")
 os.environ.setdefault("HF_HOME", str(TTS / "hf_cache"))
 
 WEB = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(WEB))
+
+import covers_review  # noqa: E402
+import storage  # noqa: E402
+
 FOLDER = "annonces"
 PID = "jingles-annonces"
 LABEL = "Annonces"
@@ -67,27 +73,46 @@ def dress(voice_wav, music, out_wav, seconds=10):
                     "-i", str(music), "-filter_complex", graph, "-map", "[out]", str(out_wav)], check=True)
 
 
+def reserve_number():
+    """Numéro libre, réservé par un fichier : deux annonces préparées en même temps ne le partagent pas."""
+    numbers = [int(g["test_case_id"]) for g in storage.read(RESULTS, {}, dict).get("generations", [])]
+    numbers += [int(m.group(1)) for m in (re.match(r"(\d+)_annonce\.", f.name) for f in OUT.iterdir()) if m]
+    n = max(numbers + [0]) + 1
+    while True:
+        mark = OUT / f"{n:02d}_annonce.reserve"
+        try:
+            os.close(os.open(mark, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            return n, mark
+        except (FileExistsError, PermissionError):
+            if not mark.exists():
+                raise
+            n += 1
+
+
 def register(spoken, display, duration, n, model=MODEL):
-    data = json.loads(RESULTS.read_text(encoding="utf-8")) if RESULTS.exists() else {"playlist": LABEL, "model": MODEL, "generations": []}
+    with covers_review.state_lock(RESULTS):
+        add_result(spoken, display, duration, n, model)
+
+
+def add_result(spoken, display, duration, n, model):
+    data = storage.read(RESULTS, {"playlist": LABEL, "model": MODEL, "generations": []}, dict)
     data["generations"].append({
         "test_case_id": str(n), "name": f"Annonce {n:02d}", "prompt": display, "spoken": spoken, "type": "voice",
         "duration": round(duration, 1), "output_file": f"jingles/{FOLDER}/outputs/{n:02d}_annonce.wav", "status": "generated",
         "generated_at": datetime.datetime.now().astimezone().isoformat(), "model": model})
-    tmp = RESULTS.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, RESULTS)
+    storage.write(RESULTS, data)
     cfg = OUT.parent / "config.json"
     if not cfg.exists():
         cfg.write_text(json.dumps({"playlist_name": LABEL, "engine": "chatterbox", "output_dir": f"./jingles/{FOLDER}/outputs"},
                                   indent=2, ensure_ascii=False), encoding="utf-8")
     reg_path = WEB / "playlists.json"
-    reg = json.loads(reg_path.read_text(encoding="utf-8"))
+    reg = storage.read(reg_path, None, list)
+    if reg is None:
+        raise FileNotFoundError(reg_path)
     if not any(p["id"] == PID for p in reg):
         reg.append({"id": PID, "label": LABEL, "results": f"jingles/{FOLDER}/outputs/playlist_results.json", "role": "jingle",
                     "category": FOLDER, "description": "Annonces parlées des nouveautés de la radio, diffusées à la demande, hors rotation."})
-        tmp = reg_path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(reg, indent=2, ensure_ascii=False), encoding="utf-8")
-        os.replace(tmp, reg_path)
+        storage.write(reg_path, reg, backup=True)
 
 
 def main():
@@ -102,8 +127,14 @@ def main():
     a = p.parse_args()
 
     OUT.mkdir(parents=True, exist_ok=True)
-    existing = json.loads(RESULTS.read_text(encoding="utf-8"))["generations"] if RESULTS.exists() else []
-    n = max([int(g["test_case_id"]) for g in existing] + [0]) + 1
+    n, mark = reserve_number()
+    try:
+        return prepare(a, n)
+    finally:
+        mark.unlink(missing_ok=True)
+
+
+def prepare(a, n):
     mp3 = OUT / f"{n:02d}_annonce.mp3"
     t0 = time.time()
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -121,8 +152,8 @@ def main():
     print(f"annonce {key} : {duration:.1f} s, générée en {elapsed:.0f} s ({a.moteur})")
     if not a.sans_diffusion:
         REQUESTS.mkdir(exist_ok=True)
-        req = REQUESTS / f"{int(time.time() * 1000)}.json"
-        req.write_text(json.dumps({"key": key}), encoding="utf-8")
+        req = REQUESTS / f"{int(time.time() * 1000)}-{n}.json"
+        storage.write(req, {"key": key})
         print(f"diffusion demandée : {req.name}")
     if a.json:
         print(json.dumps({"key": key, "duration_s": round(duration, 2), "elapsed_s": round(elapsed, 1),

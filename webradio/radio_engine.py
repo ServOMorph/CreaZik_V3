@@ -9,6 +9,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import storage
 from stats_db import StatsDB, build_analytics, dynamics_mean
 
 QUEUE_LEN = 8
@@ -34,6 +35,8 @@ LEARNING_FILE = "morceaux_rejetes.jsonl"
 SERIES_FILE = "series.txt"
 REPLACE_ATTEMPTS = 5
 REPLACE_DELAY_S = 0.1
+REREAD_EVERY_S = 2.0
+LATE_KEEP_S = 10.0
 LOCAL_TZ = ZoneInfo("Europe/Paris")
 ENERGY_WEIGHTS = {"onset": 0.35, "centroid_hz": 0.25, "rms_db": 0.2, "bpm": 0.2}
 
@@ -106,8 +109,11 @@ def wav_duration(path):
 
 
 class Catalog:
-    def __init__(self, root):
+    def __init__(self, root, keep_copy=False):
         self.root = Path(root)
+        self.keep_copy = keep_copy
+        self.degraded = False
+        self._valid = {}
         self.sig = None
         self.tracks = {}
         self.playlists = []
@@ -115,10 +121,38 @@ class Catalog:
         self._features = {}
 
     def overrides(self):
-        data = read_json(self.root / OVERRIDES_FILE, {})
+        return self._with_sections(storage.read(self.root / OVERRIDES_FILE, {}, dict))
+
+    @staticmethod
+    def _with_sections(data):
         data.setdefault("playlists", {})
         data.setdefault("tracks", {})
         return data
+
+    def _read_valid(self, path, default, expected=dict):
+        try:
+            data = storage.read(path, default, expected, attempts=3)
+        except storage.UnreadableFile:
+            self.degraded = True
+            if path in self._valid:
+                return self._valid[path]
+            return storage.read_backup(path, default, expected)
+        self._valid[path] = data
+        return data
+
+    def _registry(self):
+        path = self.root / "playlists.json"
+        known = self._valid.get(path)
+        registry = self._read_valid(path, [], list)
+        if not registry:
+            registry = known or storage.read_backup(path, [], list)
+            if registry:
+                self.degraded = True
+                self._valid[path] = registry
+                storage.alert(path, "playlists.json est vide ou absent : la radio continue avec la dernière liste valide.")
+        elif self.keep_copy and not self.degraded:
+            storage.keep_copy(path)
+        return [p for p in registry if isinstance(p, dict) and p.get("id") and p.get("results")]
 
     def _signature(self, registry):
         parts = [self._mtime(self.root / "playlists.json"), self._mtime(self.root / OVERRIDES_FILE)]
@@ -189,27 +223,31 @@ class Catalog:
             t["bpm"] = t["feat"].get("bpm")
 
     def refresh(self):
-        registry = read_json(self.root / "playlists.json", [])
+        self.degraded = False
+        registry = self._registry()
         sig = self._signature(registry) + (self._feature_count(),)
-        if sig == self.sig:
+        if sig == self.sig and not self.degraded:
             return False
         tracks = {}
         playlists = []
-        ov = self.overrides()
+        ov = self._with_sections(self._read_valid(self.root / OVERRIDES_FILE, {}))
         for p in registry:
             pov = ov["playlists"].get(p["id"], {})
             if pov.get("deleted"):
                 continue
             p = dict(p, label=pov.get("label") or p.get("label", p["id"]))
-            data = read_json(self.root / p["results"], {})
-            cfg = read_json(self.root / Path(p["results"]).parent.parent / "config.json", {})
+            data = self._read_valid(self.root / p["results"], {})
+            cfg = self._read_valid(self.root / Path(p["results"]).parent.parent / "config.json", {})
             group = cfg.get("song_group")
             is_jingle = p.get("role") == "jingle"
             keys = []
-            for g in data.get("generations", []):
-                if g.get("status") != "generated":
+            for g in data.get("generations") or []:
+                if not isinstance(g, dict) or g.get("status") != "generated":
                     continue
-                rel = g.get("output_file", "")
+                if g.get("test_case_id") in (None, "") or not g.get("output_file"):
+                    storage.alert(self.root / p["results"], f"{p['results']} : une entrée sans numéro ou sans fichier est ignorée.")
+                    continue
+                rel = g["output_file"]
                 dur = self._duration(rel)
                 if not dur:
                     continue
@@ -230,10 +268,11 @@ class Catalog:
             if keys:
                 playlists.append({"id": p["id"], "label": p.get("label", p["id"]), "jingle": is_jingle, "keys": keys})
         self._compute_energy(tracks)
+        changed = not self.degraded or tracks != self.tracks or playlists != self.playlists
         self.tracks = tracks
         self.playlists = playlists
-        self.sig = sig
-        return True
+        self.sig = None if self.degraded else sig
+        return changed
 
 
 class RadioEngine:
@@ -242,7 +281,7 @@ class RadioEngine:
         self.now = time_fn
         self.rng = rng or random.Random()
         self.lock = threading.RLock()
-        self.cat = Catalog(root)
+        self.cat = Catalog(root, keep_copy=persist)
         self.rev = 0
         self.uid = 0
         self.active = []
@@ -266,6 +305,8 @@ class RadioEngine:
         self.unrated_only = False
         self.test_loop = False
         self._favs = (None, set())
+        self._reread_at = {}
+        self.favorites_ignored = False
         self.urgent = read_json(self.root / URGENT_FILE, []) if persist else []
         self.persist = persist
         self.db = StatsDB(self.root / "radio.db") if persist else None
@@ -318,29 +359,33 @@ class RadioEngine:
         self.unrated_only = bool(data.get("unrated_only", False))
         self.test_loop = bool(data.get("test_loop", False))
 
-    def _cached(self, slot, path, loader):
+    def _cached(self, slot, name, default, expected, convert):
+        path = self.root / name
         mtime = Catalog._mtime(path)
-        if slot[0] != mtime:
-            return (mtime, loader())
-        return slot
+        if slot[0] == mtime or time.monotonic() < self._reread_at.get(name, 0):
+            return slot
+        try:
+            return (mtime, convert(storage.read(path, default, expected, attempts=3)))
+        except storage.UnreadableFile:
+            self._reread_at[name] = time.monotonic() + REREAD_EVERY_S
+            if slot[0] is not None:
+                return slot
+            return (-1, convert(storage.read_backup(path, default, expected)))
 
     def settings(self):
-        def load():
-            data = read_json(self.root / "radio_settings.json", {})
+        def merge(data):
             merged = json.loads(json.dumps(DEFAULT_RADIO))
             merged.update(data)
             return merged
-        self._settings = self._cached(self._settings, self.root / "radio_settings.json", load)
+        self._settings = self._cached(self._settings, "radio_settings.json", {}, dict, merge)
         return self._settings[1]
 
     def votes(self):
-        self._votes = self._cached(self._votes, self.root / "votes.json",
-                                   lambda: read_json(self.root / "votes.json", {}).get("tracks", {}))
+        self._votes = self._cached(self._votes, "votes.json", {}, dict, lambda data: data.get("tracks") or {})
         return self._votes[1]
 
     def favorites(self):
-        self._favs = self._cached(self._favs, self.root / "favorites.json",
-                                  lambda: set(read_json(self.root / "favorites.json", [])))
+        self._favs = self._cached(self._favs, "favorites.json", [], list, lambda data: {k for k in data if isinstance(k, str)})
         return self._favs[1]
 
     def _preset(self, prev_jingle, next_jingle):
@@ -407,10 +452,7 @@ class RadioEngine:
             ids.add(TEST_LOOP_PLAYLIST)
         return ids
 
-    def _playable_groups(self):
-        st = self.settings()
-        excluded = set(st.get("excluded") or [])
-        favs = self.favorites() if st.get("favorites_only") else None
+    def _allowed_groups(self, excluded, favs):
         groups = []
         for pl in self.cat.playlists:
             in_test = self.test_loop and pl["id"] == TEST_LOOP_PLAYLIST
@@ -419,6 +461,16 @@ class RadioEngine:
             keys = [k for k in pl["keys"] if k not in excluded and (favs is None or k in favs) and self._score(k) >= 0]
             if keys:
                 groups.append((pl, keys))
+        return groups
+
+    def _playable_groups(self):
+        st = self.settings()
+        excluded = set(st.get("excluded") or [])
+        favs = self.favorites() if st.get("favorites_only") else None
+        groups = self._allowed_groups(excluded, favs)
+        self.favorites_ignored = favs is not None and not groups
+        if self.favorites_ignored:
+            groups = self._allowed_groups(excluded, None)
         if self.test_loop:
             tests = [g for g in groups if g[0]["id"] == TEST_LOOP_PLAYLIST]
             if tests:
@@ -680,7 +732,8 @@ class RadioEngine:
             start, fout, fade_in = self._transition(self.current, tr["duration"], entry["jingle"])
             self.current["fade_out"] = fout
             if self.current["jingle"] and not entry["jingle"]:
-                start = max(start, t)
+                if t - start >= LATE_KEEP_S:
+                    start = t
                 duck = {"until": self.current["end"], "level": DUCK_LEVEL, "rise": DUCK_RISE_S}
         item = self._item(entry, start, fade_in)
         if duck:
@@ -812,6 +865,9 @@ class RadioEngine:
                           "jingle_every": int(st.get("jingle_every") or 0),
                           "jingle_volume": max(0.0, min(1.0, float(st.get("jingle_volume", 0.8))))}}
             if admin:
+                self.votes()
+                out["alerts"] = storage.alerts(self.root)
+                out["favorites_ignored"] = self.favorites_ignored
                 out["played"] = [dict(p) for p in self.played]
                 out["queue"] = [
                     {"index": i, "key": e["key"], "jingle": e["jingle"],
@@ -878,8 +934,12 @@ class RadioEngine:
 
     def _save_overrides(self, data):
         path = self.root / OVERRIDES_FILE
+        storage.keep_copy(path)
         tmp = path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(json.dumps(data, ensure_ascii=False, indent=1))
+            f.flush()
+            os.fsync(f.fileno())
         for attempt in range(REPLACE_ATTEMPTS):
             try:
                 os.replace(tmp, path)
@@ -986,10 +1046,10 @@ class RadioEngine:
                 entry["follow"] = follow
             self.urgent = (self.urgent + [entry])[-URGENT_KEEP:]
             if self.persist:
-                path = self.root / URGENT_FILE
-                tmp = path.with_suffix(".tmp")
-                tmp.write_text(json.dumps(self.urgent), encoding="utf-8")
-                os.replace(tmp, path)
+                try:
+                    storage.write(self.root / URGENT_FILE, self.urgent)
+                except OSError:
+                    pass
             return self.action("front", {"key": key})
 
     def _urgent_items(self, t):
@@ -1044,10 +1104,10 @@ class RadioEngine:
                 if name == "now":
                     self._promote(t, forced=True)
             elif name == "remove":
-                if not self._remove(int(params.get("index", -1))):
+                if not self._remove(self._position(params)):
                     return False
             elif name in ("move_front", "play_index"):
-                idx = int(params.get("index", -1))
+                idx = self._position(params)
                 if not 0 <= idx < len(self.upcoming):
                     return False
                 entry = dict(self.upcoming[idx])
@@ -1084,6 +1144,12 @@ class RadioEngine:
             if self.persist:
                 self._save_state()
             return True
+
+    def _position(self, params):
+        index, key = int(params.get("index", -1)), params.get("key")
+        if key is None or (0 <= index < len(self.upcoming) and self.upcoming[index]["key"] == key):
+            return index
+        return next((i for i, e in enumerate(self.upcoming) if e["key"] == key), -1)
 
     def _remove(self, index):
         if not 0 <= index < len(self.upcoming):

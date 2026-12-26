@@ -1,8 +1,9 @@
-import json
 import os
 import time
 from contextlib import contextmanager
 from pathlib import Path
+
+import storage
 
 HERE = Path(__file__).resolve().parent
 STATE_FILE = HERE / "covers_review_state.json"
@@ -13,28 +14,14 @@ LOCK_STALE_S = 30
 
 
 def _read(path):
-    try:
-        data = json.loads(Path(path).read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        data = {}
-    if not isinstance(data, dict):
-        data = {}
+    data = storage.read(path, {}, dict)
     if not isinstance(data.get("items"), dict):
         data["items"] = {}
     return data
 
 
 def _write(path, data):
-    path = Path(path)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    for _ in range(40):
-        try:
-            os.replace(tmp, path)
-            return
-        except PermissionError:
-            time.sleep(0.1)
-    os.replace(tmp, path)
+    storage.write(path, data, backup=True)
 
 
 @contextmanager
@@ -45,13 +32,12 @@ def state_lock(path=STATE_FILE, timeout=10.0):
         try:
             fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
             break
-        except FileExistsError:
+        except (FileExistsError, PermissionError):
             try:
                 if time.time() - lock.stat().st_mtime > LOCK_STALE_S:
                     lock.unlink(missing_ok=True)
-                    continue
             except OSError:
-                continue
+                pass
             if time.time() - t0 > timeout:
                 raise TimeoutError("verrou de l'état des pochettes indisponible")
             time.sleep(0.05)

@@ -132,6 +132,7 @@
         }
 
         .saved.err { color: var(--err); font-weight: 800; }
+        .fold[inert] { opacity: 0.5; }
 
         .group-label {
             margin: 22px 4px 8px;
@@ -591,6 +592,7 @@
             <button class="btn" type="button" id="foldAllBtn" onclick="toggleAllFolds()">Tout déplier</button>
         </div>
         <div class="saved" id="saved" role="status" aria-live="polite"></div>
+        <div class="saved err" id="fileAlerts" role="alert" hidden></div>
 
         <div class="group-label">Radio en direct</div>
         <details class="fold" id="secProgram" data-fold="program">
@@ -626,7 +628,7 @@
                 <button class="btn" onclick="clearLoops()">Tout désactiver</button>
             </div>
             <div class="row">
-                <span>Favoris uniquement<span class="hint">Ne joue que les morceaux marqués ★</span></span>
+                <span>Favoris uniquement<span class="hint">Ne joue que les morceaux marqués ★</span><span class="hint" id="favInfo" role="status" style="color:var(--err)"></span></span>
                 <label class="switch"><input type="checkbox" id="favorites_only" onchange="setBool('favorites_only', this.checked)"><span class="slider"></span></label>
             </div>
             <div class="row">
@@ -884,6 +886,10 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
         let statsTimer = null;
         let openPlaylists = new Set();
         let saveTimer = null;
+        let saving = Promise.resolve();
+        let settingsVersion = null;
+        let favVersion = null;
+        let contentVersion = null;
         let programLibrary = [];
         let programState = null;
         let programTimer = null;
@@ -903,10 +909,66 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
             return fallback;
         }
 
+        async function loadVersioned(url) {
+            try {
+                const r = await fetch(url + '?t=' + Date.now());
+                const d = await r.json().catch(() => null);
+                if (r.ok && d && d.version !== undefined) return d;
+                return {error: (d && d.error) || 'réponse ' + r.status};
+            } catch (e) {
+                return {error: 'réseau coupé'};
+            }
+        }
+
+        async function postVersioned(url, data, version) {
+            try {
+                const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Creazik-Version': version || ''}, body: JSON.stringify(data)});
+                const d = await r.json().catch(() => ({}));
+                return {ok: r.ok, conflict: r.status === 409, version: d.version, error: d.error || 'réponse ' + r.status};
+            } catch (e) {
+                return {ok: false, conflict: false, error: 'réseau coupé'};
+            }
+        }
+
+        function setBlocked(on) {
+            ['secPlay', 'secTrans', 'secDynamics', 'secJingle', 'secVisuals', 'secWeights'].forEach(id => { document.getElementById(id).inert = on; });
+        }
+
+        function setSaved(text, err) {
+            const el = document.getElementById('saved');
+            el.className = err ? 'saved err' : 'saved';
+            el.textContent = text;
+        }
+
+        async function readSettings() {
+            const d = await loadVersioned('api/radio');
+            if (d.error) return d.error;
+            settings = JSON.parse(JSON.stringify(Object.assign({}, DEFAULTS, d.data)));
+            settingsVersion = d.version;
+            return '';
+        }
+
+        async function loadSettings() {
+            setBlocked(true);
+            let error;
+            while ((error = await readSettings())) {
+                setSaved('Réglages non chargés (' + error + ') : ils sont bloqués pour ne rien effacer. Nouvel essai dans 5 secondes.', true);
+                await new Promise(done => setTimeout(done, 5000));
+            }
+            setSaved('');
+        }
+
+        async function readFavs() {
+            const d = await loadVersioned('api/favorites');
+            favVersion = d.error ? null : d.version;
+            if (!d.error) favs = new Set(d.data);
+            return d.error || '';
+        }
+
         async function init() {
+            await loadSettings();
             allPlaylists = await getJSON('./playlists.json', []);
-            settings = JSON.parse(JSON.stringify(Object.assign({}, DEFAULTS, await getJSON('./radio_settings.json', {}))));
-            favs = new Set(await getJSON('./favorites.json', []));
+            await readFavs();
             votes = (await getJSON('api/votes', {tracks: {}})).tracks || {};
             for (const b of allPlaylists) {
                 const d = await getJSON('./' + b.results, null);
@@ -917,6 +979,7 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
             await applyOverrides();
             await loadStats();
             render();
+            setBlocked(false);
             await loadProgramLibrary();
             await refreshProgram();
             programTimer = setInterval(refreshProgram, 5000);
@@ -937,9 +1000,9 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
         async function catalogAction(body) {
             try {
                 const r = await fetch('api/catalog', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
-                if (!r.ok) throw new Error(r.status);
+                if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.status);
             } catch (e) {
-                alert('Échec de l\'opération.');
+                alert('Échec de l\'opération : ' + e.message);
                 return;
             }
             await applyOverrides();
@@ -1104,6 +1167,12 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
                 if (!r.ok) throw new Error(r.status);
                 programState = await r.json();
                 renderProgramState();
+                const alerts = (programState.alerts || []).join(' ');
+                const box = document.getElementById('fileAlerts');
+                if (box.textContent !== alerts) box.textContent = alerts;
+                box.hidden = !alerts;
+                document.getElementById('favInfo').textContent = programState.favorites_ignored
+                    ? 'Aucun favori à diffuser : la programmation normale continue.' : '';
             } catch (e) {
                 document.getElementById('programCurrent').textContent = 'État de la radio indisponible.';
             }
@@ -1181,22 +1250,36 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
         }
 
         function save() {
-            const el = document.getElementById('saved');
-            el.className = 'saved';
-            el.textContent = 'Enregistrement...';
+            setSaved('Enregistrement...');
             clearTimeout(saveTimer);
-            saveTimer = setTimeout(async () => {
-                try {
-                    const r = await fetch('api/radio', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(settings)});
-                    if (!r.ok) throw new Error(r.status);
-                    el.textContent = 'Enregistré - pris en compte au prochain morceau';
-                    loadStats().then(refreshCounts);
-                    loadDynamics();
-                } catch (e) {
-                    el.className = 'saved err';
-                    el.textContent = 'Échec de l\'enregistrement';
+            saveTimer = setTimeout(() => { saving = saving.then(sendSettings); }, 300);
+        }
+
+        async function sendSettings() {
+            if (settingsVersion === null) {
+                setSaved('Réglages non chargés : rien n\'a été enregistré.', true);
+                return;
+            }
+            const res = await postVersioned('api/radio', settings, settingsVersion);
+            if (res.ok) {
+                settingsVersion = res.version;
+                setSaved('Enregistré - pris en compte au prochain morceau');
+                loadStats().then(refreshCounts);
+                loadDynamics();
+                return;
+            }
+            if (res.conflict) {
+                const error = await readSettings();
+                if (!error) {
+                    render();
+                    setSaved('Réglages changés depuis un autre appareil : votre dernier geste n\'a pas été enregistré. La page est à jour, refaites-le.', true);
+                    return;
                 }
-            }, 300);
+                settingsVersion = null;
+                setSaved('Réglages changés ailleurs et relecture impossible (' + error + ') : rechargez la page.', true);
+                return;
+            }
+            setSaved('Échec de l\'enregistrement : ' + res.error, true);
         }
 
         function step(key, delta, min, max) {
@@ -1291,8 +1374,12 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
         async function resetVotes(key) {
             if (!confirm('Remettre à zéro les pouces de ce morceau ?')) return;
             try {
-                await fetch('api/votes/reset', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({key})});
-            } catch (e) {}
+                const r = await fetch('api/votes/reset', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({key})});
+                if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.status);
+            } catch (e) {
+                setSaved('Pouces non remis à zéro : ' + e.message, true);
+                return;
+            }
             votes[key] = {up: 0, down: 0};
             renderLists();
         }
@@ -1373,16 +1460,38 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
             updateCatFoldBtn();
         }
 
-        async function toggleFav(k) {
-            if (favs.has(k)) favs.delete(k); else favs.add(k);
-            document.querySelectorAll('[data-fav="' + k + '"]').forEach(btn => {
-                btn.classList.toggle('on', favs.has(k));
-                btn.innerHTML = favs.has(k) ? '&#9733;' : '&#9734;';
+        function showFavs() {
+            document.querySelectorAll('[data-fav]').forEach(btn => {
+                const on = favs.has(btn.dataset.fav);
+                btn.classList.toggle('on', on);
+                btn.innerHTML = on ? '&#9733;' : '&#9734;';
             });
-            try {
-                await fetch('api/favorites', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify([...favs])});
-            } catch (e) { flash('Échec de l\'enregistrement des favoris'); }
             if (catFilter === 'fav') renderLists();
+        }
+
+        let savingFavs = Promise.resolve();
+
+        function toggleFav(k) {
+            savingFavs = savingFavs.then(() => sendFav(k, !favs.has(k)));
+            return savingFavs;
+        }
+
+        async function sendFav(k, want) {
+            let res = {error: 'favoris non chargés'};
+            for (let n = 0; n < 2; n++) {
+                if (favVersion === null && await readFavs()) break;
+                const next = new Set(favs);
+                if (want) next.add(k); else next.delete(k);
+                res = await postVersioned('api/favorites', [...next], favVersion);
+                if (res.ok) {
+                    favs = next;
+                    favVersion = res.version;
+                }
+                if (!res.conflict) break;
+                favVersion = null;
+            }
+            if (!res.ok) setSaved('Favori non enregistré : ' + res.error, true);
+            showFavs();
         }
 
         let jingleAudio = null;
@@ -1783,12 +1892,18 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
         }
 
         async function loadContent() {
-            const data = await getJSON('./radio_content.json', {});
-            document.getElementById('contentJson').value = JSON.stringify(data, null, 2);
+            const d = await loadVersioned('api/content');
+            contentVersion = d.error ? null : d.version;
+            document.getElementById('contentJson').value = d.error ? '' : JSON.stringify(d.data, null, 2);
+            document.getElementById('contentMsg').textContent = d.error ? 'Textes non chargés (' + d.error + ') : rechargez la page avant de les modifier.' : '';
         }
 
         async function saveContent() {
             const msg = document.getElementById('contentMsg');
+            if (contentVersion === null) {
+                msg.textContent = 'Textes non chargés : rien n\'a été enregistré. Rechargez la page.';
+                return;
+            }
             let parsed;
             try {
                 parsed = JSON.parse(document.getElementById('contentJson').value);
@@ -1796,12 +1911,11 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
                 msg.textContent = 'JSON invalide : ' + e.message;
                 return;
             }
-            try {
-                const r = await fetch('api/content', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(parsed)});
-                msg.textContent = r.ok ? 'Textes enregistrés' : 'Échec de l\'enregistrement';
-            } catch (e) {
-                msg.textContent = 'Échec de l\'enregistrement';
-            }
+            const res = await postVersioned('api/content', parsed, contentVersion);
+            if (res.ok) contentVersion = res.version;
+            msg.textContent = res.ok ? 'Textes enregistrés'
+                : res.conflict ? 'Textes changés depuis un autre appareil : rien n\'a été enregistré. Copiez votre texte, puis rechargez la page.'
+                : 'Échec de l\'enregistrement : ' + res.error;
         }
 
         let dynTimer = null;

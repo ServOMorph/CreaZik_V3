@@ -14,6 +14,8 @@
             ctx.body.innerHTML = '<div class="prog-zone cov-box"><div class="prog-empty">Chargement…</div></div>';
             const box = ctx.body.querySelector('.cov-box');
 
+            const localUrl = url => String(url || '').replace(/^\/+/, '');
+
             function coversTodo() {
                 const items = (coversData && coversData.items) || [];
                 return items.map((x, i) => ({x, i})).filter(o => o.x.status === 'pending')
@@ -32,11 +34,11 @@
                     return;
                 }
                 const again = cur.redo_count ? ' · refaite ' + cur.redo_count + '/' + cur.max_redo + ' fois' : '';
-                box.innerHTML = stats + '<figure class="cov-fig"><img class="cov-img" src="' + esc(cur.url) + '" alt="Pochette de ' + esc(cur.title) + '">'
+                box.innerHTML = stats + '<figure class="cov-fig"><img class="cov-img" src="' + esc(localUrl(cur.url)) + '" alt="Pochette de ' + esc(cur.title) + '">'
                     + '<figcaption><strong>' + esc(cur.title) + '</strong><span>' + esc(cur.playlist_label) + again + '</span></figcaption></figure>'
                     + '<div class="cov-actions"><button type="button" class="cov-btn cov-ok" data-verdict="validated" data-key="' + esc(cur.key) + '">Valider</button>'
                     + '<button type="button" class="cov-btn cov-redo" data-verdict="redo" data-key="' + esc(cur.key) + '">À refaire</button></div>';
-                if (todo[1]) new Image().src = todo[1].url;
+                if (todo[1]) new Image().src = localUrl(todo[1].url);
             }
 
             async function loadCovers() {
@@ -52,10 +54,12 @@
 
             async function coversVerdict(key, verdict) {
                 coversBusy = true;
+                let failure = 'réseau coupé';
                 try {
                     const r = await ctx.postJSON('api/covers/verdict', {key, verdict});
+                    const res = await r.json().catch(() => ({}));
+                    failure = r.ok ? '' : (res.error || 'demande refusée');
                     if (r.ok) {
-                        const res = await r.json();
                         const it = coversData.items.find(x => x.key === key);
                         if (it && res.status) {
                             const c = coversData.counts;
@@ -69,6 +73,7 @@
                     coversBusy = false;
                 }
                 renderCovers();
+                if (failure) box.insertAdjacentHTML('beforeend', '<p class="hint error" role="alert">Avis non enregistré : ' + esc(failure) + '</p>');
             }
 
             box.addEventListener('click', ev => {

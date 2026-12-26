@@ -11,6 +11,7 @@
     function stateText(it) {
         const st = it.state || {};
         if (it.status === 'queued') {
+            if (st.paused) return 'Création en pause pour le moment : votre demande est gardée et partira à la reprise.';
             if (st.waiting_music) return 'En attente : la carte graphique est occupée par la radio, votre morceau suivra.';
             const ahead = st.ahead || 0;
             return ahead ? 'Dans la file : ' + ahead + ' demande' + (ahead > 1 ? 's' : '') + ' avant la vôtre.' : 'Démarrage imminent.';

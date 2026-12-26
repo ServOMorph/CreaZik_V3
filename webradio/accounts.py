@@ -1,13 +1,14 @@
 import hashlib
 import hmac
 import json
-import os
 import re
 import secrets
 import threading
 import time
 from datetime import datetime
 from pathlib import Path
+
+import storage
 
 HERE = Path(__file__).parent.resolve()
 PBKDF2_ROUNDS = 200_000
@@ -44,16 +45,18 @@ def _read_json(path, fallback):
 
 
 def _write_json(path, data):
-    path = Path(path)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    os.replace(tmp, path)
+    storage.write(path, data)
 
 
-def load_accounts(path=None):
+def load_accounts(path=None, strict=False):
     path = path or ACCOUNTS_FILE
-    data = _read_json(path, {})
-    if not isinstance(data, dict) or not isinstance(data.get("users"), dict):
+    try:
+        data = storage.read(path, {"users": {}}, dict, copy=False)
+        if not isinstance(data.get("users"), dict):
+            raise storage.UnreadableFile(f"{Path(path).name} ne contient pas de liste de comptes : rien n'a été enregistré.")
+    except storage.UnreadableFile:
+        if strict:
+            raise
         data = {"users": {}}
     return data
 
@@ -71,7 +74,7 @@ def add_account(user, password, profile, path=None, profiles_dir=None):
     path = path or ACCOUNTS_FILE
     salt = secrets.token_hex(16)
     with _LOCK:
-        data = load_accounts(path)
+        data = load_accounts(path, strict=True)
         data["users"][uid] = {"id": str(user).strip(), "salt": salt, "hash": hash_pw(password, salt), "profile": profile,
                               "created": datetime.now().astimezone().isoformat(timespec="seconds")}
         _write_json(path, data)
@@ -97,12 +100,20 @@ def check_account(user, password, path=None):
 def load_secret(path=None):
     path = Path(path or SECRET_FILE)
     with _LOCK:
-        try:
-            raw = path.read_text(encoding="utf-8").strip()
-            if re.fullmatch(r"[0-9a-f]{64}", raw):
-                return bytes.fromhex(raw)
-        except OSError:
-            pass
+        for _ in range(storage.READ_ATTEMPTS):
+            try:
+                raw = path.read_text(encoding="utf-8").strip()
+                break
+            except FileNotFoundError:
+                raw = ""
+                break
+            except (OSError, UnicodeDecodeError):
+                raw = None
+                time.sleep(storage.RETRY_DELAY_S)
+        if raw is None:
+            return secrets.token_bytes(32)
+        if re.fullmatch(r"[0-9a-f]{64}", raw):
+            return bytes.fromhex(raw)
         raw = secrets.token_hex(32)
         path.write_text(raw, encoding="utf-8")
         return bytes.fromhex(raw)

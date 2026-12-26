@@ -12,6 +12,7 @@ sys.path.insert(0, str(HERE / "tools"))
 
 import covers_review  # noqa: E402
 import cover_batch  # noqa: E402
+import storage  # noqa: E402
 
 LOGS = HERE / "logs"
 LOCK = LOGS / "cover_review_watch.lock"
@@ -86,7 +87,14 @@ def main():
     comfy_ok = False
     try:
         while not STOP.exists():
-            keys = pending_redos(state_path)
+            try:
+                keys = pending_redos(state_path)
+            except storage.UnreadableFile as e:
+                print(e, flush=True)
+                if args.once:
+                    return 1
+                time.sleep(args.interval)
+                continue
             if keys:
                 while cover_batch.music_generation_running():
                     if STOP.exists():

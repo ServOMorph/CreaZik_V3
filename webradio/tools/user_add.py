@@ -7,6 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import accounts
+import storage
 
 ENV_VAR = "CREAZIK_USER_PASSWORD"
 
@@ -23,7 +24,7 @@ def main():
             sys.exit("Les mots de passe diffèrent.")
     try:
         uid = accounts.add_account(a.user, password, a.profile)
-    except ValueError as e:
+    except (ValueError, storage.UnreadableFile, storage.WriteFailed) as e:
         sys.exit(f"Erreur : {e}")
     print(f"Compte « {uid} » enregistré avec le profil « {a.profile} » dans {accounts.ACCOUNTS_FILE.name}.")
 

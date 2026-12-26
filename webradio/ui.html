@@ -735,6 +735,29 @@
         let playlists = [{id: 'auto', label: 'Playlist Auto - 10 styles', results: 'playlists/auto/outputs/playlist_results.json'}];
         let currentPlaylist = playlists[0];
 
+        let favVersion = null;
+
+        async function loadVersioned(url) {
+            try {
+                const r = await fetch(url + '?t=' + Date.now());
+                const d = await r.json().catch(() => null);
+                if (r.ok && d && d.version !== undefined) return d;
+                return {error: (d && d.error) || 'réponse ' + r.status};
+            } catch (e) {
+                return {error: 'réseau coupé'};
+            }
+        }
+
+        async function postVersioned(url, data, version) {
+            try {
+                const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Creazik-Version': version || ''}, body: JSON.stringify(data)});
+                const d = await r.json().catch(() => ({}));
+                return {ok: r.ok, conflict: r.status === 409, version: d.version, error: d.error || 'réponse ' + r.status};
+            } catch (e) {
+                return {ok: false, conflict: false, error: 'réseau coupé'};
+            }
+        }
+
         async function initPlaylists() {
             try {
                 const r = await fetch('./playlists.json');
@@ -774,8 +797,9 @@
                 return;
             }
             try {
-                const r = await fetch('./favorites.json?t=' + Date.now());
-                if (r.ok) favs = new Set(await r.json());
+                const d = await loadVersioned('api/favorites');
+                favVersion = d.error ? null : d.version;
+                if (!d.error) favs = new Set(d.data);
             } catch (e) {}
         }
 
@@ -941,18 +965,43 @@
             updateFoldBtn();
         }
 
-        async function toggleFav(k) {
-            if (favs.has(k)) favs.delete(k); else favs.add(k);
+        let savingFavs = Promise.resolve();
+
+        function toggleFav(k) {
+            savingFavs = savingFavs.then(() => sendFav(k, !favs.has(k)));
+            return savingFavs;
+        }
+
+        async function saveFavs(k, want) {
+            for (let n = 0; n < 2; n++) {
+                if (favVersion === null) await loadFavs();
+                if (favVersion === null) return 'favoris non chargés';
+                if (want) favs.add(k); else favs.delete(k);
+                const res = await postVersioned('api/favorites', [...favs], favVersion);
+                if (res.ok) {
+                    favVersion = res.version;
+                    return '';
+                }
+                favVersion = null;
+                if (!res.conflict) {
+                    if (want) favs.delete(k); else favs.add(k);
+                    return res.error;
+                }
+            }
+            return 'favoris changés ailleurs';
+        }
+
+        async function sendFav(k, want) {
+            if (isAdmin) {
+                const error = await saveFavs(k, want);
+                if (error) alert('Favori non enregistré : ' + error);
+            } else if (want) favs.add(k); else favs.delete(k);
             const btn = document.querySelector(`[data-fav="${k}"]`);
             if (btn) {
                 btn.classList.toggle('on', favs.has(k));
                 btn.textContent = favs.has(k) ? '★' : '☆';
             }
-            if (isAdmin) {
-                try {
-                    await fetch('api/favorites', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify([...favs])});
-                } catch (e) {}
-            } else {
+            if (!isAdmin) {
                 try { localStorage.setItem('favsLocal', JSON.stringify([...favs])); } catch (e) {}
             }
             if (currentFilter === 'favorites') {

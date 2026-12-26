@@ -123,9 +123,11 @@
                 busy = true;
                 sel.disabled = true;
                 let ok = false;
+                let why = '';
                 try {
                     const r = await ctx.postJSON('api/admin/catalog/classement', {key: sel.dataset.key, category, subcategory});
                     ok = !!(r && r.ok);
+                    if (!ok) why = (await r.json().catch(() => ({}))).error || '';
                 } catch (e) {
                     ok = false;
                 }
@@ -135,7 +137,7 @@
                     limit = 50;
                     await loadCatalog();
                 } else {
-                    setMsg('Correction refusée.');
+                    setMsg(why ? 'Correction non enregistrée : ' + why : 'Correction refusée.');
                     renderList();
                 }
             }

@@ -14,6 +14,9 @@ webradio/radio_state.json
 webradio/favorites.json
 webradio/radio_settings.json
 webradio/*.tmp
+webradio/**/*.veille
+webradio/**/*.illisible-*
+webradio/**/*.reserve
 webradio/logs/
 webradio/playlists/*/outputs/
 MODELES_LLM/sorties/

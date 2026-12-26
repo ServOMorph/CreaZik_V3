@@ -39,7 +39,7 @@
     const slots = [$('audio'), new Audio(), new Audio()].map(el => {
         el.preload = 'auto';
         el.setAttribute('playsinline', '');
-        return {el, key: null, item: null, gain: 0, seeded: false, usingMp3: true, lastSeek: 0, unlocking: false};
+        return {el, key: null, item: null, gain: 0, seeded: false, triedWav: false, retries: 0, retryTimer: null, lastSeek: 0, unlocking: false};
     });
 
     const supportsVolume = (function () {
@@ -168,17 +168,39 @@
         const node = gainNodes.get(el);
         if (node) {
             node.gain.value = g;
-            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            if (audioCtx && (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted')) audioCtx.resume().catch(() => {});
         } else if (supportsVolume) {
             el.volume = g;
         }
     }
 
+    const RETRY_S = [2, 4, 8];
+    const RETRY_MAX = 40;
+
+    function resetRetry(s) {
+        clearTimeout(s.retryTimer);
+        s.retryTimer = null;
+        s.retries = 0;
+        s.triedWav = false;
+    }
+
+    function reloadSlot(s, src) {
+        s.seeded = false;
+        s.el.src = src;
+        s.el.load();
+    }
+
+    function retrySlot(s) {
+        clearTimeout(s.retryTimer);
+        s.retryTimer = null;
+        if (s.key && s.item && !s.unlocking) reloadSlot(s, webSrc(s.item));
+    }
+
     function loadSlot(s, it) {
+        resetRetry(s);
         s.key = it.key;
         s.item = it;
         s.seeded = false;
-        s.usingMp3 = true;
         s.gain = 0;
         setGain(s.el, 0);
         s.el.pause();
@@ -187,6 +209,7 @@
     }
 
     function releaseSlot(s) {
+        resetRetry(s);
         s.key = null;
         s.item = null;
         s.seeded = false;
@@ -199,12 +222,15 @@
 
     function onSlotError(s) {
         if (!s.key || !s.item || s.unlocking) return;
-        if (s.usingMp3) {
-            s.usingMp3 = false;
-            s.seeded = false;
-            s.el.src = wavSrc(s.item);
-            s.el.load();
+        if (!s.triedWav) {
+            s.triedWav = true;
+            reloadSlot(s, wavSrc(s.item));
+            return;
         }
+        if (s.retryTimer || s.retries >= RETRY_MAX) return;
+        const wait = RETRY_S[Math.min(s.retries, RETRY_S.length - 1)];
+        s.retries += 1;
+        s.retryTimer = setTimeout(() => retrySlot(s), wait * 1000);
     }
 
     function playSlot(s) {
@@ -219,11 +245,13 @@
     function onAutoplayBlocked() {
         listening = false;
         setPlayLabel();
-        const once = () => {
-            document.removeEventListener('pointerdown', once);
-            if (!listening) startListening();
-        };
-        document.addEventListener('pointerdown', once);
+        document.addEventListener('pointerup', onUnblockTap);
+    }
+
+    function onUnblockTap(ev) {
+        document.removeEventListener('pointerup', onUnblockTap);
+        if (ev.target && ev.target.closest && ev.target.closest('#playBtn')) return;
+        if (!listening) startListening();
     }
 
     function setPlayLabel() {
@@ -287,7 +315,24 @@
         haveClock = true;
         const changed = st.rev !== live.rev;
         live = st;
+        showAlerts();
         emit('live', changed);
+    }
+
+    function showAlerts() {
+        const text = adminSession && Array.isArray(live.alerts) ? live.alerts.join(' ') : '';
+        let el = $('fileAlerts');
+        if (!el) {
+            const page = document.querySelector('.page');
+            if (!text || !page) return;
+            el = document.createElement('p');
+            el.id = 'fileAlerts';
+            el.className = 'hint error file-alerts';
+            el.setAttribute('role', 'alert');
+            page.insertAdjacentElement('afterbegin', el);
+        }
+        if (el.textContent !== text) el.textContent = text;
+        el.hidden = !text;
     }
 
     function tick() {
@@ -832,7 +877,9 @@
     }
 
     async function loadVotes() {
-        votes = Object.assign({tracks: {}, mine: {}}, await getJSON('api/votes', {tracks: {}, mine: {}}));
+        const res = await getJSON('api/votes', null);
+        if (!res) return;
+        votes = Object.assign({tracks: {}, mine: {}}, res);
         updateThumbs();
     }
 
@@ -869,11 +916,35 @@
 
     let voteBusy = false;
 
+    function voteMessage(text) {
+        let el = $('voteHint');
+        if (!el) {
+            const box = $('thumbs');
+            if (!text || !box) return;
+            el = document.createElement('p');
+            el.id = 'voteHint';
+            el.className = 'hint error vote-hint';
+            el.setAttribute('role', 'alert');
+            box.insertAdjacentElement('afterend', el);
+        }
+        el.textContent = text;
+        el.hidden = !text;
+    }
+
+    async function voteError(r) {
+        const d = await r.json().catch(() => ({}));
+        return new Error(d.error || 'erreur ' + r.status);
+    }
+
+    function voteFailed(e) {
+        const why = e && e.message && !(e instanceof TypeError) ? ' (' + e.message + ')' : '';
+        voteMessage('Vote non enregistré' + why + '. Réessayez.');
+    }
+
     async function sendVoteSingle(kind) {
         if (voteBusy) return;
         voteBusy = true;
         const key = current.key;
-        const other = kind === 'up' ? 'down' : 'up';
         const mine = Object.assign({up: 0, down: 0}, votes.mine[key]);
         const apply = res => {
             votes.tracks[key] = {up: res.up, down: res.down, score: res.score};
@@ -881,13 +952,16 @@
         };
         const post = async (url, body) => {
             const r = await fetch(url, {method: 'POST', headers: Object.assign({'Content-Type': 'application/json'}, UI_HEADERS), body: JSON.stringify(body)});
-            if (!r.ok) throw new Error(r.status);
+            if (!r.ok) throw await voteError(r);
             apply(await r.json());
         };
         try {
-            if (mine[kind] > 0 || mine[other] > 0) await post('api/vote/reset', {key});
-            if (!(mine[kind] > 0)) await post('api/vote', {key, vote: kind, count: 1});
-        } catch (e) {}
+            if (mine[kind] > 0) await post('api/vote/reset', {key});
+            else await post('api/vote', {key, vote: kind, count: 1});
+            voteMessage('');
+        } catch (e) {
+            voteFailed(e);
+        }
         voteBusy = false;
         updateThumbs();
     }
@@ -919,16 +993,20 @@
         try {
             const r = await fetch('api/vote/reset', {method: 'POST', headers: Object.assign({'Content-Type': 'application/json'}, UI_HEADERS),
                                                       body: JSON.stringify({key})});
-            if (!r.ok) throw new Error(r.status);
+            if (!r.ok) throw await voteError(r);
             const res = await r.json();
             votes.tracks[key] = {up: res.up, down: res.down, score: res.score};
             votes.mine[key] = res.mine;
-        } catch (e) {}
+            voteMessage('');
+        } catch (e) {
+            voteFailed(e);
+        }
         updateThumbs();
     }
 
     async function flushVotes() {
         voteTimer = null;
+        let failure = null;
         const batch = Object.assign({}, pendingVotes);
         Object.keys(pendingVotes).forEach(k => delete pendingVotes[k]);
         for (const key of Object.keys(batch)) {
@@ -938,14 +1016,17 @@
                 try {
                     const r = await fetch('api/vote', {method: 'POST', headers: Object.assign({'Content-Type': 'application/json'}, UI_HEADERS),
                                                         body: JSON.stringify({key, vote: kind, count})});
-                    if (r.ok) {
-                        const res = await r.json();
-                        votes.tracks[key] = {up: res.up, down: res.down, score: res.score};
-                        votes.mine[key] = res.mine;
-                    }
-                } catch (e) {}
+                    if (!r.ok) throw await voteError(r);
+                    const res = await r.json();
+                    votes.tracks[key] = {up: res.up, down: res.down, score: res.score};
+                    votes.mine[key] = res.mine;
+                } catch (e) {
+                    failure = e;
+                    [votes.tracks[key], votes.mine[key]].forEach(v => { if (v) v[kind] = Math.max(0, (v[kind] || 0) - count); });
+                }
             }
         }
+        if (failure) voteFailed(failure); else voteMessage('');
         updateThumbs();
     }
 
@@ -1627,9 +1708,9 @@
     async function loadComments() {
         const key = current && !current.jingle ? current.key : '';
         commentsKey = key;
-        const list = await getJSON('api/comments' + (key ? '?key=' + encodeURIComponent(key) : ''), []);
+        const list = await getJSON('api/comments' + (key ? '?key=' + encodeURIComponent(key) : ''), null);
         if (commentsKey !== key) return;
-        comments = list;
+        comments = list || comments.filter(c => !key || c.key === key);
         if (!featuredId || !comments.some(c => c.id === featuredId)) {
             featuredId = null;
             showFeatured();
@@ -1676,6 +1757,7 @@
         window.addEventListener('resize', () => fitCoverTitle(true));
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitCoverTitle(true));
         slots.forEach(s => s.el.addEventListener('error', () => onSlotError(s)));
+        window.addEventListener('online', () => slots.forEach(s => { if (s.retryTimer) retrySlot(s); }));
         const cf = $('comForm');
         if (cf) cf.addEventListener('submit', postComment);
         await loadSession();

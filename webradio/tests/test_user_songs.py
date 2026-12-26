@@ -208,3 +208,13 @@ def test_strip_directions_keeps_sung_echoes():
     text = "[intro]\n(Rythme saccadé)\n\n[verse]\nLa mer\n(La mer)\n\n[outro]\n(Fade out)\n"
     out = user_songs.strip_directions(text)
     assert "Rythme" not in out and "Fade" not in out and "(La mer)" in out
+
+
+def test_pause_signalee(tmp_path, monkeypatch):
+    flag = tmp_path / "gpu_pause.flag"
+    monkeypatch.setattr(user_songs.gpu, "PAUSE_FLAG", flag)
+    q = make(tmp_path / "file")
+    a = q.submit("un funk joyeux")
+    assert q.status(a)["paused"] is False
+    flag.write_text("", encoding="utf-8")
+    assert q.status(a)["paused"] is True

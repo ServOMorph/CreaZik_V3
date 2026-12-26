@@ -128,17 +128,36 @@
 
             async function loadTests() {
                 const d = await ctx.getJSON('api/tests', null);
-                if (!d || !Array.isArray(d.items)) return;
+                if (!d || !Array.isArray(d.items)) {
+                    if (!testsItems.length) box.innerHTML = '<div class="prog-empty">Tests indisponibles : réessayez dans un instant.</div>';
+                    return;
+                }
                 const num = f => parseInt((f.split('/').pop().match(/^(\d+)/) || [0, 0])[1], 10);
                 testsItems = d.items.slice().sort((a, b) => String(b.generated_at || '').localeCompare(String(a.generated_at || '')) || num(b.file) - num(a.file));
                 renderTests();
             }
 
+            function testsNotice(text) {
+                let el = ctx.body.querySelector('.tests-notice');
+                if (!el) {
+                    if (!text) return;
+                    el = document.createElement('p');
+                    el.className = 'hint error tests-notice';
+                    el.setAttribute('role', 'alert');
+                    box.insertAdjacentElement('beforebegin', el);
+                }
+                el.textContent = text;
+                el.hidden = !text;
+            }
+
             async function testsPost(path, body) {
                 try {
                     const r = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+                    const d = r.ok ? null : await r.json().catch(() => ({}));
+                    testsNotice(r.ok ? '' : 'Non enregistré : ' + (d.error || 'demande refusée') + '.');
                     return r.ok;
                 } catch (e) {
+                    testsNotice('Non enregistré : réseau coupé.');
                     return false;
                 }
             }

@@ -1,9 +1,8 @@
-import json
-import os
 import sys
 import threading
 from pathlib import Path
 
+import storage
 from radio_engine import Catalog, read_json
 
 TAXONOMY_FILE = "taxonomy.json"
@@ -13,9 +12,7 @@ _LOCK = threading.Lock()
 
 
 def _write_json(path, data):
-    tmp = Path(str(path) + ".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
-    os.replace(tmp, path)
+    storage.write(path, data, indent=1, backup=Path(path).name == CLASSEMENT_FILE)
 
 
 def _valid_pairs(taxonomy):
@@ -33,7 +30,7 @@ def _tempo_tag(bpm):
 def build(root, tracks):
     root = Path(root)
     taxonomy = read_json(root / TAXONOMY_FILE, {})
-    manual = read_json(root / CLASSEMENT_FILE, {})
+    manual = storage.read(root / CLASSEMENT_FILE, {}, dict)
     pairs = _valid_pairs(taxonomy)
     by_playlist = taxonomy.get("playlists", {})
     configs, results = {}, {}
@@ -86,7 +83,7 @@ def set_classement(root, tracks, key, category, subcategory):
         if (category, subcategory) not in _valid_pairs(read_json(root / TAXONOMY_FILE, {})):
             return False
     with _LOCK:
-        manual = read_json(root / CLASSEMENT_FILE, {})
+        manual = storage.read(root / CLASSEMENT_FILE, {}, dict)
         if category:
             manual[key] = [category, subcategory]
         else:
