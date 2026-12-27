@@ -54,3 +54,6 @@ webradio/gpu_pause.flag
 webradio/annonce_token.key
 webradio/catalog.json
 webradio/catalog_classement.json
+
+# Sorties et copies de travail
+webradio/tests_ace/clip_atelier_invariable/refs/
