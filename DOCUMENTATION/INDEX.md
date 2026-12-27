@@ -10,3 +10,6 @@
 | [Prompts d’évaluation](PROMPTS_EVALUATION_MUSICALE.md) | Dix briefs communs et leur adaptation aux quatre modèles de la campagne comparative. |
 | [Traçabilité des générations](TRACABILITE_GENERATIONS.md) | Informations à conserver pour retrouver et reproduire chaque morceau généré. |
 | [Système d'apprentissage](APPRENTISSAGE.md) | Préférences tirées des votes, règles par modèle, opérations d'adaptation de texte, procédure de mise à jour validée. |
+| [Proposition : paroles de Funky Yogi](apprentissage/propositions/paroles-funky-yogi.md) | Adaptation du texte `paroles.md`, à valider, non appliquée. |
+| [Proposition : textes de Funky Yogi (photos)](apprentissage/propositions/textes-funky-yogi-photos.md) | Dix textes relus et sélection retenue, à valider, non appliquée. |
+| [Proposition : règles tirées des scores négatifs](apprentissage/propositions/regles_negatifs_2026-10-15.md) | Règles issues des morceaux mal notés, à valider, non appliquées. |
