@@ -57,3 +57,11 @@ webradio/catalog_classement.json
 
 # Sorties et copies de travail
 webradio/tests_ace/clip_atelier_invariable/refs/
+
+# Sorties et copies de travail gardées hors git (tri du 2026-12-24)
+DOCUMENTATION/apprentissage/radio_db_avant_*.db
+TEXTES/artistes/Marie/**/*.mp3
+_archive_docs/
+webradio/jingles/annonces/
+webradio/tests_ace/clip_atelier_invariable/outputs/
+webradio/tests_ace/clip_atelier_invariable/gen_*.log
