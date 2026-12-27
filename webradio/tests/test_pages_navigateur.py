@@ -130,6 +130,33 @@ def test_coupure_pendant_le_chargement(site, browser):
     page.wait_for_function("window.__sounding()", timeout=12000)
 
 
+@pytest.mark.parametrize("wake", ["window.dispatchEvent(new Event('online'))", "document.getElementById('playBtn').click()"])
+def test_reprise_apres_une_longue_coupure(site, browser, wake):
+    """Les 40 essais sont épuisés (plus de 5 minutes) : le retour du réseau ou un appui sur ▶ relance le morceau."""
+    asked = []
+
+    def refuse(route):
+        asked.append(route.request.url)
+        route.abort()
+
+    page = open_page(browser, site.user, audio=refuse)
+    page.evaluate("""() => {
+        const later = window.setTimeout;
+        window.setTimeout = (f, ms, ...a) => later(f, [2000, 4000, 8000].includes(ms) ? 1 : ms, ...a);
+    }""")
+    page.click("#playBtn")
+    seen = -1
+    while seen != len(asked):
+        seen = len(asked)
+        page.wait_for_timeout(3000)
+    assert seen >= 41
+    page.context.unroute(AUDIO)
+    if "playBtn" in wake:
+        page.click("#playBtn")
+    page.evaluate(wake)
+    page.wait_for_function("window.__sounding()", timeout=5000)
+
+
 def test_essais_espaces_apres_une_erreur(site, browser):
     asked = []
 
@@ -169,6 +196,18 @@ def test_vote_change_en_une_demande_et_echec_signale(site, browser):
     page.click("#thumbUp")
     page.get_by_text("Vote non enregistré").wait_for(timeout=3000)
     assert page.get_attribute("#thumbDown", "aria-pressed") == "true"
+
+
+def test_vote_administrateur_session_expiree(site, browser):
+    """Session finie, page restée ouverte : le vote ne part pas en silence dans les votes d'auditeur."""
+    page = open_page(browser, site.admin, admin=True)
+    page.click("#thumbUp")
+    page.wait_for_timeout(1500)
+    before = (site.web / "votes.json").read_text(encoding="utf-8")
+    page.context.clear_cookies()
+    page.click("#thumbUp")
+    page.wait_for_function("document.getElementById('voteHint') && /reconnectez/.test(document.getElementById('voteHint').textContent)", timeout=5000)
+    assert (site.web / "votes.json").read_text(encoding="utf-8") == before and not (site.web / "user_votes.json").exists()
 
 
 def test_vote_refuse_garde_l_ancien(site, browser):
@@ -219,6 +258,33 @@ def test_page_restee_ouverte_n_ecrase_pas(site, browser):
         old.wait_for_function("/^Enregistré/.test(document.getElementById('saved').textContent)")
     pc.wait_for_timeout(600)
     assert stored()["default_weight"] == 7 and stored()["no_repeat"] == 4
+
+
+def test_geste_perdu_jamais_annonce_enregistre(site, browser):
+    """Deux gestes rapprochés sur une page dépassée, réseau lent : le second ne doit pas afficher « Enregistré »."""
+    pc = open_page(browser, site.admin, admin=True)
+    old = management(pc)
+    old.wait_for_function("document.getElementById('v_no_repeat').textContent === '3'")
+    phone = management(open_page(browser, site.admin, admin=True))
+    phone.wait_for_function("document.getElementById('v_no_repeat').textContent === '3'")
+    phone.evaluate("step('no_repeat', 1, 0, 50)")
+    phone.wait_for_function("/^Enregistré/.test(document.getElementById('saved').textContent)")
+    old.evaluate("""() => {
+        const send = window.fetch;
+        window.fetch = async (url, o) => {
+            if (/api\\/radio($|\\?)/.test(url)) await new Promise(done => setTimeout(done, 700));
+            return send(url, o);
+        };
+    }""")
+    old.evaluate("step('default_weight', 1, 0, 10)")
+    pc.wait_for_timeout(500)
+    old.evaluate("step('ads_every', 1, 1, 50)")
+    pc.wait_for_timeout(4000)
+    assert "autre appareil" in old.text_content("#saved")
+    old.evaluate("step('default_weight', 1, 0, 10)")
+    old.wait_for_function("/^Enregistré/.test(document.getElementById('saved').textContent)")
+    stored = json.loads((site.web / "radio_settings.json").read_text(encoding="utf-8"))
+    assert stored["no_repeat"] == 4 and stored["default_weight"] == 6
 
 
 def test_favoris_de_deux_appareils_conserves(site, browser):

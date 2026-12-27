@@ -16,6 +16,7 @@ MUSIC = WEB / "playlists" / "instrumental" / "outputs" / "05_05_-_Piano_solo_voy
 PYTHON = os.environ.get("CREAZIK_KOKORO_PYTHON", r"D:\ServOMorph\TTS_Local\kokoro\.venv\Scripts\python.exe")
 PORT = 5011
 MAX_TEXT = 200
+MAX_READ = 1024 * 1024
 MAX_PER_HOUR = 6
 PHONETIC = (("CréaZik", "Créa Zique"), ("WebRadio", "Ouèbe Radio"))
 
@@ -69,16 +70,22 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_POST(self):
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            size = 0
+        self.connection.settimeout(30)
+        body = self.rfile.read(min(size, MAX_READ)) if size > 0 else b""
+        self.connection.settimeout(None)
         if self.path != "/api/annonce":
             return self._reply(404, {"error": "inconnu"})
         sent = self.headers.get("Authorization", "").encode("latin-1", "replace")
         if not hmac.compare_digest(sent, f"Bearer {self.token}".encode()):
             return self._reply(401, {"error": "jeton refusé"})
         try:
-            size = int(self.headers.get("Content-Length", "0"))
             if not 0 < size <= 4096:
                 raise ValueError
-            text = json.loads(self.rfile.read(size).decode("utf-8"))["text"]
+            text = json.loads(body.decode("utf-8"))["text"]
             text = " ".join(text.split())
             if not 0 < len(text) <= MAX_TEXT or text.startswith("-"):
                 raise ValueError

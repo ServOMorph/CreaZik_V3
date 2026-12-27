@@ -196,6 +196,14 @@
         if (s.key && s.item && !s.unlocking) reloadSlot(s, webSrc(s.item));
     }
 
+    function reviveSlots(waiting) {
+        slots.forEach(s => {
+            if (!s.key || s.unlocking || !(s.retryTimer ? waiting : s.el.error && s.retries >= RETRY_MAX)) return;
+            s.retries = 0;
+            retrySlot(s);
+        });
+    }
+
     function loadSlot(s, it) {
         resetRetry(s);
         s.key = it.key;
@@ -279,6 +287,7 @@
         syncPersonalClock(serverNow());
         ensureGraph();
         unlockSlots();
+        reviveSlots(false);
         listening = true;
         setPlayLabel();
         refreshLive();
@@ -1636,7 +1645,7 @@
         session = await getJSON('api/session', {role: 'anon', user: null, profile: null, plugins: [], view_as: null});
         profile = session && session.profile ? session.profile : null;
         adminSession = !!session && session.role === 'admin';
-        UI_HEADERS = adminSession ? {} : USER_HEADERS;
+        UI_HEADERS = adminSession ? {'X-Creazik-Ui': 'admin'} : USER_HEADERS;
         panelAdsSrc = null;
         const logged = session && (session.role === 'admin' || session.role === 'user');
         const icon = $('sessionIcon');
@@ -1757,7 +1766,7 @@
         window.addEventListener('resize', () => fitCoverTitle(true));
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitCoverTitle(true));
         slots.forEach(s => s.el.addEventListener('error', () => onSlotError(s)));
-        window.addEventListener('online', () => slots.forEach(s => { if (s.retryTimer) retrySlot(s); }));
+        window.addEventListener('online', () => reviveSlots(true));
         const cf = $('comForm');
         if (cf) cf.addEventListener('submit', postComment);
         await loadSession();

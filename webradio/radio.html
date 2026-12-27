@@ -887,6 +887,7 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
         let openPlaylists = new Set();
         let saveTimer = null;
         let saving = Promise.resolve();
+        let saveRound = 0;
         let settingsVersion = null;
         let favVersion = null;
         let contentVersion = null;
@@ -1252,10 +1253,12 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
         function save() {
             setSaved('Enregistrement...');
             clearTimeout(saveTimer);
-            saveTimer = setTimeout(() => { saving = saving.then(sendSettings); }, 300);
+            const round = saveRound;
+            saveTimer = setTimeout(() => { saving = saving.then(() => sendSettings(round)); }, 300);
         }
 
-        async function sendSettings() {
+        async function sendSettings(round) {
+            if (round !== saveRound) return;
             if (settingsVersion === null) {
                 setSaved('Réglages non chargés : rien n\'a été enregistré.', true);
                 return;
@@ -1270,6 +1273,7 @@ favorites_only: false, no_repeat: 3, no_repeat_songs: 15, excluded: [], loop_pla
             }
             if (res.conflict) {
                 const error = await readSettings();
+                saveRound += 1;
                 if (!error) {
                     render();
                     setSaved('Réglages changés depuis un autre appareil : votre dernier geste n\'a pas été enregistré. La page est à jour, refaites-le.', true);

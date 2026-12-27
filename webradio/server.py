@@ -1,6 +1,7 @@
 import argparse
 import hashlib
 import hmac
+import io
 import json
 import os
 import re
@@ -33,6 +34,8 @@ URL_PREFIX = "/creazik"
 PRIVATE_PREFIXES = ("/playlists/tests-ace/", "/playlists/tests-modeles/")
 DEV_UNIFIED = os.environ.get("CREAZIK_DEV_UNIFIED") == "1"
 MAX_BODY = 256 * 1024
+DISCARD_MAX = 8 * 1024 * 1024
+BODY_TIMEOUT_S = 30
 PBKDF2_ROUNDS = 200_000
 LOGIN_WINDOW_S = 60
 LOGIN_MAX_FAILS = 5
@@ -824,11 +827,32 @@ class Handler(SimpleHTTPRequestHandler):
         detail = str(error) if self._is_admin() else "Données momentanément indisponibles : rien n'a été enregistré."
         self._send_json(503, {"error": detail})
 
+    def _take_body(self):
+        """Corps lu avant toute réponse : fermer avec un corps non lu coupe la connexion et perd la réponse."""
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            size = 0
+        self.connection.settimeout(BODY_TIMEOUT_S)
+        body = self.rfile.read(min(size, MAX_BODY)) if size > 0 else b""
+        left = min(size - MAX_BODY, DISCARD_MAX)
+        while left > 0:
+            chunk = self.rfile.read(min(left, 65536))
+            if not chunk:
+                break
+            left -= len(chunk)
+        self.connection.settimeout(None)
+        return io.BytesIO(body)
+
     def do_POST(self):
+        stream, body = self.rfile, self._take_body()
+        self.rfile = body
         try:
             self._route_post()
         except (storage.UnreadableFile, storage.WriteFailed) as e:
             self._unavailable(e)
+        finally:
+            self.rfile = stream
 
     def _route_post(self):
         self._strip_prefix()
@@ -841,6 +865,10 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if path == "/login":
             self._login()
+            return
+        if (path in ("/api/vote", "/api/vote/reset", "/api/neutral") and self.headers.get("X-Creazik-Ui") == "admin"
+                and not self._is_admin()):
+            self._send_json(401, {"error": "session administrateur expirée : reconnectez-vous"})
             return
         if path == "/api/songs":
             self._post_song()
@@ -1238,9 +1266,13 @@ class Handler(SimpleHTTPRequestHandler):
 ANNOUNCE_REQUESTS = HERE / "annonces_requests"
 ANNOUNCE_READS = 3
 _announce_failures = {}
+_announce_done = set()
 
 
 def process_announce(f):
+    if f.name in _announce_done:
+        _forget_announce(f)
+        return
     try:
         key = str(json.loads(f.read_text(encoding="utf-8")).get("key", ""))
         with ENGINE.lock:
@@ -1259,10 +1291,16 @@ def process_announce(f):
         except OSError:
             return
     _announce_failures.pop(f.name, None)
+    _announce_done.add(f.name)
+    _forget_announce(f)
+
+
+def _forget_announce(f):
     try:
         f.unlink(missing_ok=True)
     except OSError:
-        pass
+        return
+    _announce_done.discard(f.name)
 
 
 def watch_announce_requests():

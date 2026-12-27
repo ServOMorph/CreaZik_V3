@@ -274,6 +274,47 @@ def test_autre_site_refuse(data, sites, monkeypatch):
     server.STATE.login_fails.clear()
 
 
+def test_reponse_recue_meme_si_le_corps_est_ignore(sites, monkeypatch):
+    """Sans lecture du corps, Windows coupe la connexion (WinError 10053) et la réponse est perdue."""
+    monkeypatch.setattr(server.Handler, "log_message", lambda *a: None)
+    left = []
+    finish = server.Handler.finish
+
+    def spy(handler):
+        handler.connection.setblocking(False)
+        try:
+            left.append(handler.rfile.peek(1))
+        except (BlockingIOError, ValueError):
+            left.append(b"")
+        handler.connection.setblocking(True)
+        finish(handler)
+
+    monkeypatch.setattr(server.Handler, "finish", spy)
+    big = {"x": "a" * 400_000}
+    for port, path, body, code, extra in (
+            (sites["user"], "/login", {}, 404, {}), (sites["admin"], "/api/radio/action", {}, 401, {}),
+            (sites["user"], "/api/vote", {}, 403, {"Origin": "https://autre.example"}),
+            (sites["user"], "/login", big, 404, {}), (sites["user"], "/api/vote", big, 400, {})):
+        for _ in range(20):
+            assert call(port, "POST", path, body, **extra)[0] == code, path
+    assert len(left) >= 100 and not any(left)
+
+
+def test_annonce_deja_programmee_pas_repetee(tmp_path, monkeypatch):
+    """Demande impossible à supprimer un moment (fichier ouvert ailleurs) : programmée une seule fois."""
+    monkeypatch.setattr(server.ENGINE.cat, "refresh", lambda: False)
+    asked = []
+    monkeypatch.setattr(server.ENGINE, "add_urgent", lambda key: asked.append(key) or True)
+    f = tmp_path / "1.json"
+    f.write_text('{"key": "jingles-annonces:1"}', encoding="utf-8")
+    with open(f, "rb"):
+        for _ in range(3):
+            server.process_announce(f)
+        assert f.exists()
+    server.process_announce(f)
+    assert asked == ["jingles-annonces:1"] and not f.exists()
+
+
 def test_vote_public_sans_effet_sur_la_programmation(data, sites, monkeypatch):
     monkeypatch.setattr(server.ENGINE.cat, "tracks", {"auto:1": {}})
     vote = {"key": "auto:1", "vote": "down", "count": 200}
