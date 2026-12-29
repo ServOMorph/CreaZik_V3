@@ -219,7 +219,7 @@
   function setBpm(value) {
     slider.value = value;
     $('bpmValue').textContent = slider.value + ' BPM';
-    $('bpmBtn').textContent = slider.value + ' BPM';
+    $('bpmBtn').querySelector('small').textContent = slider.value;
   }
 
   const STEPS = 32;
