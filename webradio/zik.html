@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0b14">
 <title>Zik</title>
-<link rel="stylesheet" href="zik.css?v=17">
+<link rel="stylesheet" href="zik.css?v=19">
 </head>
 <body class="zik">
 <header>
@@ -21,6 +21,21 @@
       <button id="filesBtn" type="button">Charger / Sav</button>
       <button id="clearBtn" type="button">Effacer</button>
     </div>
+    <section id="playlist" class="playlist" aria-label="Playlist" hidden>
+      <div class="playlist-head">
+        <button id="songPlay" class="play" type="button" aria-pressed="false" aria-label="Jouer la playlist"><span></span></button>
+        <strong id="playlistTitle"></strong>
+        <button id="playlistClose" type="button">Fermer</button>
+      </div>
+      <div id="blocks" class="blocks" role="group" aria-label="Blocs de la playlist"></div>
+      <div id="blockActions" class="block-actions" hidden>
+        <button id="blockLeft" type="button" aria-label="Déplacer avant">◂</button>
+        <button id="blockRight" type="button" aria-label="Déplacer après">▸</button>
+        <button id="blockCopy" type="button">Dupliquer</button>
+        <button id="blockRemove" type="button">Supprimer</button>
+      </div>
+      <p id="songMessage" class="message" role="status" aria-live="polite"></p>
+    </section>
     <div id="mixer" class="mixer" role="group" aria-label="Volume des pistes" hidden></div>
   </section>
 
@@ -45,6 +60,12 @@
   <ul id="rhythms" class="rhythms"></ul>
   <button id="rhythmClose" type="button" autofocus>Fermer</button>
 </dialog>
+<dialog id="songDialog" class="sound-dialog" aria-labelledby="songTitle">
+  <h2 id="songTitle">Playlist</h2>
+  <ul id="songs" class="rhythms songs"></ul>
+  <button id="songNew" type="button">Nouvelle playlist vide</button>
+  <button id="songClose" type="button" autofocus>Fermer</button>
+</dialog>
 <dialog id="filesDialog" class="sound-dialog" aria-labelledby="filesTitle">
   <h2 id="filesTitle">Patterns</h2>
   <form id="saveForm" class="row" autocomplete="off">
@@ -55,6 +76,6 @@
   <ul id="patterns" class="patterns" aria-label="Patterns enregistrés"></ul>
   <button id="filesClose" type="button" autofocus>Fermer</button>
 </dialog>
-<script src="zik.js?v=17"></script>
+<script src="zik.js?v=19"></script>
 </body>
 </html>

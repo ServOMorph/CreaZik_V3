@@ -213,7 +213,8 @@
   }
 
   const slider = $('bpm');
-  let timer = null, nextTime = 0, beat = 0, pending = [];
+  let timer = null, nextTime = 0, beat = 0, pending = [], song = null, free = null;
+  let playlist = null, selected = -1, playing = -1;
 
   function setBpm(value) {
     slider.value = value;
@@ -270,6 +271,7 @@
       cell.textContent = i + 1;
       cell.addEventListener('click', () => {
         tracks[name][i] = !tracks[name][i];
+        sync();
         select(name);
         if (tracks[name][i] && !timer) hit();
       });
@@ -303,11 +305,32 @@
   }
   select(current);
 
+  function fill(grid) {
+    for (const name of NAMES) for (let i = 0; i < STEPS; i++) tracks[name][i] = grid[name][i];
+    showSteps();
+  }
+
   function schedule() {
     while (nextTime < ctx.currentTime + 0.1) {
       const step = beat % STEPS;
-      for (const name of NAMES) if (tracks[name][step]) VOICES[name](nextTime);
-      pending.push(setTimeout(() => playhead(step), Math.max(0, (nextTime - ctx.currentTime) * 1000)));
+      const delay = Math.max(0, (nextTime - ctx.currentTime) * 1000);
+      const index = Math.floor(beat / STEPS);
+      const bar = song && song.bars[index];
+      if (song && !bar) {
+        clearInterval(timer);
+        pending.push(setTimeout(stop, delay));
+        return;
+      }
+      const grid = bar ? bar.grid : tracks;
+      for (const name of NAMES) if (grid[name][step]) VOICES[name](nextTime);
+      pending.push(setTimeout(() => {
+        if (bar && step === 0) {
+          playing = index;
+          fill(bar.grid);
+          renderPlaylist();
+        }
+        playhead(step);
+      }, delay));
       if (pending.length > 8) pending.shift();
       nextTime += 15 / Number(slider.value);
       beat++;
@@ -327,10 +350,21 @@
     pending = [];
     playhead(-1);
     showButton(false);
+    if (song) {
+      song = null;
+      playing = -1;
+      fill(selected >= 0 ? playlist.blocks[selected].grid : free);
+      renderPlaylist();
+    }
   }
 
-  function start() {
+  function start(next) {
+    stop();
     audio();
+    if (next) {
+      song = next;
+      if (selected < 0) free = copy(tracks);
+    }
     beat = 0;
     nextTime = ctx.currentTime + 0.05;
     timer = setInterval(schedule, 25);
@@ -376,6 +410,7 @@
   });
 
   $('filesBtn').addEventListener('click', () => {
+    if (song) stop();
     say('');
     renderPatterns();
     $('filesDialog').showModal();
@@ -402,6 +437,8 @@
   ];
 
   function playPreset(preset, chosen) {
+    stop();
+    deselect();
     for (const name of NAMES) {
       const steps = preset.steps[name] || [];
       for (let i = 0; i < STEPS; i++) tracks[name][i] = steps.includes(i);
@@ -410,7 +447,6 @@
     setBpm(preset.bpm);
     $('patternName').value = '';
     for (const button of $('rhythms').querySelectorAll('button')) button.setAttribute('aria-pressed', String(button === chosen));
-    stop();
     start();
   }
 
@@ -432,6 +468,190 @@
   rhythmBtn.addEventListener('click', () => { disarm(); $('rhythmDialog').showModal(); });
   $('grid').querySelector('.head').appendChild(rhythmBtn);
   $('rhythmClose').addEventListener('click', () => $('rhythmDialog').close());
+
+  const SONG_STORE = 'zik.playlist';
+
+  function copy(grid) {
+    return Object.fromEntries(NAMES.map(name => [name, Array.from({length: STEPS}, (_, i) => Boolean(grid[name]) && grid[name][i] === true)]));
+  }
+
+  function toGrid(steps) {
+    return Object.fromEntries(NAMES.map(name => [name, Array.from({length: STEPS}, (_, i) => (steps[name] || []).includes(i))]));
+  }
+
+  function presetSong(preset) {
+    const {kick = [], snare = [], hihat = [], cymbal = []} = preset.steps;
+    const first = list => list.filter(i => i < 8);
+    const intro = {kick: [0, 8], hihat: hihat.length ? hihat : [0, 4, 8, 12]};
+    const variation = {kick: [...kick, 14], snare: [...snare, 10, 13, 15], hihat, cymbal: [...cymbal, 0]};
+    const end = {kick: [...first(kick), 8], snare: first(snare), hihat: first(hihat), cymbal: [8]};
+    const parts = [['Intro', intro], ['Rythme', preset.steps], ['Rythme', preset.steps], ['Variation', variation],
+      ['Rythme', preset.steps], ['Rythme', preset.steps], ['Fin', end]];
+    return {title: preset.name, blocks: parts.map(([label, steps]) => ({label, grid: toGrid(steps)}))};
+  }
+
+  function persist() {
+    try {
+      if (playlist) localStorage.setItem(SONG_STORE, JSON.stringify(playlist));
+      else localStorage.removeItem(SONG_STORE);
+    } catch (e) {
+      $('songMessage').textContent = 'Playlist non enregistrée sur ce téléphone.';
+    }
+  }
+
+  function sync() {
+    const index = song ? playing : selected;
+    if (!playlist || index < 0) return;
+    playlist.blocks[index].grid = copy(tracks);
+    persist();
+  }
+
+  function renderPlaylist() {
+    $('playlist').hidden = !playlist;
+    if (!playlist) return;
+    const active = song ? playing : selected;
+    $('playlistTitle').textContent = playlist.title;
+    $('songPlay').setAttribute('aria-pressed', String(Boolean(song)));
+    $('songPlay').setAttribute('aria-label', song ? 'Arrêter la playlist' : 'Jouer la playlist');
+    $('songPlay').disabled = !playlist.blocks.length;
+    const list = $('blocks');
+    list.textContent = '';
+    playlist.blocks.forEach((block, i) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'block';
+      button.setAttribute('aria-pressed', String(i === active));
+      button.textContent = (i + 1) + '. ' + block.label;
+      button.addEventListener('click', () => choose(i));
+      list.appendChild(button);
+    });
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.id = 'blockAdd';
+    add.textContent = '+ Ajouter';
+    add.addEventListener('click', addBlock);
+    list.appendChild(add);
+    $('blockActions').hidden = Boolean(song) || selected < 0;
+    $('blockLeft').disabled = selected <= 0;
+    $('blockRight').disabled = selected >= playlist.blocks.length - 1;
+    $('songMessage').textContent = !song && selected >= 0
+      ? 'La grille modifie le bloc ' + (selected + 1) + '. Touchez-le à nouveau pour le quitter.'
+      : (playlist.blocks.length ? 'Touchez un bloc pour le voir et le modifier.' : 'Préparez la grille puis « + Ajouter ».');
+  }
+
+  function deselect() {
+    if (selected < 0) return;
+    selected = -1;
+    fill(free);
+    renderPlaylist();
+  }
+
+  function choose(index) {
+    disarm();
+    stop();
+    if (selected === index) return deselect();
+    if (selected < 0) free = copy(tracks);
+    selected = index;
+    fill(playlist.blocks[index].grid);
+    renderPlaylist();
+  }
+
+  function addBlock() {
+    disarm();
+    stop();
+    const at = selected < 0 ? playlist.blocks.length : selected + 1;
+    if (selected < 0) free = copy(tracks);
+    playlist.blocks.splice(at, 0, {label: $('patternName').value.trim() || 'Rythme', grid: copy(tracks)});
+    selected = at;
+    persist();
+    renderPlaylist();
+  }
+
+  function moveBlock(offset) {
+    stop();
+    const [block] = playlist.blocks.splice(selected, 1);
+    selected += offset;
+    playlist.blocks.splice(selected, 0, block);
+    persist();
+    renderPlaylist();
+  }
+
+  function openPlaylist(next, bpm) {
+    stop();
+    deselect();
+    playlist = next;
+    persist();
+    if (bpm) setBpm(bpm);
+    $('songDialog').close();
+    renderPlaylist();
+    if (playlist.blocks.length) start({bars: playlist.blocks});
+    renderPlaylist();
+  }
+
+  $('blockLeft').addEventListener('click', () => moveBlock(-1));
+  $('blockRight').addEventListener('click', () => moveBlock(1));
+  $('blockCopy').addEventListener('click', () => {
+    stop();
+    const block = playlist.blocks[selected];
+    playlist.blocks.splice(selected + 1, 0, {label: block.label, grid: copy(block.grid)});
+    selected++;
+    persist();
+    renderPlaylist();
+  });
+  $('blockRemove').addEventListener('click', () => {
+    stop();
+    playlist.blocks.splice(selected, 1);
+    selected = -1;
+    fill(free);
+    persist();
+    renderPlaylist();
+  });
+  $('playlistClose').addEventListener('click', () => {
+    if (!confirmTwice($('playlistClose'), 'Effacer ?')) return;
+    stop();
+    deselect();
+    playlist = null;
+    persist();
+    renderPlaylist();
+  });
+  $('songPlay').addEventListener('click', () => {
+    disarm();
+    if (song) return stop();
+    start({bars: playlist.blocks});
+    renderPlaylist();
+  });
+  $('songNew').addEventListener('click', () => openPlaylist({title: 'Ma playlist', blocks: []}));
+
+  for (const preset of PRESETS) {
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = preset.name;
+    button.addEventListener('click', () => openPlaylist(presetSong(preset), preset.bpm));
+    item.appendChild(button);
+    $('songs').appendChild(item);
+  }
+
+  try {
+    const stored = JSON.parse(localStorage.getItem(SONG_STORE));
+    if (stored && typeof stored.title === 'string' && Array.isArray(stored.blocks)) {
+      playlist = {title: stored.title, blocks: stored.blocks.filter(b => b && b.grid).map(b => ({label: String(b.label), grid: copy(b.grid)}))};
+    }
+  } catch (e) {
+    playlist = null;
+  }
+  renderPlaylist();
+
+  const songBtn = document.createElement('button');
+  songBtn.type = 'button';
+  songBtn.id = 'songBtn';
+  songBtn.textContent = 'Playlist';
+  songBtn.addEventListener('click', () => {
+    disarm();
+    $('songDialog').showModal();
+  });
+  $('grid').querySelectorAll('.head')[1].appendChild(songBtn);
+  $('songClose').addEventListener('click', () => $('songDialog').close());
 
   function readPatterns() {
     const list = JSON.parse(localStorage.getItem(STORE) || '[]');
@@ -464,6 +684,7 @@
   }
 
   function loadPattern(pattern) {
+    deselect();
     const saved = pattern.tracks || {snare: pattern.steps};
     const sounds = pattern.tracks ? pattern.settings : {snare: pattern.settings};
     for (const name of NAMES) {
@@ -543,7 +764,9 @@
   $('patternName').addEventListener('input', disarm);
 
   $('clearBtn').addEventListener('click', () => {
+    if (song) stop();
     for (const name of NAMES) tracks[name].fill(false);
+    sync();
     showSteps();
     $('patternName').value = '';
     say('');

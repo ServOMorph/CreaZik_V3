@@ -197,7 +197,7 @@ def test_preset_rhythms_load_and_play(url):
             " return b.parentElement === h && b.getBoundingClientRect().right <= innerWidth"
             " && new Set([...h.children].map(c => c.offsetTop)).size === 1; })()")
         page.click("#rhythmBtn")
-        buttons = page.locator(".rhythms button")
+        buttons = page.locator("#rhythms button")
         assert buttons.count() == 15
         grids = set()
         for i in range(15):
@@ -208,5 +208,58 @@ def test_preset_rhythms_load_and_play(url):
         assert page.input_value("#bpm") == "96"
         page.click("#rhythmClose")
         page.click("#playBtn")
+        assert not errors
+        browser.close()
+
+
+def test_playlist_is_shown_played_and_edited(url):
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
+        page = browser.new_page(viewport={"width": 320, "height": 667}, bypass_csp=True)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(url)
+        grid = "[...document.querySelectorAll('.cell')].map(c => c.getAttribute('aria-pressed')).join()"
+        page.locator(".cell[data-track=cymbal]").nth(3).click()
+        mine = page.evaluate(grid)
+        assert not page.is_visible("#playlist")
+        page.click("#songBtn")
+        assert page.locator("#songs button").count() == 15
+        page.click("#songs >> text=Drum and bass")
+        assert page.is_visible("#playlist")
+        labels = [t.split(". ")[1] for t in page.locator(".block").all_inner_texts()]
+        assert labels == ["Intro", "Rythme", "Rythme", "Variation", "Rythme", "Rythme", "Fin"]
+        page.wait_for_function("document.querySelectorAll('.block')[1].getAttribute('aria-pressed') === 'true'", timeout=10000)
+        page.wait_for_function("document.getElementById('songPlay').getAttribute('aria-pressed') === 'false'", timeout=30000)
+        assert page.evaluate(grid) == mine
+
+        page.click(".block >> nth=0")
+        intro = page.evaluate(grid)
+        page.locator(".cell[data-track=snare]").nth(2).click()
+        edited = page.evaluate(grid)
+        assert edited != intro
+        page.click(".block >> nth=0")
+        assert page.evaluate(grid) == mine
+        page.click(".block >> nth=0")
+        assert page.evaluate(grid) == edited
+
+        page.click("#blockRight")
+        assert page.inner_text(".block >> nth=1") == "2. Intro"
+        page.click("#blockCopy")
+        assert page.locator(".block").count() == 8
+        page.click("#blockRemove")
+        assert page.locator(".block").count() == 7
+        page.click("#blockAdd")
+        assert page.locator(".block").count() == 8
+        assert page.evaluate("document.documentElement.scrollWidth") <= 320
+
+        page.reload()
+        assert page.locator(".block").count() == 8
+        page.click(".block >> nth=1")
+        assert page.evaluate(grid) == edited
+        page.click("#playlistClose")
+        assert page.is_visible("#playlist")
+        page.click("#playlistClose")
+        assert not page.is_visible("#playlist")
         assert not errors
         browser.close()
