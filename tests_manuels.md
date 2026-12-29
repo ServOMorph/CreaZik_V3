@@ -43,3 +43,5 @@
 36. iPhone, Jingles : écouter environ une heure ; aucun morceau ne revient en arrière après un jingle.
 
 37. iPhone, Zik (par la passerelle, apres redemarrage du serveur et de la passerelle) : l'application s'appelle CreaZik, choix Web radio / Zik, caisse claire au premier appui, trois boutons de son, boucle son puis silence, BPM modifie pendant la boucle, bouton silencieux de l'iPhone.
+
+38. iPhone, Zik onglet Patterns : programmer des pas, jouer en changeant le BPM, enregistrer sous un nom avec REC, fermer Safari, rouvrir, recharger le pattern, le supprimer ; clavier sans zoom.

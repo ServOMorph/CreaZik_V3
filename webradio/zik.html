@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0b14">
 <title>Zik</title>
-<link rel="stylesheet" href="zik.css">
+<link rel="stylesheet" href="zik.css?v=2">
 </head>
 <body class="zik">
 <header>
@@ -13,7 +13,30 @@
   <h1>Zik</h1>
 </header>
 <main>
-  <button id="pad" class="pad" type="button">Caisse claire</button>
+  <div class="tabs" role="group" aria-label="Choisir une vue">
+    <button type="button" data-view="padView" aria-pressed="true">Pad</button>
+    <button type="button" data-view="patternView" aria-pressed="false">Patterns</button>
+  </div>
+
+  <section id="padView" class="view">
+    <button id="pad" class="pad" type="button">Caisse claire</button>
+    <div class="steps" aria-hidden="true"><span id="stepSound">Son</span><span id="stepRest">Silence</span></div>
+    <button id="loopBtn" class="loop-btn" type="button" aria-pressed="false">Lancer la boucle</button>
+  </section>
+
+  <section id="patternView" class="view" hidden>
+    <div id="grid" class="grid" role="group" aria-label="Pas de la caisse claire"></div>
+    <div class="row">
+      <button id="playBtn" class="loop-btn" type="button" aria-pressed="false">Jouer le pattern</button>
+      <button id="clearBtn" type="button">Effacer</button>
+    </div>
+    <form id="saveForm" class="row" autocomplete="off">
+      <input id="patternName" type="text" maxlength="30" placeholder="Nom du pattern" aria-label="Nom du pattern">
+      <button id="recBtn" class="rec" type="submit">REC</button>
+    </form>
+    <p id="message" class="message" role="status" aria-live="polite"></p>
+    <ul id="patterns" class="patterns" aria-label="Patterns enregistrés"></ul>
+  </section>
 
   <div class="tweaks" role="group" aria-label="Modifier le son">
     <button class="tweak" type="button" data-param="pitch"><span>Hauteur</span><strong></strong></button>
@@ -21,17 +44,15 @@
     <button class="tweak" type="button" data-param="tone"><span>Timbre</span><strong></strong></button>
   </div>
 
-  <section class="loop" aria-label="Boucle">
-    <div class="steps" aria-hidden="true"><span id="stepSound">Son</span><span id="stepRest">Silence</span></div>
+  <section class="tempo-zone" aria-label="Tempo">
     <div class="tempo">
       <button id="bpmDown" type="button" aria-label="Ralentir">−</button>
       <output id="bpmValue" for="bpm"></output>
       <button id="bpmUp" type="button" aria-label="Accélérer">+</button>
     </div>
     <input id="bpm" type="range" min="40" max="240" value="90" aria-label="Tempo en BPM">
-    <button id="loopBtn" class="loop-btn" type="button" aria-pressed="false">Lancer la boucle</button>
   </section>
 </main>
-<script src="zik.js"></script>
+<script src="zik.js?v=2"></script>
 </body>
 </html>
