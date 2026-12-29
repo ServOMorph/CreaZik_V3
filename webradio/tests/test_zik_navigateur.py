@@ -18,6 +18,10 @@ def url():
     httpd.server_close()
 
 
+def unfold(page):
+    page.evaluate("document.querySelectorAll('.fold[aria-expanded=false]').forEach(b => b.click())")
+
+
 def test_pattern_is_programmed_played_saved_and_reloaded(url):
     with sync_api.sync_playwright() as p:
         browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
@@ -28,6 +32,13 @@ def test_pattern_is_programmed_played_saved_and_reloaded(url):
             "window.starts = []; const s = AudioBufferSourceNode.prototype.start;"
             "AudioBufferSourceNode.prototype.start = function (t) { window.starts.push(t); return s.call(this, t); };")
         page.goto(url)
+        assert not page.is_visible(".line >> nth=0") and page.locator(".line.folded").count() == 7
+        page.click(".fold[data-track=kick]")
+        assert page.is_visible(".cell[data-track=kick] >> nth=0") and not page.is_visible(".cell[data-track=snare] >> nth=0")
+        page.click(".fold[data-track=kick]")
+        assert not page.is_visible(".cell[data-track=kick] >> nth=0")
+        unfold(page)
+        assert page.evaluate("[...document.querySelectorAll('.head button')].every(b => b.getBoundingClientRect().right <= innerWidth)")
         cells = page.locator(".cell[data-track=snare]")
         assert cells.count() == 32 and page.locator(".cell[data-track=kick]").count() == 32
         tops = page.evaluate("[...document.querySelectorAll('.cell[data-track=snare]')].map(c => c.offsetTop)")
@@ -58,6 +69,7 @@ def test_pattern_is_programmed_played_saved_and_reloaded(url):
         page.click("#clearBtn")
         page.fill("#bpm", "60")
         page.reload()
+        unfold(page)
         page.click("#filesBtn")
         page.click(".patterns .load")
         assert not page.is_visible("#filesDialog")
@@ -90,6 +102,7 @@ def test_kick_has_its_own_track_and_old_patterns_still_load(url):
             "if (!localStorage.getItem('zik.patterns')) localStorage.setItem('zik.patterns',"
             " JSON.stringify([{name: 'ancien', steps: [false, true], bpm: 100, settings: {pitch: 2, length: 1, tone: 1}}]));")
         page.goto(url)
+        unfold(page)
         def pressed(track):
             return page.evaluate(
                 "t => [...document.querySelectorAll(`.cell[data-track=${t}]`)].flatMap((c, i) => c.getAttribute('aria-pressed') === 'true' ? [i] : [])",
@@ -139,6 +152,7 @@ def test_kick_has_its_own_track_and_old_patterns_still_load(url):
         page.click("#filesClose")
         page.click("#clearBtn")
         page.reload()
+        unfold(page)
         page.click("#filesBtn")
         page.click("text=duo")
         assert page.input_value(".mixer input[data-track=kick]") == "40"
@@ -165,6 +179,7 @@ def test_added_instruments_have_their_own_tracks(url):
             "window.tones = []; const s = OscillatorNode.prototype.start;"
             "OscillatorNode.prototype.start = function (t) { window.tones.push(this.type); return s.call(this, t); };")
         page.goto(url)
+        unfold(page)
         for track in ("hihat", "cymbal"):
             page.evaluate("window.tones.length = 0")
             page.click(f".track[data-track={track}]")
@@ -212,6 +227,7 @@ def test_playlist_is_shown_played_and_edited(url):
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(url)
+        unfold(page)
         grid = "[...document.querySelectorAll('.cell')].map(c => c.getAttribute('aria-pressed')).join()"
         page.locator(".cell[data-track=cymbal]").nth(3).click()
         mine = page.evaluate(grid)
@@ -282,6 +298,7 @@ def test_playlist_is_shown_played_and_edited(url):
         assert "enregistrée" in page.inner_text("#songMessage")
         page.click("#blockAdd")
         page.reload()
+        unfold(page)
         assert page.locator(".block").count() == 0
         page.click("#filesBtn")
         assert page.locator("#playlists li").count() == 2

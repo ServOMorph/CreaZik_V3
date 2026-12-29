@@ -67,3 +67,5 @@
 48. iPhone, Zik : écouter les lignes de basse des 15 rythmes (Créations IA), et vider une piste avec sa corbeille sans toucher les autres.
 
 49. iPhone, Zik Playlist : à l'ouverture playlist vide ; Sauver puis retrouver la playlist dans « Mes créations » ; « Brouillon » après une fermeture sans sauver ; glisser un bloc au doigt pour le déplacer, sans que la page défile.
+
+50. iPhone, Zik : pistes repliées à l'ouverture ; le chevron déplie et replie chaque piste sans confusion avec la corbeille ni le play.
