@@ -245,11 +245,9 @@ def test_playlist_is_shown_played_and_edited(url):
         for i in range(15):
             page.locator("#songs button").nth(i).click()
             assert page.locator(".block").count() == 5
-            page.click(".block >> nth=1")
-            assert page.inner_text(".block >> nth=1") == "2. Rythme"
-            assert page.locator(".cell[data-track=bass][aria-pressed=true]").count() > 0
-            page.click(".block >> nth=1")
             page.click("#playBtn")
+            assert page.inner_text(".block[aria-pressed=true]") == "2. Rythme"
+            assert page.locator(".cell[data-track=bass][aria-pressed=true]").count() > 0
             page.click("#filesBtn")
         page.click("#filesClose")
         page.click("#playlistClose")
@@ -261,6 +259,8 @@ def test_playlist_is_shown_played_and_edited(url):
         assert labels == ["Intro", "Rythme", "Variation", "Rythme", "Fin"]
         page.wait_for_function("document.querySelectorAll('.block')[1].getAttribute('aria-pressed') === 'true'", timeout=10000)
         page.wait_for_function("document.getElementById('songPlay').getAttribute('aria-pressed') === 'false'", timeout=30000)
+        assert page.inner_text(".block[aria-pressed=true]") == "2. Rythme"
+        page.click(".block >> nth=1")
         assert page.evaluate(grid) == mine
 
         page.click(".block >> nth=0")
@@ -378,6 +378,7 @@ def test_bass_and_pad_follow_the_chords(url):
         assert "Tristesse : La m, Fa, Ré m, Mi m." in page.inner_text("#songMessage")
         page.wait_for_function("[55, 262, 87].every(f => window.saws.includes(f))", timeout=10000)
         page.click("#songPlay")
+        assert page.locator(".cell[data-track=pad][aria-pressed=true]").count() == 4
         page.click("#songSave")
         page.reload()
         assert "Tristesse" in page.inner_text("#songMessage")

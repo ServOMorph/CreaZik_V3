@@ -292,9 +292,10 @@
 
   const VOICES = {snare, kick, hihat, cymbal, bass, perc, pad};
 
-  function hit() {
+  function hit(step = 0) {
     audio();
-    VOICES[current](ctx.currentTime);
+    const harmony = selected >= 0 && playlist && playlist.harmony;
+    VOICES[current](ctx.currentTime, harmony ? chordAt(harmony, step) : null);
   }
 
   function showSettings() {
@@ -450,7 +451,7 @@
         tracks[name][i] = !tracks[name][i];
         sync();
         select(name);
-        if (tracks[name][i] && !timer) hit();
+        if (tracks[name][i] && !timer) hit(i);
       });
       line.appendChild(cell);
       return cell;
@@ -896,6 +897,11 @@
     persist();
     if (bpm) setBpm(bpm);
     $('filesDialog').close();
+    if (playlist.blocks.length) {
+      free = copy(tracks);
+      selected = Math.max(0, playlist.blocks.findIndex(b => b.label === 'Rythme'));
+      fill(playlist.blocks[selected].grid);
+    }
     renderPlaylist();
     if (playlist.blocks.length) start({bars: playlist.blocks});
     renderPlaylist();
