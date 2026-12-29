@@ -42,6 +42,22 @@
         tone: [['Ronde', 250], ['Chaude', 700], ['Mordante', 1800]],
       },
     },
+    perc: {
+      label: 'Percussion',
+      params: {
+        pitch: [['Grave', 180], ['Médium', 260], ['Aiguë', 370]],
+        length: [['Courte', 0.1], ['Moyenne', 0.2], ['Longue', 0.38]],
+        tone: [['Douce', 0.05], ['Sèche', 0.25], ['Claquée', 0.7]],
+      },
+    },
+    pad: {
+      label: 'Nappe',
+      params: {
+        pitch: [['Grave', 110], ['Médium', 146.8], ['Aiguë', 196]],
+        length: [['Courte', 1.2], ['Moyenne', 2.5], ['Longue', 5]],
+        tone: [['Douce', 600], ['Chaude', 1200], ['Brillante', 2800]],
+      },
+    },
   };
   const NAMES = Object.keys(INSTRUMENTS);
   const settings = Object.fromEntries(NAMES.map(name => [name, {pitch: 1, length: 1, tone: 1}]));
@@ -193,7 +209,67 @@
     }
   }
 
-  const VOICES = {snare, kick, hihat, cymbal, bass};
+  function perc(t) {
+    const freq = value('perc', 'pitch');
+    const length = value('perc', 'length');
+
+    const osc = ctx.createOscillator();
+    osc.frequency.setValueAtTime(freq * 1.5, t);
+    osc.frequency.exponentialRampToValueAtTime(freq, t + 0.03);
+    osc.connect(envelope('perc', t, 0.9, length));
+    osc.start(t);
+    osc.stop(t + length);
+
+    const source = ctx.createBufferSource();
+    source.buffer = noise;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = freq * 5;
+    source.connect(filter);
+    filter.connect(envelope('perc', t, value('perc', 'tone'), 0.04));
+    source.start(t);
+    source.stop(t + 0.05);
+  }
+
+  let padGate = null;
+
+  function releasePad(t) {
+    if (padGate) padGate.gain.setTargetAtTime(0, t, 0.08);
+    padGate = null;
+  }
+
+  function pad(t) {
+    const freq = value('pad', 'pitch');
+    const length = value('pad', 'length');
+
+    releasePad(t);
+    padGate = ctx.createGain();
+    padGate.connect(buses.pad);
+    const level = ctx.createGain();
+    level.gain.setValueAtTime(0.001, t);
+    level.gain.linearRampToValueAtTime(0.12, t + length * 0.25);
+    level.gain.setValueAtTime(0.12, t + length * 0.6);
+    level.gain.exponentialRampToValueAtTime(0.001, t + length);
+    level.connect(padGate);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = value('pad', 'tone');
+    filter.connect(level);
+
+    for (const ratio of [1, 1.189, 1.498, 2]) {
+      for (const detune of [-7, 7]) {
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.value = freq * ratio;
+        osc.detune.value = detune;
+        osc.connect(filter);
+        osc.start(t);
+        osc.stop(t + length);
+      }
+    }
+  }
+
+  const VOICES = {snare, kick, hihat, cymbal, bass, perc, pad};
 
   function hit() {
     audio();
@@ -375,6 +451,7 @@
     timer = null;
     pending.forEach(clearTimeout);
     pending = [];
+    releasePad(ctx.currentTime);
     playhead(-1);
     showButton(false);
     if (song) {
