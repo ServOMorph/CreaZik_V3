@@ -71,3 +71,5 @@
 50. iPhone, Zik : pistes repliées à l'ouverture ; le chevron déplie et replie chaque piste sans confusion avec la corbeille ni le play.
 
 51. iPhone, Zik : quitter Safari (ou recharger) avec pistes dépliées, grille, tempo et playlist en cours, puis revenir : tout est retrouvé au même endroit.
+
+52. iPhone, Zik harmonie : charger « Hip-hop : boom bap » (Créations IA) ; juger à l'oreille la basse et la nappe qui suivent La m, Fa, Ré m, Mi m (émotion tristesse), niveau et registre de la basse au haut-parleur.

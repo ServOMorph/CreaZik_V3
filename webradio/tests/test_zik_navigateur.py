@@ -359,3 +359,27 @@ def test_session_is_restored_after_reload(url):
         assert page.locator(".block[aria-pressed=true]").count() == 1
         assert not errors
         browser.close()
+
+
+def test_bass_and_pad_follow_the_chords(url):
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
+        page = browser.new_page(viewport={"width": 375, "height": 667}, bypass_csp=True)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.add_init_script(
+            "window.saws = []; const s = OscillatorNode.prototype.start;"
+            "OscillatorNode.prototype.start = function (t) {"
+            " if (this.type === 'sawtooth') window.saws.push(Math.round(this.frequency.value)); return s.call(this, t); };")
+        page.goto(url)
+        page.click("#filesBtn")
+        page.click("[data-folder=aiFolder]")
+        page.click("#songs >> text=boom bap")
+        assert "Tristesse : La m, Fa, Ré m, Mi m." in page.inner_text("#songMessage")
+        page.wait_for_function("[55, 262, 87].every(f => window.saws.includes(f))", timeout=10000)
+        page.click("#songPlay")
+        page.click("#songSave")
+        page.reload()
+        assert "Tristesse" in page.inner_text("#songMessage")
+        assert not errors
+        browser.close()

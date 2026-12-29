@@ -191,8 +191,28 @@
     metal('cymbal', t, [1, 1.34, 1.72, 2.19, 2.83, 3.51, 4.27], 0.7);
   }
 
-  function bass(t) {
-    const freq = value('bass', 'pitch');
+  const SCALES = {major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10]};
+  const NUMERALS = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii'];
+  const NOTE_NAMES = ['do', 'do#', 'ré', 'mib', 'mi', 'fa', 'fa#', 'sol', 'lab', 'la', 'sib', 'si'];
+
+  function chordAt(harmony, step) {
+    let numeral = null;
+    for (const [start, name] of harmony.chords) if (start <= step) numeral = name;
+    if (!numeral) return null;
+    const flat = numeral.startsWith('b');
+    const roman = flat ? numeral.slice(1) : numeral;
+    const degree = NUMERALS.indexOf(roman.toLowerCase());
+    const offset = flat ? SCALES.major[degree] - 1 : SCALES[harmony.mode][degree];
+    return {root: (harmony.tonic + offset) % 12, third: roman === roman.toUpperCase() ? 4 : 3};
+  }
+
+  function rootFrequency(chord, lowest) {
+    const midi = lowest + (chord.root - lowest % 12 + 12) % 12;
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  function bass(t, chord) {
+    const freq = chord ? rootFrequency(chord, [28, 33, 40][settings.bass.pitch]) : value('bass', 'pitch');
     const length = value('bass', 'length');
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
@@ -238,8 +258,9 @@
     padGate = null;
   }
 
-  function pad(t) {
-    const freq = value('pad', 'pitch');
+  function pad(t, chord) {
+    const freq = chord ? rootFrequency(chord, [45, 50, 57][settings.pad.pitch]) : value('pad', 'pitch');
+    const third = Math.pow(2, (chord ? chord.third : 3) / 12);
     const length = value('pad', 'length');
 
     releasePad(t);
@@ -256,7 +277,7 @@
     filter.frequency.value = value('pad', 'tone');
     filter.connect(level);
 
-    for (const ratio of [1, 1.189, 1.498, 2]) {
+    for (const ratio of [1, third, 1.498, 2]) {
       for (const detune of [-7, 7]) {
         const osc = ctx.createOscillator();
         osc.type = 'sawtooth';
@@ -485,7 +506,9 @@
       }
       const grid = bar ? bar.grid : tracks;
       const played = NAMES.filter(name => grid[name][step]);
-      for (const name of played) VOICES[name](nextTime);
+      const harmony = (song || selected >= 0) && playlist && playlist.harmony;
+      const chord = harmony ? chordAt(harmony, step) : null;
+      for (const name of played) VOICES[name](nextTime, chord);
       pending.push(setTimeout(() => {
         if (bar && step === 0) {
           playing = index;
@@ -598,7 +621,7 @@
     {name: 'Jamaïque : one drop', bpm: 75, steps: {kick: [8], snare: [8], hihat: [0, 2, 4, 6, 8, 10, 12, 14], bass: [0, 3, 4, 10, 12]}, next: {kick: [8, 11], snare: [8, 13, 14], hihat: [0, 2, 4, 6, 7, 8, 10, 12, 15], bass: [0, 3, 6, 10, 12, 14]}},
     {name: 'Rock', bpm: 115, steps: {kick: [0, 8, 10], snare: [4, 12], hihat: [0, 2, 4, 6, 8, 10, 12, 14], cymbal: [0], bass: [0, 2, 4, 6, 8, 10, 12, 14]}, next: {kick: [0, 3, 8, 10, 11], snare: [4, 12, 14, 15], cymbal: [], bass: [0, 2, 3, 6, 8, 10, 11, 14]}},
     {name: 'Disco', bpm: 118, steps: {kick: [0, 4, 8, 12], snare: [4, 12], hihat: [2, 3, 6, 7, 10, 11, 14, 15], bass: [0, 2, 4, 6, 7, 8, 10, 12, 14, 15]}, next: {kick: [0, 4, 8, 12, 15], snare: [4, 12, 13, 15], cymbal: [14], bass: [0, 2, 4, 6, 7, 8, 10, 11, 12, 14]}},
-    {name: 'Hip-hop : boom bap', bpm: 90, steps: {kick: [0, 7, 8, 10], snare: [4, 12], hihat: [0, 2, 4, 6, 8, 10, 12, 14], bass: [0, 7, 10, 11]}, next: {kick: [0, 3, 7, 10, 11], snare: [4, 12, 15], hihat: [0, 2, 4, 6, 8, 10, 11, 12, 14], bass: [0, 3, 7, 10, 14]}},
+    {name: 'Hip-hop : boom bap', bpm: 90, harmony: {tonic: 9, mode: 'minor', emotion: 'Tristesse', chords: [[0, 'i'], [8, 'VI'], [16, 'iv'], [24, 'v']]}, steps: {kick: [0, 7, 8, 10], snare: [4, 12], hihat: [0, 2, 4, 6, 8, 10, 12, 14], bass: [0, 7, 10, 11], pad: [0, 8]}, next: {kick: [0, 3, 7, 10, 11], snare: [4, 12, 15], hihat: [0, 2, 4, 6, 8, 10, 11, 12, 14], bass: [0, 3, 7, 10, 14]}},
     {name: 'Trap', bpm: 140, steps: {kick: [0, 3, 10, 11], snare: [8], hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], bass: [0, 3, 10]}, next: {kick: [0, 3, 6, 11, 14], snare: [8, 14], hihat: [0, 2, 4, 5, 6, 8, 10, 11, 12, 13, 14, 15], bass: [0, 3, 6, 11, 14]}},
     {name: 'Drum and bass', bpm: 170, steps: {kick: [0, 10], snare: [4, 12], hihat: [0, 2, 4, 6, 8, 10, 12, 14], bass: [0, 6, 10]}, next: {kick: [0, 2, 10, 11], snare: [4, 7, 9, 12, 15], hihat: [0, 2, 4, 6, 8, 10, 12, 13, 14, 15], bass: [0, 2, 7, 10, 14]}},
     {name: 'Porto Rico : reggaeton', bpm: 95, steps: {kick: [0, 4, 8, 12], snare: [3, 6, 11, 14], hihat: [0, 2, 4, 6, 8, 10, 12, 14], bass: [0, 3, 6, 8, 11, 14]}, next: {kick: [0, 4, 8, 12, 14], snare: [3, 6, 11, 13, 14, 15], cymbal: [0], bass: [0, 3, 6, 8, 11, 12, 14]}},
@@ -631,13 +654,15 @@
 
   function presetSong(preset) {
     const base = fullSteps(preset);
-    const {kick, snare, hihat, cymbal, bass} = base;
+    const {kick, snare, hihat, cymbal, bass, pad} = base;
     const first = list => list.filter(i => i < 16);
-    const intro = {kick: [0, 8, 16, 24], hihat: hihat.length ? hihat : [0, 4, 8, 12, 16, 20, 24, 28]};
-    const variation = {kick: [...kick, 30], snare: [...snare, 26, 29, 31], hihat, cymbal: [...cymbal, 16], bass: [...bass, 30]};
-    const end = {kick: [...first(kick), 16], snare: first(snare), hihat: first(hihat), cymbal: [16], bass: [...first(bass), 16]};
+    const intro = {pad, kick: [0, 8, 16, 24], hihat: hihat.length ? hihat : [0, 4, 8, 12, 16, 20, 24, 28]};
+    const variation = {pad, kick: [...kick, 30], snare: [...snare, 26, 29, 31], hihat, cymbal: [...cymbal, 16], bass: [...bass, 30]};
+    const end = {pad: first(pad), kick: [...first(kick), 16], snare: first(snare), hihat: first(hihat), cymbal: [16], bass: [...first(bass), 16]};
     const parts = [['Intro', intro], ['Rythme', base], ['Variation', variation], ['Rythme', base], ['Fin', end]];
-    return {title: preset.name, blocks: parts.map(([label, steps]) => ({label, grid: toGrid(steps)}))};
+    const song = {title: preset.name, blocks: parts.map(([label, steps]) => ({label, grid: toGrid(steps)}))};
+    if (preset.harmony) song.harmony = preset.harmony;
+    return song;
   }
 
   function persist() {
@@ -760,6 +785,15 @@
     $('songMessage').textContent = !song && selected >= 0
       ? 'La grille modifie le bloc ' + (selected + 1) + '. Touchez-le à nouveau pour le quitter.'
       : (playlist.blocks.length ? 'Touchez un bloc pour le voir et le modifier.' : 'Préparez la grille puis « + Ajouter ».');
+    const harmony = playlist.harmony;
+    if (harmony) {
+      const chords = harmony.chords.map(([step]) => {
+        const chord = chordAt(harmony, step);
+        const name = NOTE_NAMES[chord.root] + (chord.third === 3 ? ' m' : '');
+        return name.charAt(0).toUpperCase() + name.slice(1);
+      });
+      $('songMessage').textContent = harmony.emotion + ' : ' + chords.join(', ') + '. ' + $('songMessage').textContent;
+    }
   }
 
   function draggable(button, from) {
@@ -1023,6 +1057,7 @@
         showSettings();
         const next = {title: entry.title, blocks: entry.blocks};
         if (entry.title !== DRAFT) next.saved = entry.title;
+        if (entry.harmony) next.harmony = entry.harmony;
         openPlaylist(next, entry.bpm);
       });
       const remove = document.createElement('button');
