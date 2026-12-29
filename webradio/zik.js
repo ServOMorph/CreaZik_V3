@@ -449,35 +449,6 @@
     }));
   }
 
-  function playPreset(preset, chosen) {
-    stop();
-    deselect();
-    fill(toGrid(fullSteps(preset)));
-    setBpm(preset.bpm);
-    $('patternName').value = '';
-    for (const button of $('rhythms').querySelectorAll('button')) button.setAttribute('aria-pressed', String(button === chosen));
-    start();
-  }
-
-  for (const preset of PRESETS) {
-    const item = document.createElement('li');
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.setAttribute('aria-pressed', 'false');
-    button.textContent = preset.name + ' · ' + preset.bpm + ' BPM';
-    button.addEventListener('click', () => playPreset(preset, button));
-    item.appendChild(button);
-    $('rhythms').appendChild(item);
-  }
-
-  const rhythmBtn = document.createElement('button');
-  rhythmBtn.type = 'button';
-  rhythmBtn.id = 'rhythmBtn';
-  rhythmBtn.textContent = 'Rythmes';
-  rhythmBtn.addEventListener('click', () => { disarm(); $('rhythmDialog').showModal(); });
-  $('grid').querySelector('.head').appendChild(rhythmBtn);
-  $('rhythmClose').addEventListener('click', () => $('rhythmDialog').close());
-
   const SONG_STORE = 'zik.playlist';
 
   function copy(grid) {
@@ -647,15 +618,10 @@
   }
   renderPlaylist();
 
-  const songBtn = document.createElement('button');
-  songBtn.type = 'button';
-  songBtn.id = 'songBtn';
-  songBtn.textContent = 'Playlist';
-  songBtn.addEventListener('click', () => {
+  $('songBtn').addEventListener('click', () => {
     disarm();
     $('songDialog').showModal();
   });
-  $('grid').querySelectorAll('.head')[1].appendChild(songBtn);
   $('songClose').addEventListener('click', () => $('songDialog').close());
 
   function readPatterns() {

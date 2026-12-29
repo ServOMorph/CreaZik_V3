@@ -185,33 +185,6 @@ def test_hihat_and_cymbal_have_their_own_tracks(url):
         browser.close()
 
 
-def test_preset_rhythms_load_and_play(url):
-    with sync_api.sync_playwright() as p:
-        browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
-        page = browser.new_page(viewport={"width": 320, "height": 667}, bypass_csp=True)
-        errors = []
-        page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(url)
-        assert page.evaluate(
-            "(() => { const h = document.querySelector('.head'), b = document.getElementById('rhythmBtn');"
-            " return b.parentElement === h && b.getBoundingClientRect().right <= innerWidth"
-            " && new Set([...h.children].map(c => c.offsetTop)).size === 1; })()")
-        page.click("#rhythmBtn")
-        buttons = page.locator("#rhythms button")
-        assert buttons.count() == 15
-        grids = set()
-        for i in range(15):
-            buttons.nth(i).click()
-            assert page.get_attribute("#playBtn", "aria-pressed") == "true"
-            grids.add(page.evaluate("[...document.querySelectorAll('.cell')].map(c => c.getAttribute('aria-pressed')).join()"))
-        assert len(grids) == 15
-        assert page.input_value("#bpm") == "96"
-        page.click("#rhythmClose")
-        page.click("#playBtn")
-        assert not errors
-        browser.close()
-
-
 def test_playlist_is_shown_played_and_edited(url):
     with sync_api.sync_playwright() as p:
         browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
@@ -223,8 +196,18 @@ def test_playlist_is_shown_played_and_edited(url):
         page.locator(".cell[data-track=cymbal]").nth(3).click()
         mine = page.evaluate(grid)
         assert not page.is_visible("#playlist")
+        assert page.evaluate("document.querySelector('.toolbar').compareDocumentPosition(document.getElementById('grid')) & Node.DOCUMENT_POSITION_FOLLOWING")
         page.click("#songBtn")
         assert page.locator("#songs button").count() == 15
+        for i in range(15):
+            page.locator("#songs button").nth(i).click()
+            assert page.locator(".block").count() == 5
+            page.click("#playBtn")
+            page.click("#songBtn")
+        page.click("#songClose")
+        page.click("#playlistClose")
+        page.click("#playlistClose")
+        page.click("#songBtn")
         page.click("#songs >> text=Drum and bass")
         assert page.is_visible("#playlist")
         labels = [t.split(". ")[1] for t in page.locator(".block").all_inner_texts()]
@@ -259,7 +242,8 @@ def test_playlist_is_shown_played_and_edited(url):
         assert page.evaluate(grid) == edited
         page.click("#foldBtn")
         assert not page.is_visible(".line >> nth=0") and not page.is_visible(".track >> nth=0")
-        assert page.is_visible("#rhythmBtn") and page.is_visible("#songBtn")
+        assert page.is_visible("#songBtn") and page.locator("#rhythmBtn").count() == 0
+        assert page.evaluate("document.querySelector('.toolbar').getBoundingClientRect().bottom <= document.getElementById('playlist').getBoundingClientRect().top")
         page.click("#foldBtn")
         assert page.is_visible(".line >> nth=0")
         page.click("#playlistClose")
