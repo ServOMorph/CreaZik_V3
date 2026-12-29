@@ -246,21 +246,10 @@
     label.addEventListener('click', e => {
       if (held && e.detail !== 0) return;
       select(name);
-      if (!timer) hit();
+      hit();
     });
     const line = document.createElement('div');
     line.className = 'line';
-    const listen = document.createElement('button');
-    listen.type = 'button';
-    listen.className = 'listen';
-    listen.dataset.track = name;
-    listen.setAttribute('aria-label', 'Écouter : ' + INSTRUMENTS[name].label);
-    listen.appendChild(document.createElement('span'));
-    listen.addEventListener('click', () => {
-      select(name);
-      audio();
-      VOICES[name](ctx.currentTime);
-    });
     const config = document.createElement('button');
     config.type = 'button';
     config.className = 'config';
@@ -270,7 +259,7 @@
     config.addEventListener('click', () => openSound(name));
     const head = document.createElement('div');
     head.className = 'head';
-    head.append(label, listen, config);
+    head.append(label, config);
     $('grid').append(head, line);
     cells[name] = Array.from({length: STEPS}, (_, i) => {
       const cell = document.createElement('button');
@@ -399,6 +388,16 @@
     {name: 'Cuba : clave son', bpm: 100, steps: {kick: [3, 11], snare: [0, 3, 6, 10, 12], hihat: [0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15]}},
     {name: 'Brésil : samba', bpm: 105, steps: {kick: [0, 3, 4, 7, 8, 11, 12, 15], snare: [2, 4, 7, 9, 11, 14], hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]}},
     {name: 'Jamaïque : one drop', bpm: 75, steps: {kick: [8], snare: [8], hihat: [0, 2, 4, 6, 8, 10, 12, 14]}},
+    {name: 'Rock', bpm: 115, steps: {kick: [0, 8, 10], snare: [4, 12], hihat: [0, 2, 4, 6, 8, 10, 12, 14], cymbal: [0]}},
+    {name: 'Disco', bpm: 118, steps: {kick: [0, 4, 8, 12], snare: [4, 12], hihat: [2, 3, 6, 7, 10, 11, 14, 15]}},
+    {name: 'Hip-hop : boom bap', bpm: 90, steps: {kick: [0, 7, 8, 10], snare: [4, 12], hihat: [0, 2, 4, 6, 8, 10, 12, 14]}},
+    {name: 'Trap', bpm: 140, steps: {kick: [0, 3, 10, 11], snare: [8], hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]}},
+    {name: 'Drum and bass', bpm: 170, steps: {kick: [0, 10], snare: [4, 12], hihat: [0, 2, 4, 6, 8, 10, 12, 14]}},
+    {name: 'Porto Rico : reggaeton', bpm: 95, steps: {kick: [0, 4, 8, 12], snare: [3, 6, 11, 14], hihat: [0, 2, 4, 6, 8, 10, 12, 14]}},
+    {name: 'Nigeria : afrobeat', bpm: 108, steps: {kick: [0, 6, 10], snare: [3, 7, 12, 14], hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]}},
+    {name: 'Colombie : cumbia', bpm: 92, steps: {kick: [0, 8], snare: [4, 12], hihat: [0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15]}},
+    {name: 'Brésil : bossa nova', bpm: 125, steps: {kick: [0, 3, 4, 7, 8, 11, 12, 15], snare: [0, 3, 6, 10, 13], hihat: [0, 2, 4, 6, 8, 10, 12, 14]}},
+    {name: 'Nouvelle-Orléans : second line', bpm: 96, steps: {kick: [0, 3, 6, 10, 12], snare: [2, 4, 7, 9, 11, 14, 15], hihat: [4, 12], cymbal: [0]}},
   ];
 
   function playPreset(preset, chosen) {

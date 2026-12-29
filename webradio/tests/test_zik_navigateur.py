@@ -117,10 +117,8 @@ def test_kick_has_its_own_track_and_old_patterns_still_load(url):
         assert page.is_visible("#soundDialog") and page.inner_text("#soundTitle") == "Kick"
         assert "Aigu" not in page.inner_text("#soundDialog")
         page.click("#soundClose")
-        for track, wave, title in (("snare", "triangle", "Caisse claire"), ("kick", "sine", "Kick")):
-            page.evaluate("window.tones.length = 0")
-            page.click(f".listen[data-track={track}]")
-            assert wave in page.evaluate("window.tones")
+        assert page.locator(".listen").count() == 0
+        for track, title in (("snare", "Caisse claire"), ("kick", "Kick")):
             page.click(f".config[data-track={track}]")
             assert page.inner_text("#soundTitle") == title
             page.click("#soundClose")
@@ -168,7 +166,7 @@ def test_hihat_and_cymbal_have_their_own_tracks(url):
         page.goto(url)
         for track in ("hihat", "cymbal"):
             page.evaluate("window.tones.length = 0")
-            page.click(f".listen[data-track={track}]")
+            page.click(f".track[data-track={track}]")
             assert "square" in page.evaluate("window.tones")
             page.locator(f".cell[data-track={track}]").nth(2).click()
         page.click("#mixerBtn")
@@ -200,14 +198,14 @@ def test_preset_rhythms_load_and_play(url):
             " && new Set([...h.children].map(c => c.offsetTop)).size === 1; })()")
         page.click("#rhythmBtn")
         buttons = page.locator(".rhythms button")
-        assert buttons.count() == 5
+        assert buttons.count() == 15
         grids = set()
-        for i in range(5):
+        for i in range(15):
             buttons.nth(i).click()
             assert page.get_attribute("#playBtn", "aria-pressed") == "true"
             grids.add(page.evaluate("[...document.querySelectorAll('.cell')].map(c => c.getAttribute('aria-pressed')).join()"))
-        assert len(grids) == 5
-        assert page.input_value("#bpm") == "75"
+        assert len(grids) == 15
+        assert page.input_value("#bpm") == "96"
         page.click("#rhythmClose")
         page.click("#playBtn")
         assert not errors

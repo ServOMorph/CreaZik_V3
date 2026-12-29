@@ -56,4 +56,4 @@
 
 43. iPhone, Zik Hi-hat et Cymbale : écoute au haut-parleur et au casque, les trois réglages de chacun, lecture d'un pattern à quatre pistes, pas de coupure ni saturation.
 
-44. iPhone, Zik bouton « Rythmes » : écouter les 5 rythmiques (Techno, Funk, Cuba, Brésil, Jamaïque) et dire si chacune est reconnaissable.
+44. iPhone, Zik bouton « Rythmes » : écouter les 15 rythmiques, faire défiler la liste et dire si chacune est reconnaissable.

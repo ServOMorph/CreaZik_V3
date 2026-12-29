@@ -33,8 +33,6 @@ main{flex:1;display:flex;flex-direction:column;gap:14px;width:100%;max-width:440
 .grid{display:flex;flex-direction:column;gap:4px}
 .head{display:flex;gap:8px}
 .head button{min-height:36px}
-.listen{width:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;padding:0}
-.listen span{width:0;height:0;border-style:solid;border-width:7px 0 7px 11px;border-color:transparent transparent transparent currentColor}
 .config{padding:0 12px;border-radius:10px;font-size:.8rem}
 .track{min-width:7.5em;text-align:left;padding:0 12px;border-radius:10px;font-size:.8rem}
 .track.active{border-color:#ff6b9d;color:#ff6b9d;font-weight:700}
@@ -76,9 +74,9 @@ input[type=range]{width:100%;height:36px;accent-color:#ff6b9d}
 @media (max-height:700px){body,main,.view{gap:8px}.cell{min-height:30px}.head button{min-height:32px}}
 .head{gap:6px}
 .head button{padding:0 8px}
-.head .listen{flex:none;width:36px;padding:0}
 .head .track{min-width:6.6em}
 #rhythmBtn{margin-left:auto;background:#2a5d86;border-radius:10px;font-size:.8rem;font-weight:700}
-.rhythms{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.rhythms{list-style:none;margin:0;padding:0;max-height:55vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.rhythms li{flex:none}
 .rhythms button{width:100%}
 .rhythms button[aria-pressed=true]{background:#ff6b9d;border-color:#ff6b9d;color:#14141f;font-weight:700}
