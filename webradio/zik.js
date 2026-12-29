@@ -337,7 +337,7 @@
   }
 
   const slider = $('bpm');
-  let timer = null, nextTime = 0, beat = 0, pending = [], song = null, free = null;
+  let timer = null, nextTime = 0, position = 0, bars = 0, pending = [], song = null, free = null;
   let playlist = null, selected = -1, playing = -1;
 
   function setBpm(value) {
@@ -347,7 +347,9 @@
     if (playlist) persist();
   }
 
-  const STEPS = 32;
+  const STEPS = 64;
+  const SHORT = 32;
+  const blockOf = (label, grid, length) => length === SHORT ? {label, grid, length} : {label, grid};
   const STORE = 'zik.patterns';
   const tracks = Object.fromEntries(NAMES.map(name => [name, new Array(STEPS).fill(false)]));
   const cells = {};
@@ -496,15 +498,17 @@
 
   function schedule() {
     while (nextTime < ctx.currentTime + 0.1) {
-      const step = beat % STEPS;
       const delay = Math.max(0, (nextTime - ctx.currentTime) * 1000);
-      const index = Math.floor(beat / STEPS);
+      const index = bars;
       const bar = song && song.bars[index];
       if (song && !bar) {
         clearInterval(timer);
         pending.push(setTimeout(stop, delay));
         return;
       }
+      const block = bar || (playlist && selected >= 0 ? playlist.blocks[selected] : null);
+      const length = (block && block.length) || STEPS;
+      const step = position % length;
       const grid = bar ? bar.grid : tracks;
       const played = NAMES.filter(name => grid[name][step]);
       const harmony = (song || selected >= 0) && playlist && playlist.harmony;
@@ -521,7 +525,11 @@
       }, delay));
       if (pending.length > 8) pending.shift();
       nextTime += 15 / Number(slider.value);
-      beat++;
+      position = step + 1;
+      if (position >= length) {
+        position = 0;
+        bars++;
+      }
     }
   }
 
@@ -554,7 +562,8 @@
       song = next;
       if (selected < 0) free = copy(tracks);
     }
-    beat = 0;
+    position = 0;
+    bars = 0;
     nextTime = ctx.currentTime + 0.05;
     timer = setInterval(schedule, 25);
     schedule();
@@ -622,7 +631,7 @@
     {name: 'Jamaïque : one drop', bpm: 75, steps: {kick: [8], snare: [8], hihat: [0, 2, 4, 6, 8, 10, 12, 14], bass: [0, 3, 4, 10, 12]}, next: {kick: [8, 11], snare: [8, 13, 14], hihat: [0, 2, 4, 6, 7, 8, 10, 12, 15], bass: [0, 3, 6, 10, 12, 14]}},
     {name: 'Rock', bpm: 115, steps: {kick: [0, 8, 10], snare: [4, 12], hihat: [0, 2, 4, 6, 8, 10, 12, 14], cymbal: [0], bass: [0, 2, 4, 6, 8, 10, 12, 14]}, next: {kick: [0, 3, 8, 10, 11], snare: [4, 12, 14, 15], cymbal: [], bass: [0, 2, 3, 6, 8, 10, 11, 14]}},
     {name: 'Disco', bpm: 118, steps: {kick: [0, 4, 8, 12], snare: [4, 12], hihat: [2, 3, 6, 7, 10, 11, 14, 15], bass: [0, 2, 4, 6, 7, 8, 10, 12, 14, 15]}, next: {kick: [0, 4, 8, 12, 15], snare: [4, 12, 13, 15], cymbal: [14], bass: [0, 2, 4, 6, 7, 8, 10, 11, 12, 14]}},
-    {name: 'Hip-hop : boom bap', bpm: 90, harmony: {tonic: 9, mode: 'minor', emotion: 'Tristesse', chords: [[0, 'i'], [8, 'VI'], [16, 'iv'], [24, 'v']]}, steps: {kick: [0, 7, 8, 10], snare: [4, 12], hihat: [0, 2, 4, 6, 8, 10, 12, 14], bass: [0, 7, 10, 11], pad: [0, 8]}, next: {kick: [0, 3, 7, 10, 11], snare: [4, 12, 15], hihat: [0, 2, 4, 6, 8, 10, 11, 12, 14], bass: [0, 3, 7, 10, 14]}},
+    {name: 'Hip-hop : boom bap', bpm: 90, harmony: {tonic: 9, mode: 'minor', emotion: 'Tristesse', chords: [[0, 'i'], [16, 'VI'], [32, 'iv'], [48, 'v']]}, steps: {kick: [0, 7, 8, 10], snare: [4, 12], hihat: [0, 2, 4, 6, 8, 10, 12, 14], bass: [0, 7, 10, 11], pad: [0]}, next: {kick: [0, 3, 7, 10, 11], snare: [4, 12, 15], hihat: [0, 2, 4, 6, 8, 10, 11, 12, 14], bass: [0, 3, 7, 10, 14]}},
     {name: 'Trap', bpm: 140, steps: {kick: [0, 3, 10, 11], snare: [8], hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], bass: [0, 3, 10]}, next: {kick: [0, 3, 6, 11, 14], snare: [8, 14], hihat: [0, 2, 4, 5, 6, 8, 10, 11, 12, 13, 14, 15], bass: [0, 3, 6, 11, 14]}},
     {name: 'Drum and bass', bpm: 170, steps: {kick: [0, 10], snare: [4, 12], hihat: [0, 2, 4, 6, 8, 10, 12, 14], bass: [0, 6, 10]}, next: {kick: [0, 2, 10, 11], snare: [4, 7, 9, 12, 15], hihat: [0, 2, 4, 6, 8, 10, 12, 13, 14, 15], bass: [0, 2, 7, 10, 14]}},
     {name: 'Porto Rico : reggaeton', bpm: 95, steps: {kick: [0, 4, 8, 12], snare: [3, 6, 11, 14], hihat: [0, 2, 4, 6, 8, 10, 12, 14], bass: [0, 3, 6, 8, 11, 14]}, next: {kick: [0, 4, 8, 12, 14], snare: [3, 6, 11, 13, 14, 15], cymbal: [0], bass: [0, 3, 6, 8, 11, 12, 14]}},
@@ -636,7 +645,10 @@
     return Object.fromEntries(NAMES.map(name => {
       const first = preset.steps[name] || [];
       const second = preset.next[name] || first;
-      return [name, [...first, ...second.map(i => i + 16)]];
+      const half = [...first, ...second.map(i => i + 16)];
+      const full = [...half, ...half.map(i => i + 32)];
+      if (name === 'snare' && half.length) full.push(63);
+      return [name, full];
     }));
   }
 
@@ -646,7 +658,7 @@
   const SESSION_STORE = 'zik.session';
 
   function copy(grid) {
-    return Object.fromEntries(NAMES.map(name => [name, Array.from({length: STEPS}, (_, i) => Boolean(grid[name]) && grid[name][i % (grid[name].length <= 16 ? 16 : STEPS)] === true)]));
+    return Object.fromEntries(NAMES.map(name => [name, Array.from({length: STEPS}, (_, i) => Boolean(grid[name]) && grid[name][i % (grid[name].length <= 16 ? 16 : grid[name].length <= 32 ? 32 : STEPS)] === true)]));
   }
 
   function toGrid(steps) {
@@ -657,11 +669,13 @@
     const base = fullSteps(preset);
     const {kick, snare, hihat, cymbal, bass, pad} = base;
     const first = list => list.filter(i => i < 16);
-    const intro = {pad, kick: [0, 8, 16, 24], hihat: hihat.length ? hihat : [0, 4, 8, 12, 16, 20, 24, 28]};
-    const variation = {pad, kick: [...kick, 30], snare: [...snare, 26, 29, 31], hihat, cymbal: [...cymbal, 16], bass: [...bass, 30]};
+    const short = list => list.filter(i => i < SHORT);
+    const beats = every => Array.from({length: SHORT / every}, (_, i) => i * every);
+    const intro = {pad: short(pad), kick: beats(8), hihat: hihat.length ? short(hihat) : beats(4)};
+    const variation = {pad: short(pad), kick: [...short(kick), 30], snare: [...short(snare), 26, 29, 31], hihat: short(hihat), cymbal: [...short(cymbal), 16], bass: [...short(bass), 30]};
     const end = {pad: first(pad), kick: [...first(kick), 16], snare: first(snare), hihat: first(hihat), cymbal: [16], bass: [...first(bass), 16]};
     const parts = [['Intro', intro], ['Rythme', base], ['Variation', variation], ['Rythme', base], ['Fin', end]];
-    const song = {title: preset.name, blocks: parts.map(([label, steps]) => ({label, grid: toGrid(steps)}))};
+    const song = {title: preset.name, blocks: parts.map(([label, steps]) => blockOf(label, toGrid(steps), label === 'Rythme' ? STEPS : SHORT))};
     if (preset.harmony) song.harmony = preset.harmony;
     return song;
   }
@@ -681,7 +695,7 @@
 
   function parsePlaylist(stored) {
     if (!stored || typeof stored.title !== 'string' || !Array.isArray(stored.blocks)) return null;
-    return {...stored, blocks: stored.blocks.filter(b => b && b.grid).map(b => ({label: String(b.label), grid: copy(b.grid)}))};
+    return {...stored, blocks: stored.blocks.filter(b => b && b.grid).map(b => blockOf(String(b.label), copy(b.grid), b.length))};
   }
 
   function readPlaylists() {
@@ -758,6 +772,8 @@
   }
 
   function renderPlaylist() {
+    const shown = playlist && playlist.blocks[song ? playing : selected];
+    $('grid').classList.toggle('short', Boolean(shown) && shown.length === SHORT);
     $('playlist').hidden = !playlist;
     if (!playlist) return;
     const active = song ? playing : selected;
@@ -874,7 +890,8 @@
     stop();
     const at = selected < 0 ? playlist.blocks.length : selected + 1;
     if (selected < 0) free = copy(tracks);
-    playlist.blocks.splice(at, 0, {label: $('patternName').value.trim() || 'Rythme', grid: copy(tracks)});
+    const length = selected < 0 ? STEPS : playlist.blocks[selected].length;
+    playlist.blocks.splice(at, 0, blockOf($('patternName').value.trim() || 'Rythme', copy(tracks), length));
     selected = at;
     persist();
     renderPlaylist();
@@ -913,7 +930,7 @@
   $('blockCopy').addEventListener('click', () => {
     stop();
     const block = playlist.blocks[selected];
-    playlist.blocks.splice(selected + 1, 0, {label: block.label, grid: copy(block.grid)});
+    playlist.blocks.splice(selected + 1, 0, blockOf(block.label, copy(block.grid), block.length));
     selected++;
     persist();
     renderPlaylist();

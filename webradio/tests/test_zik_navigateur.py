@@ -43,9 +43,9 @@ def test_pattern_is_programmed_played_saved_and_reloaded(url):
         unfold(page)
         assert page.evaluate("[...document.querySelectorAll('.head button')].every(b => b.getBoundingClientRect().right <= innerWidth)")
         cells = page.locator(".cell[data-track=snare]")
-        assert cells.count() == 32 and page.locator(".cell[data-track=kick]").count() == 32
+        assert cells.count() == 64 and page.locator(".cell[data-track=kick]").count() == 64
         tops = page.evaluate("[...document.querySelectorAll('.cell[data-track=snare]')].map(c => c.offsetTop)")
-        assert len(set(tops)) == 2 and len(set(tops[:16])) == 1
+        assert len(set(tops)) == 4 and len(set(tops[:16])) == 1
         for width in (320, 375):
             page.set_viewport_size({"width": width, "height": 667})
             assert page.evaluate(
@@ -61,7 +61,7 @@ def test_pattern_is_programmed_played_saved_and_reloaded(url):
         page.click("#playBtn")
         starts = page.evaluate("window.starts")
         gaps = [round(b - a, 3) for a, b in zip(starts, starts[1:])][:3]
-        assert gaps == [0.5, 0.25, 3.25]
+        assert gaps == [0.5, 0.25, 7.25]
 
         page.click("#filesBtn")
         page.click("#recBtn")
@@ -166,7 +166,7 @@ def test_kick_has_its_own_track_and_old_patterns_still_load(url):
         page.click("#filesBtn")
         page.click("text=ancien")
         assert page.input_value(".mixer input[data-track=kick]") == "100"
-        assert pressed("kick") == [] and pressed("snare") == [1, 17]
+        assert pressed("kick") == [] and pressed("snare") == [1, 17, 33, 49]
         page.click(".track[data-track=snare]")
         page.click(".track[data-track=snare]", button="right")
         assert "Aiguë" in page.inner_text("#soundDialog")
@@ -199,7 +199,7 @@ def test_added_instruments_have_their_own_tracks(url):
             page.click(f".track[data-track={track}]")
             assert wave in page.evaluate("window.tones")
             page.locator(f".cell[data-track={track}]").nth(2).click()
-        for key, expected in (("beat", list(range(0, 32, 4))), ("half", [0, 8, 16, 24]), ("off", list(range(2, 32, 4)))):
+        for key, expected in (("beat", list(range(0, 64, 4))), ("half", list(range(0, 64, 8))), ("off", list(range(2, 64, 4)))):
             page.click(f".fill[data-track=perc][data-fill={key}]")
             assert page.evaluate(
                 "[...document.querySelectorAll('.cell[data-track=perc]')].flatMap((c, i) => c.getAttribute('aria-pressed') === 'true' ? [i] : [])") == expected
@@ -257,11 +257,16 @@ def test_playlist_is_shown_played_and_edited(url):
         assert page.is_visible("#playlist")
         labels = [t.split(". ")[1] for t in page.locator(".block").all_inner_texts()]
         assert labels == ["Intro", "Rythme", "Variation", "Rythme", "Fin"]
-        page.wait_for_function("document.querySelectorAll('.block')[1].getAttribute('aria-pressed') === 'true'", timeout=10000)
-        page.wait_for_function("document.getElementById('songPlay').getAttribute('aria-pressed') === 'false'", timeout=30000)
+        page.wait_for_function("document.querySelectorAll('.block')[1].getAttribute('aria-pressed') === 'true'", timeout=30000)
+        page.wait_for_function("document.getElementById('songPlay').getAttribute('aria-pressed') === 'false'", timeout=90000)
         assert page.inner_text(".block[aria-pressed=true]") == "2. Rythme"
-        page.click(".block >> nth=1")
-        assert page.evaluate(grid) == mine
+        shown = "[...document.querySelectorAll('.cell[data-track=kick]')].filter(c => c.offsetParent).length"
+        assert page.evaluate(shown) == 64
+        for index in (0, 2, 4):
+            page.click(f".block >> nth={index}")
+            assert page.evaluate(shown) == 32
+        page.click(".block >> nth=4")
+        assert page.evaluate(shown) == 64 and page.evaluate(grid) == mine
 
         page.click(".block >> nth=0")
         intro = page.evaluate(grid)
@@ -376,7 +381,7 @@ def test_bass_and_pad_follow_the_chords(url):
         page.click("[data-folder=aiFolder]")
         page.click("#songs >> text=boom bap")
         assert "Tristesse : La m, Fa, Ré m, Mi m." in page.inner_text("#songMessage")
-        page.wait_for_function("[55, 262, 87].every(f => window.saws.includes(f))", timeout=10000)
+        page.wait_for_function("[55, 262, 87].every(f => window.saws.includes(f))", timeout=40000)
         page.click("#songPlay")
         assert page.locator(".cell[data-track=pad][aria-pressed=true]").count() == 4
         page.click("#songSave")
