@@ -72,6 +72,32 @@ def test_prefix(public):
     assert status == 200 and json.loads(data)["public"] is True
 
 
+def test_gateway_home_offers_radio_and_zik(public):
+    status, data = call(public, "GET", "/creazik/")
+    assert status == 200 and b'href="user.html"' in data and b'href="zik.html"' in data
+    for path in ("/creazik/user.html", "/creazik/zik.html", "/creazik/zik.css", "/creazik/zik.js"):
+        assert call(public, "GET", path)[0] == 200, path
+    assert b'id="playBtn"' in call(public, "GET", "/")[1]
+
+
+def test_login_through_gateway_returns_to_radio(monkeypatch):
+    monkeypatch.setattr(server, "DEV_UNIFIED", True)
+    monkeypatch.setattr(server.STATE, "is_admin_id", lambda user: True)
+    monkeypatch.setattr(server.STATE, "check_login", lambda user, password: True)
+    httpd = serve(server.Handler, "user")
+    try:
+        for path, expected in (("/creazik/login", "/creazik/user.html"), ("/login", "/")):
+            c = http.client.HTTPConnection("127.0.0.1", httpd.server_address[1], timeout=10)
+            c.request("POST", path, body="user=admin&password=x",
+                      headers={"Content-Type": "application/x-www-form-urlencoded"})
+            r = c.getresponse()
+            assert r.status == 303 and r.getheader("Location") == expected, path
+            c.close()
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
 def test_announce_api(monkeypatch):
     monkeypatch.setattr(annonce_api.Handler, "token", "secret")
     monkeypatch.setattr(annonce_api, "SENT", [])

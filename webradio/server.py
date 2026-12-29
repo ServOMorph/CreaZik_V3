@@ -53,7 +53,7 @@ VERSION_HEADER = "X-Creazik-Version"
 STATIC_FILES = {"/user.html", "/silence.wav", "/listen.css", "/listen.js", "/mascot.js", "/visuals.js", "/cover-placeholder.png",
                 "/traveling-sound.png", "/pub-robot.jpg", "/scenes.js", "/transitions.js", "/motion.js", "/scenes_spec.json", "/radio_content.json",
                 "/playlists.json", "/favorites.json", "/radio_settings.json", "/fonts/Sora-latin.woff2",
-                "/plugins/index.json"}
+                "/plugins/index.json", "/accueil.html", "/zik.html", "/zik.css", "/zik.js"}
 STATIC_PATTERNS = [
     re.compile(r"^/plugins/[\w\-]+\.(?:js|css)$"),
     re.compile(r"^/(?:playlists|jingles)/[\w\-]+/outputs/playlist_results\.json$"),
@@ -800,7 +800,7 @@ class Handler(SimpleHTTPRequestHandler):
             self._serve(head)
             return
         if path == "/":
-            path = "/user.html"
+            path = "/accueil.html" if self._from_gateway() else "/user.html"
         path = re.sub(r"^/playlists/perso-(electro|folk|rock|classique|gregorien|chorale)/",
                       r"/playlists/francais_tests-\1/", path)
         if not self._allowed_static(path):
@@ -811,6 +811,9 @@ class Handler(SimpleHTTPRequestHandler):
             return
         self.path = path
         self._serve(head)
+
+    def _from_gateway(self):
+        return getattr(self, "prefixed", False) or self.headers.get("X-Forwarded-Prefix") == URL_PREFIX
 
     def _external(self, location):
         proxied = self.headers.get("X-Forwarded-Prefix") == URL_PREFIX or getattr(self, "prefixed", False)
@@ -1182,18 +1185,19 @@ class Handler(SimpleHTTPRequestHandler):
         if nxt not in LOGIN_NEXT:
             nxt = "/"
         secure = "; Secure" if self._is_https() else ""
+        radio = "/user.html" if self._from_gateway() else "/"
         clear = dict(zip((COOKIE, SESSION_COOKIE, VIEW_AS_COOKIE), self._clear_cookies()))
         if STATE.is_admin_id(user):
             if STATE.check_login(user, password):
                 cookie = f"{COOKIE}={STATE.session_value()}; Path=/; Max-Age={30 * 86400}; HttpOnly; SameSite=Strict{secure}"
-                self._redirect(nxt, [("Set-Cookie", cookie), ("Set-Cookie", clear[SESSION_COOKIE])])
+                self._redirect(radio if nxt == "/" else nxt, [("Set-Cookie", cookie), ("Set-Cookie", clear[SESSION_COOKIE])])
                 return
         else:
             uid = accounts.check_account(user, password)
             if uid:
                 value = accounts.make_session(uid, STATE.session_secret)
                 cookie = f"{SESSION_COOKIE}={value}; Path=/; Max-Age={accounts.SESSION_TTL_S}; HttpOnly; SameSite=Lax{secure}"
-                self._redirect("/", [("Set-Cookie", cookie), ("Set-Cookie", clear[COOKIE]), ("Set-Cookie", clear[VIEW_AS_COOKIE])])
+                self._redirect(radio, [("Set-Cookie", cookie), ("Set-Cookie", clear[COOKIE]), ("Set-Cookie", clear[VIEW_AS_COOKIE])])
                 return
         STATE.register_fail()
         self._login_page("Identifiant ou mot de passe invalide.", nxt=nxt, code=401)

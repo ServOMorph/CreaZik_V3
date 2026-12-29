@@ -41,3 +41,5 @@
 34. iPhone, Appel ou Siri pendant l'écoute : le son revient ensuite.
 35. iPhone, Gestion : changer un réglage au téléphone puis un autre sur une page restée ouverte au PC ; le PC prévient, le réglage du téléphone reste.
 36. iPhone, Jingles : écouter environ une heure ; aucun morceau ne revient en arrière après un jingle.
+
+37. iPhone, Zik (par la passerelle, apres redemarrage du serveur et de la passerelle) : l'application s'appelle CreaZik, choix Web radio / Zik, caisse claire au premier appui, trois boutons de son, boucle son puis silence, BPM modifie pendant la boucle, bouton silencieux de l'iPhone.
