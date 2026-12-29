@@ -98,6 +98,14 @@ def test_kick_has_its_own_track_and_old_patterns_still_load(url):
                 track)
 
         page.click("text=Patterns")
+        assert not page.is_visible(".instruments")
+        for track, wave in (("snare", "triangle"), ("kick", "sine")):
+            page.evaluate("window.tones.length = 0")
+            page.click(f".track[data-track={track}]")
+            assert wave in page.evaluate("window.tones")
+        page.click("text=Pad")
+        assert page.is_visible(".instruments")
+        page.click("text=Patterns")
         page.locator(".cell[data-track=kick]").nth(0).click()
         page.locator(".cell[data-track=snare]").nth(4).click()
         assert pressed("kick") == [0] and pressed("snare") == [4]
@@ -116,7 +124,7 @@ def test_kick_has_its_own_track_and_old_patterns_still_load(url):
 
         page.click("text=ancien")
         assert pressed("kick") == [] and pressed("snare") == [1]
-        page.click("[data-instrument=snare]")
+        page.click(".track[data-track=snare]")
         assert "Aiguë" in page.inner_text(".tweaks")
         assert not errors
         browser.close()

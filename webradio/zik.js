@@ -369,6 +369,7 @@
   for (const tab of document.querySelectorAll('.tabs button')) {
     tab.addEventListener('click', () => {
       stop();
+      document.querySelector('.instruments').hidden = tab.dataset.view === 'patternView';
       for (const other of document.querySelectorAll('.tabs button')) {
         other.setAttribute('aria-pressed', String(other === tab));
         $(other.dataset.view).hidden = other !== tab;
