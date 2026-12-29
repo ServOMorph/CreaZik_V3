@@ -403,6 +403,12 @@
     setVolume(name, volumes[name]);
   }
 
+  $('foldBtn').addEventListener('click', () => {
+    const folded = $('grid').classList.toggle('folded');
+    $('foldBtn').setAttribute('aria-expanded', String(!folded));
+    $('foldBtn').textContent = folded ? 'Pattern ▸' : 'Pattern ▾';
+  });
+
   $('mixerBtn').addEventListener('click', () => {
     const open = $('mixer').hidden;
     $('mixer').hidden = !open;

@@ -257,6 +257,11 @@ def test_playlist_is_shown_played_and_edited(url):
         assert page.locator(".block").count() == 8
         page.click(".block >> nth=1")
         assert page.evaluate(grid) == edited
+        page.click("#foldBtn")
+        assert not page.is_visible(".line >> nth=0") and not page.is_visible(".track >> nth=0")
+        assert page.is_visible("#rhythmBtn") and page.is_visible("#songBtn")
+        page.click("#foldBtn")
+        assert page.is_visible(".line >> nth=0")
         page.click("#playlistClose")
         assert page.is_visible("#playlist")
         page.click("#playlistClose")
