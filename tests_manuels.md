@@ -55,3 +55,5 @@
 42. iPhone, Zik fenêtre Réglages : tourner chaque bouton au doigt (3 positions) et le toucher pour passer à la suivante, sans que la page bouge.
 
 43. iPhone, Zik Hi-hat et Cymbale : écoute au haut-parleur et au casque, les trois réglages de chacun, lecture d'un pattern à quatre pistes, pas de coupure ni saturation.
+
+44. iPhone, Zik bouton « Rythmes » : écouter les 5 rythmiques (Techno, Funk, Cuba, Brésil, Jamaïque) et dire si chacune est reconnaissable.

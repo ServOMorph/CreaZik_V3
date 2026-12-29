@@ -393,6 +393,46 @@
   $('filesClose').addEventListener('click', () => $('filesDialog').close());
   $('filesDialog').addEventListener('close', disarm);
 
+  const PRESETS = [
+    {name: 'Techno', bpm: 128, steps: {kick: [0, 4, 8, 12], snare: [4, 12], hihat: [2, 6, 10, 14]}},
+    {name: 'Funk', bpm: 100, steps: {kick: [0, 6, 8, 11], snare: [4, 7, 12, 15], hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], cymbal: [0]}},
+    {name: 'Cuba : clave son', bpm: 100, steps: {kick: [3, 11], snare: [0, 3, 6, 10, 12], hihat: [0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15]}},
+    {name: 'Brésil : samba', bpm: 105, steps: {kick: [0, 3, 4, 7, 8, 11, 12, 15], snare: [2, 4, 7, 9, 11, 14], hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]}},
+    {name: 'Jamaïque : one drop', bpm: 75, steps: {kick: [8], snare: [8], hihat: [0, 2, 4, 6, 8, 10, 12, 14]}},
+  ];
+
+  function playPreset(preset, chosen) {
+    for (const name of NAMES) {
+      const steps = preset.steps[name] || [];
+      for (let i = 0; i < STEPS; i++) tracks[name][i] = steps.includes(i);
+    }
+    showSteps();
+    setBpm(preset.bpm);
+    $('patternName').value = '';
+    for (const button of $('rhythms').querySelectorAll('button')) button.setAttribute('aria-pressed', String(button === chosen));
+    stop();
+    start();
+  }
+
+  for (const preset of PRESETS) {
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-pressed', 'false');
+    button.textContent = preset.name + ' · ' + preset.bpm + ' BPM';
+    button.addEventListener('click', () => playPreset(preset, button));
+    item.appendChild(button);
+    $('rhythms').appendChild(item);
+  }
+
+  const rhythmBtn = document.createElement('button');
+  rhythmBtn.type = 'button';
+  rhythmBtn.id = 'rhythmBtn';
+  rhythmBtn.textContent = 'Rythmes';
+  rhythmBtn.addEventListener('click', () => { disarm(); $('rhythmDialog').showModal(); });
+  $('grid').querySelector('.head').appendChild(rhythmBtn);
+  $('rhythmClose').addEventListener('click', () => $('rhythmDialog').close());
+
   function readPatterns() {
     const list = JSON.parse(localStorage.getItem(STORE) || '[]');
     return list.filter(p => p && typeof p.name === 'string' && (p.tracks || Array.isArray(p.steps)));

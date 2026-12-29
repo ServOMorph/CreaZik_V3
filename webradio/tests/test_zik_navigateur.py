@@ -185,3 +185,30 @@ def test_hihat_and_cymbal_have_their_own_tracks(url):
             assert page.locator(f".cell[data-track={track}]").nth(2).get_attribute("aria-pressed") == "true"
         assert not errors
         browser.close()
+
+
+def test_preset_rhythms_load_and_play(url):
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
+        page = browser.new_page(viewport={"width": 320, "height": 667}, bypass_csp=True)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(url)
+        assert page.evaluate(
+            "(() => { const h = document.querySelector('.head'), b = document.getElementById('rhythmBtn');"
+            " return b.parentElement === h && b.getBoundingClientRect().right <= innerWidth"
+            " && new Set([...h.children].map(c => c.offsetTop)).size === 1; })()")
+        page.click("#rhythmBtn")
+        buttons = page.locator(".rhythms button")
+        assert buttons.count() == 5
+        grids = set()
+        for i in range(5):
+            buttons.nth(i).click()
+            assert page.get_attribute("#playBtn", "aria-pressed") == "true"
+            grids.add(page.evaluate("[...document.querySelectorAll('.cell')].map(c => c.getAttribute('aria-pressed')).join()"))
+        assert len(grids) == 5
+        assert page.input_value("#bpm") == "75"
+        page.click("#rhythmClose")
+        page.click("#playBtn")
+        assert not errors
+        browser.close()
