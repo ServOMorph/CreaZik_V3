@@ -404,6 +404,7 @@
     setVolume(name, volumes[name]);
   }
 
+  $('grid').querySelector('.head').appendChild($('playBtn'));
   $('foldBtn').addEventListener('click', () => {
     const folded = $('grid').classList.toggle('folded');
     $('foldBtn').setAttribute('aria-expanded', String(!folded));
