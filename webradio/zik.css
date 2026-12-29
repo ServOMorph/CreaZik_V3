@@ -33,7 +33,7 @@ main{flex:1;display:flex;flex-direction:column;gap:14px;width:100%;max-width:440
 .grid{display:flex;flex-direction:column;gap:4px}
 .head{display:flex;gap:8px}
 .head button{min-height:36px}
-.config{padding:0 12px;border-radius:10px;font-size:.8rem}
+.head .config{flex:none;width:36px;height:36px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:10px}
 .track{min-width:7.5em;text-align:left;padding:0 12px;border-radius:10px;font-size:.8rem}
 .track.active{border-color:#ff6b9d;color:#ff6b9d;font-weight:700}
 .line{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:2px}
@@ -71,7 +71,7 @@ input[type=range]{width:100%;height:36px;accent-color:#ff6b9d}
 .mixer label{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;min-width:0;max-width:96px;padding:8px 2px;border-radius:12px;border:1px solid #ffffff2a;font-size:.75rem;text-align:center}
 .mixer input[type=range]{writing-mode:vertical-lr;direction:rtl;width:40px;height:clamp(70px,14vh,160px);margin:0;touch-action:none}
 .mixer output{font-variant-numeric:tabular-nums}
-@media (max-height:700px){body,main,.view{gap:8px}.cell{min-height:30px}.head button{min-height:32px}}
+@media (max-height:700px){body,main,.view{gap:8px}.cell{min-height:30px}.head button{min-height:32px}.head .config{width:32px;height:32px}}
 .head{gap:6px}
 .head button{padding:0 8px}
 .head .track{min-width:6.6em}
