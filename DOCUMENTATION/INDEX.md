@@ -13,3 +13,15 @@
 | [Proposition : paroles de Funky Yogi](apprentissage/propositions/paroles-funky-yogi.md) | Adaptation du texte `paroles.md`, à valider, non appliquée. |
 | [Proposition : textes de Funky Yogi (photos)](apprentissage/propositions/textes-funky-yogi-photos.md) | Dix textes relus et sélection retenue, à valider, non appliquée. |
 | [Proposition : règles tirées des scores négatifs](apprentissage/propositions/regles_negatifs_2026-10-15.md) | Règles issues des morceaux mal notés, à valider, non appliquées. |
+| [Zik : sommaire](zik/README.md) | Documentation technique de la boîte à rythmes web et conventions de fiabilité. |
+| [Zik : état et contraintes](zik/etat-et-contraintes.md) | Code actuel, CSP, liste blanche du serveur, points à corriger. |
+| [Zik : synthèse des percussions](zik/synthese-percussions.md) | Recettes Web Audio chiffrées des percussions. |
+| [Zik : basse et mélodie](zik/synthese-basse-et-melodie.md) | Synthèse soustractive, FM et Karplus-Strong. |
+| [Zik : séquenceur et groove](zik/sequenceur-et-groove.md) | Look-ahead, swing, vélocité, ternaire et polyrythmes. |
+| [Zik : rythmes du monde](zik/rythmes-du-monde.md) | Grilles et tempos par style et pays, avec niveau de fiabilité. |
+| [Zik : structure de morceau](zik/structure-de-morceau.md) | Intro, variations, fills, fin et modèle de données. |
+| [Zik : mixage](zik/mixage.md) | Compresseur, niveaux, EQ, panoramique, haut-parleur de téléphone. |
+| [Zik : effets](zik/effets.md) | Reverb, delay, distorsion, modulation, sidechain et bus. |
+| [Zik : bibliothèques et samples](zik/bibliotheques-et-samples.md) | Licences, compatibilité CSP et verdicts ; banques CC0. |
+| [Zik : iOS, export et MIDI](zik/ios-export-midi.md) | Contraintes Safari, sauvegarde, export WAV, MIDI. |
+| [Zik : recommandations](zik/recommandations.md) | Évolutions priorisées avec effort estimé. |
