@@ -29,8 +29,10 @@ def test_pattern_is_programmed_played_saved_and_reloaded(url):
             "AudioBufferSourceNode.prototype.start = function (t) { window.starts.push(t); return s.call(this, t); };")
         page.goto(url)
         page.click("text=Patterns")
-        cells = page.locator(".cell")
-        assert cells.count() == 16
+        cells = page.locator(".cell[data-track=snare]")
+        assert cells.count() == 16 and page.locator(".cell[data-track=kick]").count() == 16
+        tops = page.evaluate("[...document.querySelectorAll('.cell[data-track=snare]')].map(c => c.offsetTop)")
+        assert len(set(tops)) == 1
         for i in (0, 4, 6):
             cells.nth(i).click()
         page.fill("#bpm", "120")
@@ -51,7 +53,7 @@ def test_pattern_is_programmed_played_saved_and_reloaded(url):
         page.reload()
         page.click("text=Patterns")
         page.click(".patterns .load")
-        pressed = page.evaluate("[...document.querySelectorAll('.cell')].map(c => c.getAttribute('aria-pressed'))")
+        pressed = page.evaluate("[...document.querySelectorAll('.cell[data-track=snare]')].map(c => c.getAttribute('aria-pressed'))")
         assert [i for i, v in enumerate(pressed) if v == "true"] == [0, 4, 6]
         assert page.input_value("#bpm") == "120"
         assert page.inner_text(".patterns .load") == "Mon <b>beat</b>"
@@ -85,14 +87,15 @@ def test_kick_has_its_own_track_and_old_patterns_still_load(url):
         page.click("#pad")
         assert "sine" in page.evaluate("window.tones")
 
-        def pressed():
-            return page.evaluate("[...document.querySelectorAll('.cell')].flatMap((c, i) => c.getAttribute('aria-pressed') === 'true' ? [i] : [])")
+        def pressed(track):
+            return page.evaluate(
+                "t => [...document.querySelectorAll(`.cell[data-track=${t}]`)].flatMap((c, i) => c.getAttribute('aria-pressed') === 'true' ? [i] : [])",
+                track)
 
         page.click("text=Patterns")
-        page.locator(".cell").nth(0).click()
-        page.click("[data-instrument=snare]")
-        page.locator(".cell").nth(4).click()
-        assert pressed() == [4]
+        page.locator(".cell[data-track=kick]").nth(0).click()
+        page.locator(".cell[data-track=snare]").nth(4).click()
+        assert pressed("kick") == [0] and pressed("snare") == [4]
         page.evaluate("window.tones.length = 0")
         page.click("#playBtn")
         page.wait_for_function("window.tones.includes('sine') && window.tones.includes('triangle')")
@@ -104,14 +107,11 @@ def test_kick_has_its_own_track_and_old_patterns_still_load(url):
         page.reload()
         page.click("text=Patterns")
         page.click("text=duo")
-        assert pressed() == [4]
-        page.click("[data-instrument=kick]")
-        assert pressed() == [0]
+        assert pressed("kick") == [0] and pressed("snare") == [4]
 
         page.click("text=ancien")
-        assert pressed() == []
+        assert pressed("kick") == [] and pressed("snare") == [1]
         page.click("[data-instrument=snare]")
-        assert pressed() == [1]
         assert "Aiguë" in page.inner_text(".tweaks")
         assert not errors
         browser.close()

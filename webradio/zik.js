@@ -154,30 +154,44 @@
     pattern: {button: 'playBtn', idle: 'Jouer le pattern', busy: 'Arrêter le pattern'},
   };
   const tracks = {snare: new Array(STEPS).fill(false), kick: new Array(STEPS).fill(false)};
-  const cells = Array.from({length: STEPS}, (_, i) => {
-    const cell = document.createElement('button');
-    cell.type = 'button';
-    cell.className = Math.floor(i / 4) % 2 ? 'cell odd' : 'cell';
-    cell.textContent = i + 1;
-    cell.setAttribute('aria-pressed', 'false');
-    cell.addEventListener('click', () => {
-      setStep(i, !tracks[current][i]);
-      if (tracks[current][i] && !timer) hit();
+  const rows = document.createElement('div');
+  rows.className = 'rows';
+  const cells = {};
+  for (const name of NAMES) {
+    const label = document.createElement('button');
+    label.type = 'button';
+    label.className = 'track';
+    label.dataset.track = name;
+    label.textContent = INSTRUMENTS[name].label;
+    label.addEventListener('click', () => {
+      select(name);
+      if (!timer) hit();
     });
-    $('grid').appendChild(cell);
-    return cell;
-  });
-
-  function setStep(i, on) {
-    tracks[current][i] = on;
-    showSteps();
+    $('grid').appendChild(label);
+    cells[name] = Array.from({length: STEPS}, (_, i) => {
+      const cell = document.createElement('button');
+      cell.type = 'button';
+      cell.className = Math.floor(i / 4) % 2 ? 'cell odd' : 'cell';
+      cell.dataset.track = name;
+      cell.textContent = i + 1;
+      cell.addEventListener('click', () => {
+        tracks[name][i] = !tracks[name][i];
+        select(name);
+        if (tracks[name][i] && !timer) hit();
+      });
+      rows.appendChild(cell);
+      return cell;
+    });
   }
+  $('grid').appendChild(rows);
 
   function showSteps() {
-    cells.forEach((cell, i) => {
-      cell.setAttribute('aria-pressed', String(tracks[current][i]));
-      cell.classList.toggle('other', NAMES.some(name => name !== current && tracks[name][i]));
-    });
+    for (const name of NAMES) cells[name].forEach((cell, i) => cell.setAttribute('aria-pressed', String(tracks[name][i])));
+  }
+
+  function playhead(index) {
+    for (const name of NAMES) cells[name].forEach((cell, i) => cell.classList.toggle('current', i === index));
+    if (index === 0 || index === STEPS / 2) rows.scrollLeft = index ? rows.scrollWidth : 0;
   }
 
   function select(instrument) {
@@ -185,6 +199,7 @@
     for (const button of document.querySelectorAll('.instruments button')) {
       button.setAttribute('aria-pressed', String(button.dataset.instrument === instrument));
     }
+    for (const label of document.querySelectorAll('.track')) label.classList.toggle('active', label.dataset.track === instrument);
     $('pad').textContent = INSTRUMENTS[instrument].label;
     $('pad').classList.toggle('kick', instrument === 'kick');
     showSettings();
@@ -199,10 +214,6 @@
     });
   }
   select(current);
-
-  function playhead(index) {
-    cells.forEach((cell, i) => cell.classList.toggle('current', i === index));
-  }
 
   function schedule() {
     while (nextTime < ctx.currentTime + 0.1) {
@@ -352,9 +363,9 @@
   $('patternName').addEventListener('input', disarm);
 
   $('clearBtn').addEventListener('click', () => {
-    tracks[current].fill(false);
+    for (const name of NAMES) tracks[name].fill(false);
     showSteps();
-    if (!NAMES.some(name => tracks[name].includes(true))) $('patternName').value = '';
+    $('patternName').value = '';
     say('');
   });
 
