@@ -155,7 +155,7 @@ def test_kick_has_its_own_track_and_old_patterns_still_load(url):
         browser.close()
 
 
-def test_hihat_and_cymbal_have_their_own_tracks(url):
+def test_hihat_cymbal_and_bass_have_their_own_tracks(url):
     with sync_api.sync_playwright() as p:
         browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
         page = browser.new_page(viewport={"width": 320, "height": 667}, bypass_csp=True)
@@ -170,8 +170,12 @@ def test_hihat_and_cymbal_have_their_own_tracks(url):
             page.click(f".track[data-track={track}]")
             assert "square" in page.evaluate("window.tones")
             page.locator(f".cell[data-track={track}]").nth(2).click()
+        page.evaluate("window.tones.length = 0")
+        page.click(".track[data-track=bass]")
+        assert "sawtooth" in page.evaluate("window.tones")
+        page.locator(".cell[data-track=bass]").nth(2).click()
         page.click("#mixerBtn")
-        assert page.locator(".mixer input").count() == 4
+        assert page.locator(".mixer input").count() == 5
         assert page.evaluate("document.documentElement.scrollWidth") <= 320
         page.click("#filesBtn")
         page.fill("#patternName", "metal")
@@ -180,7 +184,7 @@ def test_hihat_and_cymbal_have_their_own_tracks(url):
         page.click("#clearBtn")
         page.click("#filesBtn")
         page.click(".patterns .load")
-        for track in ("hihat", "cymbal"):
+        for track in ("hihat", "cymbal", "bass"):
             assert page.locator(f".cell[data-track={track}]").nth(2).get_attribute("aria-pressed") == "true"
         assert not errors
         browser.close()

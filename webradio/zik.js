@@ -34,6 +34,14 @@
         tone: [['Mate', 2500], ['Claire', 4500], ['Brillante', 7000]],
       },
     },
+    bass: {
+      label: 'Basse',
+      params: {
+        pitch: [['Grave', 55], ['Médium', 73.4], ['Aiguë', 98]],
+        length: [['Courte', 0.15], ['Moyenne', 0.3], ['Longue', 0.6]],
+        tone: [['Ronde', 250], ['Chaude', 700], ['Mordante', 1800]],
+      },
+    },
   };
   const NAMES = Object.keys(INSTRUMENTS);
   const settings = Object.fromEntries(NAMES.map(name => [name, {pitch: 1, length: 1, tone: 1}]));
@@ -167,7 +175,25 @@
     metal('cymbal', t, [1, 1.34, 1.72, 2.19, 2.83, 3.51, 4.27], 0.7);
   }
 
-  const VOICES = {snare, kick, hihat, cymbal};
+  function bass(t) {
+    const freq = value('bass', 'pitch');
+    const length = value('bass', 'length');
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = value('bass', 'tone');
+    filter.connect(envelope('bass', t, 0.5, length));
+
+    for (const [type, target] of [['sawtooth', filter], ['sine', envelope('bass', t, 0.8, length)]]) {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.value = freq;
+      osc.connect(target);
+      osc.start(t);
+      osc.stop(t + length);
+    }
+  }
+
+  const VOICES = {snare, kick, hihat, cymbal, bass};
 
   function hit() {
     audio();

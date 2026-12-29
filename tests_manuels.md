@@ -59,3 +59,5 @@
 44. iPhone, Zik : menu en haut (play, Pattern, Mixer, Charger / Sav, Effacer, BPM) ; bouton BPM qui affiche le réglage de tempo ; dossiers « Mes créations » et « Créations IA » ; patterns de 32 pas lisibles et cases touchables.
 
 45. iPhone, Zik Playlist : choisir un rythme dans « Créations IA », suivre les blocs pendant la lecture, toucher un bloc pour le modifier, déplacer, dupliquer, supprimer, « + Ajouter », juger les variations et la fin.
+
+46. iPhone, Zik Basse : audible au haut-parleur et au casque sur les trois hauteurs, réglages de durée et de timbre, volume au Mixer, pattern avec basse enregistré puis rechargé.
