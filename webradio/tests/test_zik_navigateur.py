@@ -28,7 +28,6 @@ def test_pattern_is_programmed_played_saved_and_reloaded(url):
             "window.starts = []; const s = AudioBufferSourceNode.prototype.start;"
             "AudioBufferSourceNode.prototype.start = function (t) { window.starts.push(t); return s.call(this, t); };")
         page.goto(url)
-        page.click("text=Patterns")
         cells = page.locator(".cell[data-track=snare]")
         assert cells.count() == 16 and page.locator(".cell[data-track=kick]").count() == 16
         tops = page.evaluate("[...document.querySelectorAll('.cell[data-track=snare]')].map(c => c.offsetTop)")
@@ -58,7 +57,6 @@ def test_pattern_is_programmed_played_saved_and_reloaded(url):
         page.click("#clearBtn")
         page.fill("#bpm", "60")
         page.reload()
-        page.click("text=Patterns")
         page.click("#filesBtn")
         page.click(".patterns .load")
         assert not page.is_visible("#filesDialog")
@@ -91,19 +89,12 @@ def test_kick_has_its_own_track_and_old_patterns_still_load(url):
             "if (!localStorage.getItem('zik.patterns')) localStorage.setItem('zik.patterns',"
             " JSON.stringify([{name: 'ancien', steps: [false, true], bpm: 100, settings: {pitch: 2, length: 1, tone: 1}}]));")
         page.goto(url)
-        page.click("text=Kick")
-        assert page.inner_text("#pad") == "Kick"
-        page.evaluate("window.tones.length = 0")
-        page.click("#pad")
-        assert "sine" in page.evaluate("window.tones")
-
         def pressed(track):
             return page.evaluate(
                 "t => [...document.querySelectorAll(`.cell[data-track=${t}]`)].flatMap((c, i) => c.getAttribute('aria-pressed') === 'true' ? [i] : [])",
                 track)
 
-        page.click("text=Patterns")
-        assert not page.is_visible(".instruments")
+        assert page.locator("#pad, .tabs, .instruments").count() == 0
         for track, wave in (("snare", "triangle"), ("kick", "sine")):
             page.evaluate("window.tones.length = 0")
             page.click(f".track[data-track={track}]")
@@ -112,6 +103,14 @@ def test_kick_has_its_own_track_and_old_patterns_still_load(url):
         assert page.is_visible("#soundDialog") and page.inner_text("#soundTitle") == "Caisse claire"
         page.click("#soundDialog [data-param=pitch]")
         assert "Aiguë" in page.inner_text("#soundDialog")
+        box = page.locator("#soundDialog [data-param=tone] .knob").bounding_box()
+        x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        for dx, dy, expected in ((-40, 0, "Mate"), (0, -40, "Claire"), (40, 0, "Brillante")):
+            page.mouse.move(x, y)
+            page.mouse.down()
+            page.mouse.move(x + dx, y + dy, steps=4)
+            page.mouse.up()
+            assert expected in page.inner_text("#soundDialog [data-param=tone]")
         page.click("#soundClose")
         assert not page.is_visible("#soundDialog")
         page.click(".track[data-track=kick]", delay=700)
@@ -125,9 +124,6 @@ def test_kick_has_its_own_track_and_old_patterns_still_load(url):
             page.click(f".config[data-track={track}]")
             assert page.inner_text("#soundTitle") == title
             page.click("#soundClose")
-        page.click("text=Pad")
-        assert page.is_visible(".instruments")
-        page.click("text=Patterns")
         page.locator(".cell[data-track=kick]").nth(0).click()
         page.locator(".cell[data-track=snare]").nth(4).click()
         assert pressed("kick") == [0] and pressed("snare") == [4]
@@ -136,7 +132,6 @@ def test_kick_has_its_own_track_and_old_patterns_still_load(url):
         page.wait_for_function("window.tones.includes('sine') && window.tones.includes('triangle')")
         page.click("#playBtn")
 
-        assert not page.is_visible(".tweaks >> nth=0")
         page.click("#mixerBtn")
         page.fill(".mixer input[data-track=kick]", "40")
         page.click("#filesBtn")
@@ -145,7 +140,6 @@ def test_kick_has_its_own_track_and_old_patterns_still_load(url):
         page.click("#filesClose")
         page.click("#clearBtn")
         page.reload()
-        page.click("text=Patterns")
         page.click("#filesBtn")
         page.click("text=duo")
         assert page.input_value(".mixer input[data-track=kick]") == "40"

@@ -117,49 +117,56 @@
   function hit() {
     audio();
     VOICES[current](ctx.currentTime);
-    const pad = $('pad');
-    pad.classList.add('hit');
-    setTimeout(() => pad.classList.remove('hit'), 90);
   }
 
-  $('pad').addEventListener('pointerdown', hit);
-  $('pad').addEventListener('click', e => { if (e.detail === 0) hit(); });
-
   function showSettings() {
-    for (const button of document.querySelectorAll('.tweak')) {
-      const name = button.dataset.param;
-      button.querySelector('strong').textContent = INSTRUMENTS[current].params[name][settings[current][name]][0];
+    for (const knob of document.querySelectorAll('.tweak')) {
+      const name = knob.dataset.param;
+      const index = settings[current][name];
+      knob.querySelector('strong').textContent = INSTRUMENTS[current].params[name][index][0];
+      knob.querySelector('.knob').style.transform = 'rotate(' + (index - 1) * 90 + 'deg)';
     }
   }
 
-  for (const button of document.querySelectorAll('.tweak')) {
-    const name = button.dataset.param;
-    button.addEventListener('click', () => {
-      settings[current][name] = (settings[current][name] + 1) % INSTRUMENTS[current].params[name].length;
-      showSettings();
-      if (!timer) hit();
+  function setParam(name, index) {
+    if (settings[current][name] === index) return;
+    settings[current][name] = index;
+    showSettings();
+    if (!timer) hit();
+  }
+
+  for (const knob of document.querySelectorAll('.tweak')) {
+    const name = knob.dataset.param;
+    let from = null, turned = false;
+    knob.addEventListener('pointerdown', e => {
+      from = {x: e.clientX, y: e.clientY};
+      turned = false;
+      knob.setPointerCapture(e.pointerId);
+    });
+    knob.addEventListener('pointermove', e => {
+      if (!from || (!turned && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 8)) return;
+      turned = true;
+      const box = knob.querySelector('.knob').getBoundingClientRect();
+      const angle = Math.atan2(e.clientX - box.left - box.width / 2, box.top + box.height / 2 - e.clientY) * 180 / Math.PI;
+      setParam(name, angle < -45 ? 0 : angle > 45 ? 2 : 1);
+    });
+    for (const type of ['pointerup', 'pointercancel']) knob.addEventListener(type, () => { from = null; });
+    knob.addEventListener('click', e => {
+      if (turned && e.detail !== 0) return;
+      setParam(name, (settings[current][name] + 1) % INSTRUMENTS[current].params[name].length);
     });
   }
 
   const slider = $('bpm');
-  let timer = null, mode = null, nextTime = 0, beat = 0, pending = [];
+  let timer = null, nextTime = 0, beat = 0, pending = [];
 
   function setBpm(value) {
     slider.value = value;
     $('bpmValue').textContent = slider.value + ' BPM';
   }
 
-  function light(sound) {
-    $('stepSound').classList.toggle('on', sound === true);
-    $('stepRest').classList.toggle('on', sound === false);
-  }
-
   const STEPS = 16;
   const STORE = 'zik.patterns';
-  const MODES = {
-    loop: {button: 'loopBtn', idle: 'Lancer la boucle', busy: 'Arrêter la boucle'},
-    pattern: {button: 'playBtn', idle: 'Jouer le pattern', busy: 'Arrêter le pattern', icon: true},
-  };
   const tracks = {snare: new Array(STEPS).fill(false), kick: new Array(STEPS).fill(false)};
   const cells = {};
   for (const name of NAMES) {
@@ -245,48 +252,26 @@
 
   function select(instrument) {
     current = instrument;
-    for (const button of document.querySelectorAll('.instruments button')) {
-      button.setAttribute('aria-pressed', String(button.dataset.instrument === instrument));
-    }
     for (const label of document.querySelectorAll('.track')) label.classList.toggle('active', label.dataset.track === instrument);
-    $('pad').textContent = INSTRUMENTS[instrument].label;
-    $('pad').classList.toggle('kick', instrument === 'kick');
     showSettings();
     showSteps();
-  }
-
-  for (const button of document.querySelectorAll('.instruments button')) {
-    button.addEventListener('click', () => {
-      disarm();
-      select(button.dataset.instrument);
-      if (!timer) hit();
-    });
   }
   select(current);
 
   function schedule() {
     while (nextTime < ctx.currentTime + 0.1) {
       const step = beat % STEPS;
-      const sound = beat % 2 === 0;
-      if (mode === 'loop') {
-        if (sound) VOICES[current](nextTime);
-      } else {
-        for (const name of NAMES) if (tracks[name][step]) VOICES[name](nextTime);
-      }
-      const show = mode === 'loop' ? () => light(sound) : () => playhead(step);
-      pending.push(setTimeout(show, Math.max(0, (nextTime - ctx.currentTime) * 1000)));
+      for (const name of NAMES) if (tracks[name][step]) VOICES[name](nextTime);
+      pending.push(setTimeout(() => playhead(step), Math.max(0, (nextTime - ctx.currentTime) * 1000)));
       if (pending.length > 8) pending.shift();
-      nextTime += (mode === 'loop' ? 60 : 15) / Number(slider.value);
+      nextTime += 15 / Number(slider.value);
       beat++;
     }
   }
 
-  function showButton(pressed) {
-    const {button, idle, busy, icon} = MODES[mode];
-    const text = pressed ? busy : idle;
-    $(button).setAttribute('aria-pressed', String(pressed));
-    if (icon) $(button).setAttribute('aria-label', text);
-    else $(button).textContent = text;
+  function showButton(playing) {
+    $('playBtn').setAttribute('aria-pressed', String(playing));
+    $('playBtn').setAttribute('aria-label', playing ? 'Arrêter le pattern' : 'Jouer le pattern');
   }
 
   function stop() {
@@ -295,16 +280,12 @@
     timer = null;
     pending.forEach(clearTimeout);
     pending = [];
-    light(null);
     playhead(-1);
     showButton(false);
-    mode = null;
   }
 
-  function start(next) {
-    stop();
+  function start() {
     audio();
-    mode = next;
     beat = 0;
     nextTime = ctx.currentTime + 0.05;
     timer = setInterval(schedule, 25);
@@ -472,20 +453,9 @@
     say('');
   });
 
-  for (const tab of document.querySelectorAll('.tabs button')) {
-    tab.addEventListener('click', () => {
-      stop();
-      document.querySelector('.instruments').hidden = tab.dataset.view === 'patternView';
-      for (const other of document.querySelectorAll('.tabs button')) {
-        other.setAttribute('aria-pressed', String(other === tab));
-        $(other.dataset.view).hidden = other !== tab;
-      }
-    });
-  }
   renderPatterns();
 
-  $('loopBtn').addEventListener('click', () => mode === 'loop' ? stop() : start('loop'));
-  $('playBtn').addEventListener('click', () => mode === 'pattern' ? stop() : start('pattern'));
+  $('playBtn').addEventListener('click', () => timer ? stop() : start());
   slider.addEventListener('input', () => setBpm(slider.value));
   $('bpmDown').addEventListener('click', () => setBpm(Number(slider.value) - 5));
   $('bpmUp').addEventListener('click', () => setBpm(Number(slider.value) + 5));

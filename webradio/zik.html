@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0b14">
 <title>Zik</title>
-<link rel="stylesheet" href="zik.css?v=9">
+<link rel="stylesheet" href="zik.css?v=12">
 </head>
 <body class="zik">
 <header>
@@ -13,28 +13,7 @@
   <h1>Zik</h1>
 </header>
 <main>
-  <div class="instruments" role="group" aria-label="Choisir un instrument">
-    <button type="button" data-instrument="snare" aria-pressed="true">Caisse claire</button>
-    <button type="button" data-instrument="kick" aria-pressed="false">Kick</button>
-  </div>
-
-  <div class="tabs" role="group" aria-label="Choisir une vue">
-    <button type="button" data-view="padView" aria-pressed="true">Pad</button>
-    <button type="button" data-view="patternView" aria-pressed="false">Patterns</button>
-  </div>
-
-  <section id="padView" class="view">
-    <button id="pad" class="pad" type="button">Caisse claire</button>
-    <div class="steps" aria-hidden="true"><span id="stepSound">Son</span><span id="stepRest">Silence</span></div>
-    <button id="loopBtn" class="loop-btn" type="button" aria-pressed="false">Lancer la boucle</button>
-    <div class="tweaks" role="group" aria-label="Modifier le son">
-      <button class="tweak" type="button" data-param="pitch"><span>Hauteur</span><strong></strong></button>
-      <button class="tweak" type="button" data-param="length"><span>Durée</span><strong></strong></button>
-      <button class="tweak" type="button" data-param="tone"><span>Timbre</span><strong></strong></button>
-    </div>
-  </section>
-
-  <section id="patternView" class="view" hidden>
+  <section id="patternView" class="view">
     <div id="grid" class="grid" role="group" aria-label="Pas du pattern"></div>
     <div class="row toolbar">
       <button id="playBtn" class="play" type="button" aria-pressed="false" aria-label="Jouer le pattern"><span></span></button>
@@ -55,9 +34,9 @@
 <dialog id="soundDialog" class="sound-dialog" aria-labelledby="soundTitle">
   <h2 id="soundTitle"></h2>
   <div class="tweaks" role="group" aria-label="Réglages du son">
-    <button class="tweak" type="button" data-param="pitch"><span>Hauteur</span><strong></strong></button>
-    <button class="tweak" type="button" data-param="length"><span>Durée</span><strong></strong></button>
-    <button class="tweak" type="button" data-param="tone"><span>Timbre</span><strong></strong></button>
+    <button class="tweak" type="button" data-param="pitch"><span>Hauteur</span><i class="dial" aria-hidden="true"><i class="knob"></i></i><strong></strong></button>
+    <button class="tweak" type="button" data-param="length"><span>Durée</span><i class="dial" aria-hidden="true"><i class="knob"></i></i><strong></strong></button>
+    <button class="tweak" type="button" data-param="tone"><span>Timbre</span><i class="dial" aria-hidden="true"><i class="knob"></i></i><strong></strong></button>
   </div>
   <button id="soundClose" type="button">Fermer</button>
 </dialog>
@@ -71,6 +50,6 @@
   <ul id="patterns" class="patterns" aria-label="Patterns enregistrés"></ul>
   <button id="filesClose" type="button" autofocus>Fermer</button>
 </dialog>
-<script src="zik.js?v=9"></script>
+<script src="zik.js?v=12"></script>
 </body>
 </html>

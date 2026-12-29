@@ -42,12 +42,14 @@
 35. iPhone, Gestion : changer un réglage au téléphone puis un autre sur une page restée ouverte au PC ; le PC prévient, le réglage du téléphone reste.
 36. iPhone, Jingles : écouter environ une heure ; aucun morceau ne revient en arrière après un jingle.
 
-37. iPhone, Zik (par la passerelle, apres redemarrage du serveur et de la passerelle) : l'application s'appelle CreaZik, choix Web radio / Zik, caisse claire au premier appui, trois boutons de son, boucle son puis silence, BPM modifie pendant la boucle, bouton silencieux de l'iPhone.
+37. iPhone, Zik (par la passerelle) : l'application s'appelle CreaZik, choix Web radio / Zik, Zik ouvre directement le pattern, son audible aussi avec le bouton silencieux de l'iPhone.
 
-38. iPhone, Zik onglet Patterns : programmer des pas, jouer en changeant le BPM, enregistrer sous un nom avec REC, fermer Safari, rouvrir, recharger le pattern, le supprimer ; clavier sans zoom.
+38. iPhone, Zik patterns : programmer des pas, jouer en changeant le BPM, enregistrer sous un nom avec REC, fermer Safari, rouvrir, recharger le pattern, le supprimer ; clavier sans zoom.
 
-39. iPhone, Zik Kick : entendre le kick au haut-parleur et au casque, ses trois boutons, sa boucle, un pattern kick + caisse claire enregistre puis recharge.
+39. iPhone, Zik Kick : entendre le kick au haut-parleur et au casque, ses trois réglages, un pattern kick + caisse claire enregistré puis rechargé.
 
 40. Zik, onglet Patterns : appui long sur le nom d'un instrument (iPhone) et clic droit (PC) ouvrent les réglages du son, sans sélection de texte ni menu du navigateur ; « Fermer » revient au pattern.
 
 41. iPhone, Zik Patterns : bouton play/stop, curseurs du Mixer (volume de chaque piste pendant la lecture), fenêtre Charger / Sav (REC, chargement, clavier), curseur BPM compact utilisable au doigt.
+
+42. iPhone, Zik fenêtre Réglages : tourner chaque bouton au doigt (3 positions) et le toucher pour passer à la suivante, sans que la page bouge.
