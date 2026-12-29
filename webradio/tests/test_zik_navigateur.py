@@ -302,6 +302,9 @@ def test_playlist_is_shown_played_and_edited(url):
         page.click("#blockAdd")
         page.reload()
         unfold(page)
+        assert page.locator(".block").count() == 7
+        page.click("#filesBtn")
+        page.click("#songNew")
         assert page.locator(".block").count() == 0
         page.click("#filesBtn")
         assert page.locator("#playlists li").count() == 2
@@ -327,5 +330,30 @@ def test_playlist_is_shown_played_and_edited(url):
         assert page.is_visible("#playlist")
         page.click("#playlistClose")
         assert not page.is_visible("#playlist")
+        assert not errors
+        browser.close()
+
+
+def test_session_is_restored_after_reload(url):
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": 375, "height": 500}, bypass_csp=True)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(url)
+        page.click(".fold[data-track=bass]")
+        page.locator(".cell[data-track=bass]").nth(5).click()
+        page.click("#mixerBtn")
+        page.fill(".mixer input[data-track=bass]", "30")
+        page.click("#bpmBtn")
+        page.fill("#bpm", "133")
+        page.click("#blockAdd")
+        page.wait_for_timeout(100)
+        page.reload()
+        assert page.is_visible(".cell[data-track=bass] >> nth=0") and not page.is_visible(".cell[data-track=kick] >> nth=0")
+        assert page.locator(".cell[data-track=bass]").nth(5).get_attribute("aria-pressed") == "true"
+        assert page.is_visible("#mixer") and page.input_value(".mixer input[data-track=bass]") == "30"
+        assert page.is_visible("#tempo") and page.input_value("#bpm") == "133"
+        assert page.locator(".block[aria-pressed=true]").count() == 1
         assert not errors
         browser.close()

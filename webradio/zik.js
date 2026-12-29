@@ -611,6 +611,7 @@
   const SONG_STORE = 'zik.playlist';
   const LIST_STORE = 'zik.playlists';
   const DRAFT = 'Brouillon';
+  const SESSION_STORE = 'zik.session';
 
   function copy(grid) {
     return Object.fromEntries(NAMES.map(name => [name, Array.from({length: STEPS}, (_, i) => Boolean(grid[name]) && grid[name][i % (grid[name].length <= 16 ? 16 : STEPS)] === true)]));
@@ -910,7 +911,13 @@
   } catch (e) {
     previous = null;
   }
-  playlist = keepDraft(previous) ? blank() : previous;
+  let session = null;
+  try {
+    session = JSON.parse(localStorage.getItem(SESSION_STORE));
+  } catch (e) {
+    session = null;
+  }
+  playlist = previous || (session && session.closed ? null : blank());
   persist();
   window.addEventListener('pagehide', persist);
   renderPlaylist();
@@ -1104,5 +1111,58 @@
   $('bpmDown').addEventListener('click', () => setBpm(Number(slider.value) - 5));
   $('bpmUp').addEventListener('click', () => setBpm(Number(slider.value) + 5));
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+  function saveSession() {
+    const grid = selected >= 0 || song ? free : tracks;
+    try {
+      localStorage.setItem(SESSION_STORE, JSON.stringify({
+        grid: grid || tracks,
+        closed: !playlist,
+        selected,
+        current,
+        open: NAMES.filter(name => !cells[name][0].parentElement.classList.contains('folded')),
+        gridFolded: $('grid').classList.contains('folded'),
+        mixer: !$('mixer').hidden,
+        tempo: !$('tempo').hidden,
+        patternName: $('patternName').value,
+        bpm: Number(slider.value),
+        settings,
+        volumes,
+        scroll: window.scrollY,
+      }));
+    } catch (e) {
+      return;
+    }
+  }
+
+  function restoreSession() {
+    if (!session || !session.grid) return;
+    applySounds(session.settings, session.volumes);
+    if (session.bpm) setBpm(session.bpm);
+    const grid = copy(session.grid);
+    if (playlist && playlist.blocks[session.selected]) {
+      selected = session.selected;
+      free = grid;
+      fill(playlist.blocks[selected].grid);
+    } else {
+      fill(grid);
+    }
+    for (const fold of document.querySelectorAll('.fold')) {
+      if (Array.isArray(session.open) && session.open.includes(fold.dataset.track)) fold.click();
+    }
+    if (session.gridFolded) $('foldBtn').click();
+    if (session.mixer) $('mixerBtn').click();
+    if (session.tempo) $('bpmBtn').click();
+    $('patternName').value = session.patternName || '';
+    select(INSTRUMENTS[session.current] ? session.current : current);
+    renderPlaylist();
+    window.scrollTo(0, session.scroll || 0);
+  }
+
+  history.scrollRestoration = 'manual';
   setBpm(slider.value);
+  restoreSession();
+  for (const type of ['click', 'input', 'change', 'pointerup']) document.addEventListener(type, () => setTimeout(saveSession));
+  window.addEventListener('scroll', saveSession, {passive: true});
+  window.addEventListener('pagehide', saveSession);
+  document.addEventListener('visibilitychange', saveSession);
 })();
