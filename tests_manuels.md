@@ -25,7 +25,7 @@
 24. Carte admin « Texte vers jingle urgent » (connecté en admin) : saisir un texte court (compteur 0 / 300) contenant « CréaZik IA WebRadio », voix « Rapide (Kokoro) », « Diffuser ce jingle » ; l'état passe de « Synthèse en cours » à « Programmé juste après le morceau en cours (durée, temps de synthèse) » en environ 1 minute ; à l'antenne (second appareil), le jingle passe juste après le morceau en cours, prononcé « Créa Zique, I A, Ouèbe Radio », et le texte affiché garde la graphie d'origine. Refaire avec « Voix CréaZik (Chatterbox) » (environ 5 minutes). Juger l'intelligibilité de Kokoro face à Chatterbox. Attention : chaque essai est une vraie annonce diffusée à tous.
 25. Pub robot batteur (UI auditeur, navigateur puis iPhone, après relance du serveur) : elle apparaît dans la rotation des pubs CréaZik (une phase de pub sur huit avec le profil `classique`), animation fluide, textes lisibles et non coupés.
 26. Contrôle de 2 minutes sur iPhone, par la passerelle (sans la redémarrer) :
-    1. Ouvrir la passerelle comme pour OrguIA, à l'adresse `/creazik/`. Attendu : la page de la radio. Si « Accès refusé » ou « Page introuvable » : s'arrêter et le signaler.
+    1. Ouvrir la passerelle comme pour OrguIA, à l'adresse `/creazik/`, puis toucher « Web radio » sur la page de choix. Attendu : la page de la radio. Si « Accès refusé » ou « Page introuvable » : s'arrêter et le signaler.
     2. Toucher le cadenas en haut à droite, saisir `admin` et le nouveau mot de passe. Attendu : retour sur la radio avec les cartes « Admin · ».
     3. Toucher lecture. Attendu : du son en moins de 10 s.
     4. Verrouiller l'écran 30 s. Attendu : le son continue.
