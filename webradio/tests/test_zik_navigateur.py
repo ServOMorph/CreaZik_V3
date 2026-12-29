@@ -103,6 +103,16 @@ def test_kick_has_its_own_track_and_old_patterns_still_load(url):
             page.evaluate("window.tones.length = 0")
             page.click(f".track[data-track={track}]")
             assert wave in page.evaluate("window.tones")
+        page.click(".track[data-track=snare]", button="right")
+        assert page.is_visible("#soundDialog") and page.inner_text("#soundTitle") == "Caisse claire"
+        page.click("#soundDialog [data-param=pitch]")
+        assert "Aiguë" in page.inner_text("#soundDialog")
+        page.click("#soundClose")
+        assert not page.is_visible("#soundDialog")
+        page.click(".track[data-track=kick]", delay=700)
+        assert page.is_visible("#soundDialog") and page.inner_text("#soundTitle") == "Kick"
+        assert "Aigu" not in page.inner_text("#soundDialog")
+        page.click("#soundClose")
         page.click("text=Pad")
         assert page.is_visible(".instruments")
         page.click("text=Patterns")

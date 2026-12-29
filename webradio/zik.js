@@ -161,7 +161,21 @@
     label.className = 'track';
     label.dataset.track = name;
     label.textContent = INSTRUMENTS[name].label;
-    label.addEventListener('click', () => {
+    let press = null, held = false;
+    const release = () => clearTimeout(press);
+    label.addEventListener('pointerdown', e => {
+      release();
+      held = false;
+      if (e.button === 0) press = setTimeout(() => { held = true; openSound(name); }, 500);
+    });
+    for (const type of ['pointerup', 'pointerleave', 'pointercancel']) label.addEventListener(type, release);
+    label.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      release();
+      openSound(name);
+    });
+    label.addEventListener('click', e => {
+      if (held && e.detail !== 0) return;
       select(name);
       if (!timer) hit();
     });
@@ -183,6 +197,16 @@
       return cell;
     });
   }
+  function openSound(name) {
+    const dialog = $('soundDialog');
+    if (dialog.open) return;
+    disarm();
+    select(name);
+    $('soundTitle').textContent = INSTRUMENTS[name].label;
+    dialog.showModal();
+  }
+  $('soundClose').addEventListener('click', () => $('soundDialog').close());
+
   function showSteps() {
     for (const name of NAMES) cells[name].forEach((cell, i) => cell.setAttribute('aria-pressed', String(tracks[name][i])));
   }

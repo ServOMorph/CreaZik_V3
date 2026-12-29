@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0b14">
 <title>Zik</title>
-<link rel="stylesheet" href="zik.css?v=6">
+<link rel="stylesheet" href="zik.css?v=7">
 </head>
 <body class="zik">
 <header>
@@ -58,6 +58,15 @@
     <input id="bpm" type="range" min="40" max="240" value="90" aria-label="Tempo en BPM">
   </section>
 </main>
-<script src="zik.js?v=6"></script>
+<dialog id="soundDialog" class="sound-dialog" aria-labelledby="soundTitle">
+  <h2 id="soundTitle"></h2>
+  <div class="tweaks" role="group" aria-label="Réglages du son">
+    <button class="tweak" type="button" data-param="pitch"><span>Hauteur</span><strong></strong></button>
+    <button class="tweak" type="button" data-param="length"><span>Durée</span><strong></strong></button>
+    <button class="tweak" type="button" data-param="tone"><span>Timbre</span><strong></strong></button>
+  </div>
+  <button id="soundClose" type="button">Fermer</button>
+</dialog>
+<script src="zik.js?v=7"></script>
 </body>
 </html>

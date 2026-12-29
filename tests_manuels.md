@@ -47,3 +47,5 @@
 38. iPhone, Zik onglet Patterns : programmer des pas, jouer en changeant le BPM, enregistrer sous un nom avec REC, fermer Safari, rouvrir, recharger le pattern, le supprimer ; clavier sans zoom.
 
 39. iPhone, Zik Kick : entendre le kick au haut-parleur et au casque, ses trois boutons, sa boucle, un pattern kick + caisse claire enregistre puis recharge.
+
+40. Zik, onglet Patterns : appui long sur le nom d'un instrument (iPhone) et clic droit (PC) ouvrent les réglages du son, sans sélection de texte ni menu du navigateur ; « Fermer » revient au pattern.
