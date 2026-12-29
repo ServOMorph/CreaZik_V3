@@ -516,10 +516,6 @@
     if (!playlist) return;
     const active = song ? playing : selected;
     $('playlistTitle').textContent = playlist.title;
-    $('songPlay').setAttribute('aria-pressed', String(Boolean(song)));
-    $('songPlay').setAttribute('aria-label', song ? 'Arrêter la playlist' : 'Jouer la playlist');
-    $('songPlay').disabled = !playlist.blocks.length;
-    $('songPlay').querySelector('small').textContent = song ? 'Stop' : 'Jouer';
     const list = $('blocks');
     list.textContent = '';
     playlist.blocks.forEach((block, i) => {
@@ -613,12 +609,6 @@
     deselect();
     playlist = null;
     persist();
-    renderPlaylist();
-  });
-  $('songPlay').addEventListener('click', () => {
-    disarm();
-    if (song) return stop();
-    start({bars: playlist.blocks});
     renderPlaylist();
   });
   $('songNew').addEventListener('click', () => openPlaylist({title: 'Ma playlist', blocks: []}));

@@ -230,7 +230,7 @@ def test_playlist_is_shown_played_and_edited(url):
         labels = [t.split(". ")[1] for t in page.locator(".block").all_inner_texts()]
         assert labels == ["Intro", "Rythme", "Rythme", "Variation", "Rythme", "Rythme", "Fin"]
         page.wait_for_function("document.querySelectorAll('.block')[1].getAttribute('aria-pressed') === 'true'", timeout=10000)
-        page.wait_for_function("document.getElementById('songPlay').getAttribute('aria-pressed') === 'false'", timeout=30000)
+        page.wait_for_function("document.getElementById('playBtn').getAttribute('aria-pressed') === 'false'", timeout=30000)
         assert page.evaluate(grid) == mine
 
         page.click(".block >> nth=0")

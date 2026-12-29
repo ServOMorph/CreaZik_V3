@@ -99,11 +99,5 @@ button:disabled{opacity:.4}
 .tool .ico{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid #ffffff2a;background:#1c1c2e}
 .tool:active .ico{background:#2c2c46}
 .tool small{font-size:.65rem;opacity:.85;line-height:1.1;white-space:nowrap}
-.playlist-head .play{background:none}
-.playlist-head .play .ico{background:#2a5d86}
-.playlist-head .play[aria-pressed=true]{background:none;color:inherit}
-.playlist-head .play[aria-pressed=true] .ico{background:#ff6b9d;color:#14141f}
-.playlist-head .play .ico span{width:0;height:0;border-style:solid;border-width:8px 0 8px 13px;border-color:transparent transparent transparent currentColor}
-.playlist-head .play[aria-pressed=true] .ico span{width:14px;height:14px;border:0;background:currentColor}
 .grid.folded{flex-direction:row;justify-content:flex-end}
 .grid.folded .line,.grid.folded .head button:not(#rhythmBtn):not(#songBtn){display:none}
