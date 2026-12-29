@@ -418,3 +418,28 @@ def test_emotion_changes_the_chords_of_the_playlist(url):
         assert page.evaluate("document.documentElement.scrollWidth") <= 320
         assert not errors
         browser.close()
+
+
+def test_folded_tracks_can_be_muted_or_soloed(url):
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
+        page = browser.new_page(viewport={"width": 320, "height": 667}, bypass_csp=True)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(url)
+        silent = "[...document.querySelectorAll('.track.silent')].map(t => t.dataset.track)"
+        page.click(".mute[data-track=kick]")
+        assert page.evaluate(silent) == ["kick"]
+        page.click(".mute[data-track=kick]")
+        page.click(".solo[data-track=bass]")
+        assert page.evaluate(silent) == ["snare", "kick", "hihat", "cymbal", "perc", "pad"]
+        assert page.evaluate("[...document.querySelectorAll('.head button')].every(b => b.getBoundingClientRect().right <= innerWidth)")
+        assert 0 <= page.evaluate("document.querySelector('.fold[data-track=kick]').getBoundingClientRect().left - document.querySelector('.track[data-track=kick]').getBoundingClientRect().right") < 12
+        page.click(".fold[data-track=bass]")
+        assert not page.is_visible(".mute[data-track=bass]") and not page.is_visible(".solo[data-track=bass]")
+        page.wait_for_timeout(100)
+        page.reload()
+        assert page.get_attribute(".solo[data-track=bass]", "aria-pressed") == "true"
+        assert len(page.evaluate(silent)) == 6
+        assert not errors
+        browser.close()

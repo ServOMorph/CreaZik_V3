@@ -66,6 +66,9 @@
   const $ = id => document.getElementById(id);
   let ctx = null, master = null, noise = null;
   const volumes = {};
+  const muted = new Set();
+  const soloed = new Set();
+  const audible = name => !muted.has(name) && (!soloed.size || soloed.has(name));
   const buses = {};
 
   function audio() {
@@ -76,7 +79,7 @@
       master.connect(ctx.destination);
       for (const name of NAMES) {
         buses[name] = ctx.createGain();
-        buses[name].gain.value = volumes[name] / 100;
+        buses[name].gain.value = audible(name) ? volumes[name] / 100 : 0;
         buses[name].connect(master);
       }
       noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
@@ -420,6 +423,23 @@
     const head = document.createElement('div');
     head.className = 'head folded';
     head.append(label, config);
+    for (const [kind, set, text, title] of [['mute', muted, 'M', 'Couper'], ['solo', soloed, 'S', 'Solo']]) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = kind;
+      button.dataset.track = name;
+      button.textContent = text;
+      button.title = title;
+      button.setAttribute('aria-label', title + ' : ' + INSTRUMENTS[name].label);
+      button.setAttribute('aria-pressed', 'false');
+      button.addEventListener('click', () => {
+        disarm();
+        if (!set.delete(name)) set.add(name);
+        button.setAttribute('aria-pressed', String(set.has(name)));
+        applyMix();
+      });
+      head.appendChild(button);
+    }
     for (const [key, title, first, every, text] of FILLS) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -482,6 +502,13 @@
       return cell;
     });
   }
+  function applyMix() {
+    for (const name of NAMES) {
+      document.querySelector('.track[data-track=' + name + ']').classList.toggle('silent', !audible(name));
+      if (buses[name]) buses[name].gain.value = audible(name) ? volumes[name] / 100 : 0;
+    }
+  }
+
   function openSound(name) {
     const dialog = $('soundDialog');
     if (dialog.open) return;
@@ -544,7 +571,7 @@
           renderPlaylist();
         }
         playhead(step);
-        played.forEach(flash);
+        played.filter(audible).forEach(flash);
       }, delay));
       if (pending.length > 8) pending.shift();
       nextTime += 15 / Number(slider.value);
@@ -600,7 +627,7 @@
     volumes[name] = value;
     sliders[name].value = value;
     outputs[name].textContent = value + ' %';
-    if (buses[name]) buses[name].gain.value = value / 100;
+    if (buses[name]) buses[name].gain.value = audible(name) ? value / 100 : 0;
   }
 
   for (const name of NAMES) {
@@ -1231,6 +1258,8 @@
         current,
         open: NAMES.filter(name => !cells[name][0].parentElement.classList.contains('folded')),
         gridFolded: $('grid').classList.contains('folded'),
+        muted: [...muted],
+        soloed: [...soloed],
         mixer: !$('mixer').hidden,
         tempo: !$('tempo').hidden,
         patternName: $('patternName').value,
@@ -1260,6 +1289,12 @@
       if (Array.isArray(session.open) && session.open.includes(fold.dataset.track)) fold.click();
     }
     if (session.gridFolded) $('foldBtn').click();
+    for (const [kind, names] of [['mute', session.muted], ['solo', session.soloed]]) {
+      for (const name of Array.isArray(names) ? names : []) {
+        const button = document.querySelector('.' + kind + '[data-track="' + name + '"]');
+        if (button) button.click();
+      }
+    }
     if (session.mixer) $('mixerBtn').click();
     if (session.tempo) $('bpmBtn').click();
     $('patternName').value = session.patternName || '';
