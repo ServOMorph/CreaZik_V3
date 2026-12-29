@@ -219,6 +219,7 @@
   function setBpm(value) {
     slider.value = value;
     $('bpmValue').textContent = slider.value + ' BPM';
+    $('bpmBtn').textContent = slider.value + ' BPM';
   }
 
   const STEPS = 32;
@@ -557,7 +558,7 @@
     playlist = next;
     persist();
     if (bpm) setBpm(bpm);
-    $('songDialog').close();
+    $('filesDialog').close();
     renderPlaylist();
     if (playlist.blocks.length) start({bars: playlist.blocks});
     renderPlaylist();
@@ -618,11 +619,20 @@
   }
   renderPlaylist();
 
-  $('songBtn').addEventListener('click', () => {
-    disarm();
-    $('songDialog').showModal();
+  for (const folder of document.querySelectorAll('.folders button')) {
+    folder.addEventListener('click', () => {
+      disarm();
+      for (const other of document.querySelectorAll('.folders button')) {
+        other.setAttribute('aria-pressed', String(other === folder));
+        $(other.dataset.folder).hidden = other !== folder;
+      }
+    });
+  }
+  $('bpmBtn').addEventListener('click', () => {
+    const open = $('tempo').hidden;
+    $('tempo').hidden = !open;
+    $('bpmBtn').setAttribute('aria-expanded', String(open));
   });
-  $('songClose').addEventListener('click', () => $('songDialog').close());
 
   function readPatterns() {
     const list = JSON.parse(localStorage.getItem(STORE) || '[]');

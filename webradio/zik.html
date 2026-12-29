@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0b14">
 <title>Zik</title>
-<link rel="stylesheet" href="zik.css?v=27">
+<link rel="stylesheet" href="zik.css?v=28">
 </head>
 <body class="zik">
 <header>
@@ -17,11 +17,17 @@
     <div class="row toolbar">
       <button id="playBtn" class="play" type="button" aria-pressed="false" aria-label="Jouer le pattern"><span></span></button>
       <button id="foldBtn" type="button" aria-expanded="true" aria-controls="grid">Pattern</button>
-      <button id="songBtn" type="button">Playlist</button>
       <button id="mixerBtn" type="button" aria-expanded="false" aria-controls="mixer">Mixer</button>
       <button id="filesBtn" type="button">Charger / Sav</button>
       <button id="clearBtn" type="button">Effacer</button>
+      <button id="bpmBtn" type="button" aria-expanded="false" aria-controls="tempo"></button>
     </div>
+    <section id="tempo" class="tempo" hidden aria-label="Tempo">
+      <button id="bpmDown" type="button" aria-label="Ralentir">−</button>
+      <output id="bpmValue" for="bpm"></output>
+      <input id="bpm" type="range" min="40" max="240" value="90" aria-label="Tempo en BPM">
+      <button id="bpmUp" type="button" aria-label="Accélérer">+</button>
+    </section>
     <div id="grid" class="grid" role="group" aria-label="Pas du pattern"></div>
     <section id="playlist" class="playlist" aria-label="Playlist" hidden>
       <div class="playlist-head">
@@ -42,12 +48,6 @@
     <div id="mixer" class="mixer" role="group" aria-label="Volume des pistes" hidden></div>
   </section>
 
-  <section class="tempo" aria-label="Tempo">
-    <button id="bpmDown" type="button" aria-label="Ralentir">−</button>
-    <output id="bpmValue" for="bpm"></output>
-    <input id="bpm" type="range" min="40" max="240" value="90" aria-label="Tempo en BPM">
-    <button id="bpmUp" type="button" aria-label="Accélérer">+</button>
-  </section>
 </main>
 <dialog id="soundDialog" class="sound-dialog" aria-labelledby="soundTitle">
   <h2 id="soundTitle"></h2>
@@ -58,22 +58,26 @@
   </div>
   <button id="soundClose" type="button">Fermer</button>
 </dialog>
-<dialog id="songDialog" class="sound-dialog" aria-labelledby="songTitle">
-  <h2 id="songTitle">Playlist</h2>
-  <ul id="songs" class="rhythms songs"></ul>
-  <button id="songNew" type="button">Nouvelle playlist vide</button>
-  <button id="songClose" type="button" autofocus>Fermer</button>
-</dialog>
 <dialog id="filesDialog" class="sound-dialog" aria-labelledby="filesTitle">
-  <h2 id="filesTitle">Patterns</h2>
-  <form id="saveForm" class="row" autocomplete="off">
-    <input id="patternName" type="text" maxlength="30" placeholder="Nom du pattern" aria-label="Nom du pattern">
-    <button id="recBtn" class="rec" type="submit">REC</button>
-  </form>
-  <p id="message" class="message" role="status" aria-live="polite"></p>
-  <ul id="patterns" class="patterns" aria-label="Patterns enregistrés"></ul>
+  <h2 id="filesTitle">Charger / Sav</h2>
+  <div class="row folders" role="group" aria-label="Choisir un dossier">
+    <button type="button" data-folder="myFolder" aria-pressed="true">Mes créations</button>
+    <button type="button" data-folder="aiFolder" aria-pressed="false">Créations IA</button>
+  </div>
+  <div id="myFolder" class="folder">
+    <form id="saveForm" class="row" autocomplete="off">
+      <input id="patternName" type="text" maxlength="30" placeholder="Nom du pattern" aria-label="Nom du pattern">
+      <button id="recBtn" class="rec" type="submit">REC</button>
+    </form>
+    <p id="message" class="message" role="status" aria-live="polite"></p>
+    <ul id="patterns" class="patterns" aria-label="Patterns enregistrés"></ul>
+    <button id="songNew" type="button">Nouvelle playlist vide</button>
+  </div>
+  <div id="aiFolder" class="folder" hidden>
+    <ul id="songs" class="rhythms songs" aria-label="Rythmes créés par l'IA"></ul>
+  </div>
   <button id="filesClose" type="button" autofocus>Fermer</button>
 </dialog>
-<script src="zik.js?v=27"></script>
+<script src="zik.js?v=28"></script>
 </body>
 </html>

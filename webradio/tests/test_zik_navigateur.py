@@ -39,6 +39,7 @@ def test_pattern_is_programmed_played_saved_and_reloaded(url):
                 " && l.lastElementChild.getBoundingClientRect().right <= innerWidth)")
         for i in (0, 4, 6):
             cells.nth(i).click()
+        page.click("#bpmBtn")
         page.fill("#bpm", "120")
         page.evaluate("window.starts.length = 0")
         page.click("#playBtn")
@@ -197,17 +198,19 @@ def test_playlist_is_shown_played_and_edited(url):
         mine = page.evaluate(grid)
         assert not page.is_visible("#playlist")
         assert page.evaluate("document.querySelector('.toolbar').compareDocumentPosition(document.getElementById('grid')) & Node.DOCUMENT_POSITION_FOLLOWING")
-        page.click("#songBtn")
+        page.click("#filesBtn")
+        assert not page.is_visible("#songs")
+        page.click("[data-folder=aiFolder]")
         assert page.locator("#songs button").count() == 15
         for i in range(15):
             page.locator("#songs button").nth(i).click()
             assert page.locator(".block").count() == 5
             page.click("#playBtn")
-            page.click("#songBtn")
-        page.click("#songClose")
+            page.click("#filesBtn")
+        page.click("#filesClose")
         page.click("#playlistClose")
         page.click("#playlistClose")
-        page.click("#songBtn")
+        page.click("#filesBtn")
         page.click("#songs >> text=Drum and bass")
         assert page.is_visible("#playlist")
         labels = [t.split(". ")[1] for t in page.locator(".block").all_inner_texts()]
@@ -242,7 +245,10 @@ def test_playlist_is_shown_played_and_edited(url):
         assert page.evaluate(grid) == edited
         page.click("#foldBtn")
         assert not page.is_visible(".line >> nth=0") and not page.is_visible(".track >> nth=0")
-        assert page.is_visible("#songBtn") and page.locator("#rhythmBtn").count() == 0
+        assert page.locator("#songBtn, #rhythmBtn").count() == 0
+        assert not page.is_visible("#tempo")
+        page.click("#bpmBtn")
+        assert page.is_visible("#tempo")
         assert page.evaluate("document.querySelector('.toolbar').getBoundingClientRect().bottom <= document.getElementById('playlist').getBoundingClientRect().top")
         page.click("#foldBtn")
         assert page.is_visible(".line >> nth=0")
