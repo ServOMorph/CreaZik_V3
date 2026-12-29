@@ -18,14 +18,30 @@
         tone: [['Rond', 0], ['Net', 0.25], ['Claquant', 0.6]],
       },
     },
+    hihat: {
+      label: 'Hi-hat',
+      params: {
+        pitch: [['Grave', 300], ['Médium', 400], ['Aigu', 540]],
+        length: [['Court', 0.04], ['Moyen', 0.09], ['Ouvert', 0.3]],
+        tone: [['Mat', 5000], ['Clair', 7000], ['Brillant', 9500]],
+      },
+    },
+    cymbal: {
+      label: 'Cymbale',
+      params: {
+        pitch: [['Grave', 210], ['Médium', 300], ['Aiguë', 420]],
+        length: [['Courte', 0.8], ['Moyenne', 1.5], ['Longue', 2.8]],
+        tone: [['Mate', 2500], ['Claire', 4500], ['Brillante', 7000]],
+      },
+    },
   };
   const NAMES = Object.keys(INSTRUMENTS);
-  const settings = {snare: {pitch: 1, length: 1, tone: 1}, kick: {pitch: 1, length: 1, tone: 1}};
+  const settings = Object.fromEntries(NAMES.map(name => [name, {pitch: 1, length: 1, tone: 1}]));
   let current = 'snare';
   let armed = null;
   const $ = id => document.getElementById(id);
   let ctx = null, master = null, noise = null;
-  const volumes = {snare: 100, kick: 100};
+  const volumes = {};
   const buses = {};
 
   function audio() {
@@ -34,7 +50,7 @@
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       master = ctx.createDynamicsCompressor();
       master.connect(ctx.destination);
-      for (const name of Object.keys(volumes)) {
+      for (const name of NAMES) {
         buses[name] = ctx.createGain();
         buses[name].gain.value = volumes[name] / 100;
         buses[name].connect(master);
@@ -112,7 +128,46 @@
     }
   }
 
-  const VOICES = {snare, kick};
+  function metal(instrument, t, ratios, noisePeak) {
+    const freq = value(instrument, 'pitch');
+    const length = value(instrument, 'length');
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.value = value(instrument, 'tone');
+    filter.connect(envelope(instrument, t, 1, length));
+
+    for (const ratio of ratios) {
+      const osc = ctx.createOscillator();
+      osc.type = 'square';
+      osc.frequency.value = freq * ratio;
+      const level = ctx.createGain();
+      level.gain.value = 0.2;
+      osc.connect(level);
+      level.connect(filter);
+      osc.start(t);
+      osc.stop(t + length);
+    }
+
+    const source = ctx.createBufferSource();
+    source.buffer = noise;
+    source.loop = true;
+    const level = ctx.createGain();
+    level.gain.value = noisePeak;
+    source.connect(level);
+    level.connect(filter);
+    source.start(t);
+    source.stop(t + length);
+  }
+
+  function hihat(t) {
+    metal('hihat', t, [1, 1.48, 1.8, 2.55, 2.63, 3.9], 0.4);
+  }
+
+  function cymbal(t) {
+    metal('cymbal', t, [1, 1.34, 1.72, 2.19, 2.83, 3.51, 4.27], 0.7);
+  }
+
+  const VOICES = {snare, kick, hihat, cymbal};
 
   function hit() {
     audio();
@@ -167,7 +222,7 @@
 
   const STEPS = 16;
   const STORE = 'zik.patterns';
-  const tracks = {snare: new Array(STEPS).fill(false), kick: new Array(STEPS).fill(false)};
+  const tracks = Object.fromEntries(NAMES.map(name => [name, new Array(STEPS).fill(false)]));
   const cells = {};
   for (const name of NAMES) {
     const label = document.createElement('button');
@@ -304,6 +359,7 @@
   }
 
   for (const name of NAMES) {
+    volumes[name] = 100;
     const row = document.createElement('label');
     const title = document.createElement('span');
     title.textContent = INSTRUMENTS[name].label;

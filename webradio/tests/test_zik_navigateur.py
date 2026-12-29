@@ -154,3 +154,34 @@ def test_kick_has_its_own_track_and_old_patterns_still_load(url):
         assert "Aiguë" in page.inner_text("#soundDialog")
         assert not errors
         browser.close()
+
+
+def test_hihat_and_cymbal_have_their_own_tracks(url):
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
+        page = browser.new_page(viewport={"width": 320, "height": 667}, bypass_csp=True)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.add_init_script(
+            "window.tones = []; const s = OscillatorNode.prototype.start;"
+            "OscillatorNode.prototype.start = function (t) { window.tones.push(this.type); return s.call(this, t); };")
+        page.goto(url)
+        for track in ("hihat", "cymbal"):
+            page.evaluate("window.tones.length = 0")
+            page.click(f".listen[data-track={track}]")
+            assert "square" in page.evaluate("window.tones")
+            page.locator(f".cell[data-track={track}]").nth(2).click()
+        page.click("#mixerBtn")
+        assert page.locator(".mixer input").count() == 4
+        assert page.evaluate("document.documentElement.scrollWidth") <= 320
+        page.click("#filesBtn")
+        page.fill("#patternName", "metal")
+        page.click("#recBtn")
+        page.click("#filesClose")
+        page.click("#clearBtn")
+        page.click("#filesBtn")
+        page.click(".patterns .load")
+        for track in ("hihat", "cymbal"):
+            assert page.locator(f".cell[data-track={track}]").nth(2).get_attribute("aria-pressed") == "true"
+        assert not errors
+        browser.close()

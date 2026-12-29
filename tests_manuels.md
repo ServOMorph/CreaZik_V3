@@ -53,3 +53,5 @@
 41. iPhone, Zik Patterns : bouton play/stop, curseurs du Mixer (volume de chaque piste pendant la lecture), fenêtre Charger / Sav (REC, chargement, clavier), curseur BPM compact utilisable au doigt.
 
 42. iPhone, Zik fenêtre Réglages : tourner chaque bouton au doigt (3 positions) et le toucher pour passer à la suivante, sans que la page bouge.
+
+43. iPhone, Zik Hi-hat et Cymbale : écoute au haut-parleur et au casque, les trois réglages de chacun, lecture d'un pattern à quatre pistes, pas de coupure ni saturation.
