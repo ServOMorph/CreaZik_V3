@@ -188,7 +188,28 @@
     });
     const line = document.createElement('div');
     line.className = 'line';
-    $('grid').append(label, line);
+    const listen = document.createElement('button');
+    listen.type = 'button';
+    listen.className = 'listen';
+    listen.dataset.track = name;
+    listen.setAttribute('aria-label', 'Écouter : ' + INSTRUMENTS[name].label);
+    listen.appendChild(document.createElement('span'));
+    listen.addEventListener('click', () => {
+      select(name);
+      audio();
+      VOICES[name](ctx.currentTime);
+    });
+    const config = document.createElement('button');
+    config.type = 'button';
+    config.className = 'config';
+    config.dataset.track = name;
+    config.textContent = 'Réglages';
+    config.setAttribute('aria-label', 'Réglages du son : ' + INSTRUMENTS[name].label);
+    config.addEventListener('click', () => openSound(name));
+    const head = document.createElement('div');
+    head.className = 'head';
+    head.append(label, listen, config);
+    $('grid').append(head, line);
     cells[name] = Array.from({length: STEPS}, (_, i) => {
       const cell = document.createElement('button');
       cell.type = 'button';
