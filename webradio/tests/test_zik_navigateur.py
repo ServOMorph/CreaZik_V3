@@ -145,6 +145,8 @@ def test_kick_has_its_own_track_and_old_patterns_still_load(url):
         page.evaluate("window.tones.length = 0")
         page.click("#playBtn")
         page.wait_for_function("window.tones.includes('sine') && window.tones.includes('triangle')")
+        page.wait_for_function("document.querySelector('.track[data-track=kick]').getAnimations().length > 0")
+        assert page.evaluate("document.querySelector('.track[data-track=pad]').getAnimations().length") == 0
         page.click("#playBtn")
 
         page.click("#mixerBtn")

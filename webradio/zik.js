@@ -466,6 +466,12 @@
     showSteps();
   }
 
+  function flash(name) {
+    document.querySelector('.track[data-track=' + name + ']').animate(
+      [{background: '#ffd166', borderColor: '#ffd166', color: '#14141f', transform: 'scale(1.08)'}, {transform: 'scale(1)'}],
+      {duration: 220, easing: 'ease-out'});
+  }
+
   function schedule() {
     while (nextTime < ctx.currentTime + 0.1) {
       const step = beat % STEPS;
@@ -478,7 +484,8 @@
         return;
       }
       const grid = bar ? bar.grid : tracks;
-      for (const name of NAMES) if (grid[name][step]) VOICES[name](nextTime);
+      const played = NAMES.filter(name => grid[name][step]);
+      for (const name of played) VOICES[name](nextTime);
       pending.push(setTimeout(() => {
         if (bar && step === 0) {
           playing = index;
@@ -486,6 +493,7 @@
           renderPlaylist();
         }
         playhead(step);
+        played.forEach(flash);
       }, delay));
       if (pending.length > 8) pending.shift();
       nextTime += 15 / Number(slider.value);
