@@ -100,7 +100,7 @@ button:disabled{opacity:.4}
 .playlist-head .play[aria-pressed=true] .ico{background:#ff6b9d;color:#14141f}
 .playlist-head .play .ico span{width:0;height:0;border-style:solid;border-width:8px 0 8px 13px;border-color:transparent transparent transparent currentColor}
 .playlist-head .play[aria-pressed=true] .ico span{width:14px;height:14px;border:0;background:currentColor}
-.grid.folded .line,.grid.folded .head:not(:first-child){display:none}
+.grid.folded{display:none}
 .tempo[hidden],.folder[hidden]{display:none}
 .folder{display:flex;flex-direction:column;gap:10px}
 .folders button{flex:1;padding:0 6px}
