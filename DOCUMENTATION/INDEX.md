@@ -25,3 +25,4 @@
 | [Zik : bibliothèques et samples](zik/bibliotheques-et-samples.md) | Licences, compatibilité CSP et verdicts ; banques CC0. |
 | [Zik : iOS, export et MIDI](zik/ios-export-midi.md) | Contraintes Safari, sauvegarde, export WAV, MIDI. |
 | [Zik : recommandations](zik/recommandations.md) | Évolutions priorisées avec effort estimé. |
+| [Zik : écriture des mélodies et harmonies](zik/ecriture-melodies-harmonies.md) | Méthode recommandée, comparaison, format de données des accords et notes, étapes. |
