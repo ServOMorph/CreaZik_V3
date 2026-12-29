@@ -248,6 +248,7 @@ def test_playlist_is_shown_played_and_edited(url):
             page.click("#playBtn")
             assert page.inner_text(".block[aria-pressed=true]") == "2. Rythme"
             assert page.locator(".cell[data-track=bass][aria-pressed=true]").count() > 0
+            assert page.locator(".cell[data-track=perc][aria-pressed=true]").count() > 0
             page.click("#filesBtn")
         page.click("#filesClose")
         page.click("#playlistClose")

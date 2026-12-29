@@ -77,3 +77,5 @@
 53. iPhone, Zik : patterns de 64 pas (4 lignes, cases touchables) ; dans la playlist Intro, Variation et Fin à 32 pas, Rythme à 64 ; enchaînements justes à l'oreille.
 
 54. iPhone, Zik émotions : sur un rythme chargé, changer l'émotion dans la liste pendant la lecture ; juger à l'oreille les dix grilles d'accords, et le niveau de la nappe.
+
+55. iPhone, Zik : écouter la percussion des 15 rythmes (recharger chaque rythme depuis « Créations IA »).
