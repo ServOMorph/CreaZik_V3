@@ -322,6 +322,7 @@
     slider.value = value;
     $('bpmValue').textContent = slider.value + ' BPM';
     $('bpmBtn').querySelector('small').textContent = slider.value;
+    if (playlist) persist();
   }
 
   const STEPS = 32;
@@ -560,6 +561,7 @@
     if (song) stop();
     say('');
     renderPatterns();
+    renderPlaylists();
     $('filesDialog').showModal();
   });
   $('filesClose').addEventListener('click', () => $('filesDialog').close());
@@ -592,6 +594,8 @@
   }
 
   const SONG_STORE = 'zik.playlist';
+  const LIST_STORE = 'zik.playlists';
+  const DRAFT = 'Brouillon';
 
   function copy(grid) {
     return Object.fromEntries(NAMES.map(name => [name, Array.from({length: STEPS}, (_, i) => Boolean(grid[name]) && grid[name][i % (grid[name].length <= 16 ? 16 : STEPS)] === true)]));
@@ -614,11 +618,86 @@
 
   function persist() {
     try {
-      if (playlist) localStorage.setItem(SONG_STORE, JSON.stringify(playlist));
+      if (playlist) localStorage.setItem(SONG_STORE, JSON.stringify(snapshot(playlist)));
       else localStorage.removeItem(SONG_STORE);
     } catch (e) {
       $('songMessage').textContent = 'Playlist non enregistrée sur ce téléphone.';
     }
+  }
+
+  function snapshot(list) {
+    return {...list, bpm: Number(slider.value), settings, volumes};
+  }
+
+  function parsePlaylist(stored) {
+    if (!stored || typeof stored.title !== 'string' || !Array.isArray(stored.blocks)) return null;
+    return {...stored, blocks: stored.blocks.filter(b => b && b.grid).map(b => ({label: String(b.label), grid: copy(b.grid)}))};
+  }
+
+  function readPlaylists() {
+    return JSON.parse(localStorage.getItem(LIST_STORE) || '[]').map(parsePlaylist).filter(Boolean);
+  }
+
+  function upsertPlaylist(entry) {
+    const list = readPlaylists();
+    const index = list.findIndex(p => p.title === entry.title);
+    if (index >= 0) list[index] = entry;
+    else list.push(entry);
+    localStorage.setItem(LIST_STORE, JSON.stringify(list));
+  }
+
+  function freeName(base) {
+    let titles = [];
+    try {
+      titles = readPlaylists().map(p => p.title);
+    } catch (e) {
+      titles = [];
+    }
+    if (base && !titles.includes(base)) return base;
+    let number = base ? 2 : 1;
+    while (titles.includes((base || 'Playlist') + ' ' + number)) number++;
+    return (base || 'Playlist') + ' ' + number;
+  }
+
+  function blank() {
+    return {title: freeName(''), blocks: []};
+  }
+
+  function keepDraft(current) {
+    if (!current || !current.blocks.length) return true;
+    const content = JSON.stringify(current.blocks);
+    const preset = PRESETS.find(p => p.name === current.title);
+    if (preset && JSON.stringify(presetSong(preset).blocks) === content) return true;
+    try {
+      const saved = readPlaylists().find(p => p.title === current.saved);
+      if (saved && JSON.stringify(saved.blocks) === content) return true;
+      const {saved: _, ...rest} = current;
+      upsertPlaylist({...rest, title: DRAFT});
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function savePlaylist() {
+    disarm();
+    if (!playlist.blocks.length) {
+      $('songMessage').textContent = 'Playlist vide : ajoutez un bloc.';
+      return;
+    }
+    const title = playlist.saved || freeName(playlist.title === DRAFT ? '' : playlist.title);
+    try {
+      playlist.title = title;
+      playlist.saved = title;
+      upsertPlaylist(snapshot(playlist));
+    } catch (e) {
+      delete playlist.saved;
+      $('songMessage').textContent = 'Enregistrement impossible sur ce téléphone.';
+      return;
+    }
+    persist();
+    renderPlaylist();
+    $('songMessage').textContent = 'Playlist « ' + title + ' » enregistrée.';
   }
 
   function sync() {
@@ -648,6 +727,8 @@
       button.addEventListener('click', () => choose(i));
       list.appendChild(button);
     });
+    document.querySelector('.block-actions').hidden = Boolean(song) || selected < 0;
+    $('blockAdd').disabled = Boolean(song);
     $('blockCopy').disabled = $('blockRemove').disabled = Boolean(song) || selected < 0;
     $('blockLeft').disabled = Boolean(song) || selected <= 0;
     $('blockRight').disabled = Boolean(song) || selected < 0 || selected >= playlist.blocks.length - 1;
@@ -696,6 +777,7 @@
   function openPlaylist(next, bpm) {
     stop();
     deselect();
+    keepDraft(playlist);
     playlist = next;
     persist();
     if (bpm) setBpm(bpm);
@@ -738,7 +820,8 @@
     start({bars: playlist.blocks});
     renderPlaylist();
   });
-  $('songNew').addEventListener('click', () => openPlaylist({title: 'Ma playlist', blocks: []}));
+  $('songNew').addEventListener('click', () => openPlaylist(blank()));
+  $('songSave').addEventListener('click', savePlaylist);
 
   for (const preset of PRESETS) {
     const item = document.createElement('li');
@@ -750,14 +833,15 @@
     $('songs').appendChild(item);
   }
 
+  let previous = null;
   try {
-    const stored = JSON.parse(localStorage.getItem(SONG_STORE));
-    if (stored && typeof stored.title === 'string' && Array.isArray(stored.blocks)) {
-      playlist = {title: stored.title, blocks: stored.blocks.filter(b => b && b.grid).map(b => ({label: String(b.label), grid: copy(b.grid)}))};
-    }
+    previous = parsePlaylist(JSON.parse(localStorage.getItem(SONG_STORE)));
   } catch (e) {
-    playlist = null;
+    previous = null;
   }
+  playlist = keepDraft(previous) ? blank() : previous;
+  persist();
+  window.addEventListener('pagehide', persist);
   renderPlaylist();
 
   for (const folder of document.querySelectorAll('.folders button')) {
@@ -806,11 +890,7 @@
     armed = null;
   }
 
-  function loadPattern(pattern) {
-    deselect();
-    const saved = pattern.tracks || {snare: pattern.steps};
-    const sounds = pattern.tracks ? pattern.settings : {snare: pattern.settings};
-    fill(copy(saved));
+  function applySounds(sounds, levels) {
     for (const name of NAMES) {
       for (const param of Object.keys(settings[name])) {
         const index = sounds && sounds[name] && sounds[name][param];
@@ -818,14 +898,65 @@
       }
     }
     for (const name of NAMES) {
-      const volume = pattern.volumes && pattern.volumes[name];
+      const volume = levels && levels[name];
       setVolume(name, Number.isFinite(volume) ? Math.min(100, Math.max(0, volume)) : 100);
     }
+  }
+
+  function loadPattern(pattern) {
+    deselect();
+    const saved = pattern.tracks || {snare: pattern.steps};
+    const sounds = pattern.tracks ? pattern.settings : {snare: pattern.settings};
+    fill(copy(saved));
+    applySounds(sounds, pattern.volumes);
     showSettings();
     showSteps();
     if (pattern.bpm) setBpm(pattern.bpm);
     $('patternName').value = pattern.name;
     $('filesDialog').close();
+  }
+
+  function renderPlaylists() {
+    const list = $('playlists');
+    list.textContent = '';
+    let saved = [];
+    try {
+      saved = readPlaylists();
+    } catch (e) {
+      say('Playlists illisibles sur ce téléphone.');
+    }
+    for (const entry of saved) {
+      const item = document.createElement('li');
+      const load = document.createElement('button');
+      load.type = 'button';
+      load.className = 'load';
+      load.textContent = 'Playlist : ' + entry.title;
+      load.addEventListener('click', () => {
+        disarm();
+        applySounds(entry.settings, entry.volumes);
+        showSettings();
+        const next = {title: entry.title, blocks: entry.blocks};
+        if (entry.title !== DRAFT) next.saved = entry.title;
+        openPlaylist(next, entry.bpm);
+      });
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'remove';
+      remove.textContent = 'Supprimer';
+      remove.addEventListener('click', () => {
+        if (!confirmTwice(remove, 'Confirmer')) return;
+        try {
+          localStorage.setItem(LIST_STORE, JSON.stringify(readPlaylists().filter(p => p.title !== entry.title)));
+          if (playlist && playlist.saved === entry.title) delete playlist.saved;
+          say('Playlist « ' + entry.title + ' » supprimée.');
+        } catch (e) {
+          say('Suppression impossible sur ce téléphone.');
+        }
+        renderPlaylists();
+      });
+      item.append(load, remove);
+      list.appendChild(item);
+    }
   }
 
   function renderPatterns() {

@@ -96,7 +96,8 @@ button:disabled{opacity:.4}
 .blocks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 .blocks button{min-height:38px;padding:2px;border-radius:8px;font-size:.72rem;overflow:hidden;overflow-wrap:anywhere}
 .blocks .block[aria-pressed=true]{background:#ff6b9d;border-color:#ff6b9d;color:#14141f;font-weight:700}
-.block-actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.block-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.block-actions[hidden],.blocks:empty,.patterns:empty{display:none}
 .tool{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;min-height:0;padding:0;border:0;background:none;border-radius:0}
 .tool:active{background:none}
 .tool .ico{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid #ffffff2a;background:#1c1c2e}

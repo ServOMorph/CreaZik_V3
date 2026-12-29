@@ -215,7 +215,7 @@ def test_playlist_is_shown_played_and_edited(url):
         grid = "[...document.querySelectorAll('.cell')].map(c => c.getAttribute('aria-pressed')).join()"
         page.locator(".cell[data-track=cymbal]").nth(3).click()
         mine = page.evaluate(grid)
-        assert not page.is_visible("#playlist")
+        assert page.is_visible("#playlist") and page.locator(".block").count() == 0
         assert page.evaluate("document.querySelector('.toolbar').compareDocumentPosition(document.getElementById('grid')) & Node.DOCUMENT_POSITION_FOLLOWING")
         page.click("#filesBtn")
         assert not page.is_visible("#songs")
@@ -262,8 +262,20 @@ def test_playlist_is_shown_played_and_edited(url):
         assert page.locator(".block").count() == 6
         assert page.evaluate("document.documentElement.scrollWidth") <= 320
 
+        page.click("#songSave")
+        assert "enregistrée" in page.inner_text("#songMessage")
+        page.click("#blockAdd")
         page.reload()
+        assert page.locator(".block").count() == 0
+        page.click("#filesBtn")
+        assert page.locator("#playlists li").count() == 2
+        page.click("#playlists >> text=Brouillon")
+        assert page.locator(".block").count() == 7
+        page.click("#songPlay")
+        page.click("#filesBtn")
+        page.click("#playlists >> text=Drum and bass")
         assert page.locator(".block").count() == 6
+        page.click("#songPlay")
         page.click(".block >> nth=1")
         assert page.evaluate(grid) == edited
         page.click("#foldBtn")
