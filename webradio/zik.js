@@ -371,7 +371,7 @@
     config.setAttribute('aria-label', 'Réglages du son : ' + INSTRUMENTS[name].label);
     config.addEventListener('click', () => openSound(name));
     const head = document.createElement('div');
-    head.className = 'head';
+    head.className = 'head folded';
     head.append(label, config);
     for (const [key, title, first, every, text] of FILLS) {
       const button = document.createElement('button');
@@ -413,7 +413,9 @@
     fold.setAttribute('aria-expanded', 'false');
     fold.innerHTML = CHEVRON;
     fold.addEventListener('click', () => {
-      fold.setAttribute('aria-expanded', String(!line.classList.toggle('folded')));
+      const folded = line.classList.toggle('folded');
+      head.classList.toggle('folded', folded);
+      fold.setAttribute('aria-expanded', String(!folded));
     });
     head.appendChild(fold);
     $('grid').append(head, line);

@@ -83,7 +83,7 @@ input[type=range]{width:100%;height:36px;accent-color:#ff6b9d}
 .head .fold[aria-expanded=true] svg{transform:rotate(180deg)}
 .head .fold+.play{margin-left:0}
 .head:not(:first-child) .fold{margin-right:43px}
-.line.folded{display:none}
+.line.folded,.head.folded .config,.head.folded .fill,.head.folded .clear{display:none}
 @media (max-width:350px){.head{gap:2px}.head .track{min-width:6em;padding:0 4px;font-size:.72rem}.head .config,.head .fill,.head .clear,.head .fold{width:24px}.head .clear{margin-left:4px}.head .play{width:32px}.head:not(:first-child) .fold{margin-right:34px}}
 .head .fill{font-size:.65rem;font-weight:700}
 .rhythms{list-style:none;margin:0;padding:0;max-height:55vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
