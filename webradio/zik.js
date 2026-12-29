@@ -25,6 +25,8 @@
   let armed = null;
   const $ = id => document.getElementById(id);
   let ctx = null, master = null, noise = null;
+  const volumes = {snare: 100, kick: 100};
+  const buses = {};
 
   function audio() {
     if (!ctx) {
@@ -32,6 +34,11 @@
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       master = ctx.createDynamicsCompressor();
       master.connect(ctx.destination);
+      for (const name of Object.keys(volumes)) {
+        buses[name] = ctx.createGain();
+        buses[name].gain.value = volumes[name] / 100;
+        buses[name].connect(master);
+      }
       noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
       const data = noise.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -40,11 +47,11 @@
     return ctx;
   }
 
-  function envelope(t, peak, duration) {
+  function envelope(instrument, t, peak, duration) {
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(peak, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
-    gain.connect(master);
+    gain.connect(buses[instrument]);
     return gain;
   }
 
@@ -62,7 +69,7 @@
       osc.type = type;
       osc.frequency.setValueAtTime(freq * ratio * 4, t);
       osc.frequency.exponentialRampToValueAtTime(freq * ratio, t + 0.08);
-      osc.connect(envelope(t, peak, length));
+      osc.connect(envelope('kick', t, peak, length));
       osc.start(t);
       osc.stop(t + length);
     }
@@ -74,7 +81,7 @@
     filter.type = 'lowpass';
     filter.frequency.value = 4000;
     source.connect(filter);
-    filter.connect(envelope(t, click, 0.025));
+    filter.connect(envelope('kick', t, click, 0.025));
     source.start(t);
     source.stop(t + 0.03);
   }
@@ -90,7 +97,7 @@
     filter.type = 'highpass';
     filter.frequency.value = cutoff;
     source.connect(filter);
-    filter.connect(envelope(t, 0.8, length));
+    filter.connect(envelope('snare', t, 0.8, length));
     source.start(t);
     source.stop(t + length);
 
@@ -99,7 +106,7 @@
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(freq * ratio * 1.6, t);
       osc.frequency.exponentialRampToValueAtTime(freq * ratio, t + 0.03);
-      osc.connect(envelope(t, peak, length * 0.6));
+      osc.connect(envelope('snare', t, peak, length * 0.6));
       osc.start(t);
       osc.stop(t + length);
     }
@@ -151,7 +158,7 @@
   const STORE = 'zik.patterns';
   const MODES = {
     loop: {button: 'loopBtn', idle: 'Lancer la boucle', busy: 'Arrêter la boucle'},
-    pattern: {button: 'playBtn', idle: 'Jouer le pattern', busy: 'Arrêter le pattern'},
+    pattern: {button: 'playBtn', idle: 'Jouer le pattern', busy: 'Arrêter le pattern', icon: true},
   };
   const tracks = {snare: new Array(STEPS).fill(false), kick: new Array(STEPS).fill(false)};
   const cells = {};
@@ -253,6 +260,14 @@
     }
   }
 
+  function showButton(pressed) {
+    const {button, idle, busy, icon} = MODES[mode];
+    const text = pressed ? busy : idle;
+    $(button).setAttribute('aria-pressed', String(pressed));
+    if (icon) $(button).setAttribute('aria-label', text);
+    else $(button).textContent = text;
+  }
+
   function stop() {
     if (!timer) return;
     clearInterval(timer);
@@ -261,8 +276,7 @@
     pending = [];
     light(null);
     playhead(-1);
-    $(MODES[mode].button).setAttribute('aria-pressed', 'false');
-    $(MODES[mode].button).textContent = MODES[mode].idle;
+    showButton(false);
     mode = null;
   }
 
@@ -274,9 +288,52 @@
     nextTime = ctx.currentTime + 0.05;
     timer = setInterval(schedule, 25);
     schedule();
-    $(MODES[mode].button).setAttribute('aria-pressed', 'true');
-    $(MODES[mode].button).textContent = MODES[mode].busy;
+    showButton(true);
   }
+
+  const sliders = {};
+  const outputs = {};
+
+  function setVolume(name, value) {
+    volumes[name] = value;
+    sliders[name].value = value;
+    outputs[name].textContent = value + ' %';
+    if (buses[name]) buses[name].gain.value = value / 100;
+  }
+
+  for (const name of NAMES) {
+    const row = document.createElement('label');
+    const title = document.createElement('span');
+    title.textContent = INSTRUMENTS[name].label;
+    const input = document.createElement('input');
+    input.type = 'range';
+    input.min = 0;
+    input.max = 100;
+    input.step = 5;
+    input.dataset.track = name;
+    const output = document.createElement('output');
+    input.addEventListener('input', () => setVolume(name, Number(input.value)));
+    input.addEventListener('change', () => { if (!timer) { audio(); VOICES[name](ctx.currentTime); } });
+    row.append(title, input, output);
+    $('mixer').appendChild(row);
+    sliders[name] = input;
+    outputs[name] = output;
+    setVolume(name, volumes[name]);
+  }
+
+  $('mixerBtn').addEventListener('click', () => {
+    const open = $('mixer').hidden;
+    $('mixer').hidden = !open;
+    $('mixerBtn').setAttribute('aria-expanded', String(open));
+  });
+
+  $('filesBtn').addEventListener('click', () => {
+    say('');
+    renderPatterns();
+    $('filesDialog').showModal();
+  });
+  $('filesClose').addEventListener('click', () => $('filesDialog').close());
+  $('filesDialog').addEventListener('close', disarm);
 
   function readPatterns() {
     const list = JSON.parse(localStorage.getItem(STORE) || '[]');
@@ -318,11 +375,15 @@
         if (INSTRUMENTS[name].params[param][index]) settings[name][param] = index;
       }
     }
+    for (const name of NAMES) {
+      const volume = pattern.volumes && pattern.volumes[name];
+      setVolume(name, Number.isFinite(volume) ? Math.min(100, Math.max(0, volume)) : 100);
+    }
     showSettings();
     showSteps();
     if (pattern.bpm) setBpm(pattern.bpm);
     $('patternName').value = pattern.name;
-    say('Pattern « ' + pattern.name + ' » chargé.');
+    $('filesDialog').close();
   }
 
   function renderPatterns() {
@@ -370,7 +431,7 @@
       const index = patterns.findIndex(p => p.name === name);
       if (index >= 0 && !confirmTwice($('recBtn'), 'Remplacer ?')) return;
       disarm();
-      const pattern = {name, tracks, bpm: Number(slider.value), settings};
+      const pattern = {name, tracks, bpm: Number(slider.value), settings, volumes};
       if (index >= 0) patterns[index] = pattern;
       else patterns.push(pattern);
       writePatterns(patterns);

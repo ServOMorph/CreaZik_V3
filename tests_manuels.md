@@ -49,3 +49,5 @@
 39. iPhone, Zik Kick : entendre le kick au haut-parleur et au casque, ses trois boutons, sa boucle, un pattern kick + caisse claire enregistre puis recharge.
 
 40. Zik, onglet Patterns : appui long sur le nom d'un instrument (iPhone) et clic droit (PC) ouvrent les réglages du son, sans sélection de texte ni menu du navigateur ; « Fermer » revient au pattern.
+
+41. iPhone, Zik Patterns : bouton play/stop, curseurs du Mixer (volume de chaque piste pendant la lecture), fenêtre Charger / Sav (REC, chargement, clavier), curseur BPM compact utilisable au doigt.

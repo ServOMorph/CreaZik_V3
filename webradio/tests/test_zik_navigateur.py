@@ -49,18 +49,23 @@ def test_pattern_is_programmed_played_saved_and_reloaded(url):
         gaps = [round(b - a, 3) for a, b in zip(starts, starts[1:])][:3]
         assert gaps == [0.5, 0.25, 1.25]
 
+        page.click("#filesBtn")
         page.click("#recBtn")
         assert "nom" in page.inner_text("#message")
         page.fill("#patternName", "Mon <b>beat</b>")
         page.click("#recBtn")
+        page.click("#filesClose")
         page.click("#clearBtn")
         page.fill("#bpm", "60")
         page.reload()
         page.click("text=Patterns")
+        page.click("#filesBtn")
         page.click(".patterns .load")
+        assert not page.is_visible("#filesDialog")
         pressed = page.evaluate("[...document.querySelectorAll('.cell[data-track=snare]')].map(c => c.getAttribute('aria-pressed'))")
         assert [i for i, v in enumerate(pressed) if v == "true"] == [0, 4, 6]
         assert page.input_value("#bpm") == "120"
+        page.click("#filesBtn")
         assert page.inner_text(".patterns .load") == "Mon <b>beat</b>"
 
         page.click("#recBtn")
@@ -124,17 +129,27 @@ def test_kick_has_its_own_track_and_old_patterns_still_load(url):
         page.wait_for_function("window.tones.includes('sine') && window.tones.includes('triangle')")
         page.click("#playBtn")
 
+        assert not page.is_visible(".tweaks >> nth=0")
+        page.click("#mixerBtn")
+        page.fill(".mixer input[data-track=kick]", "40")
+        page.click("#filesBtn")
         page.fill("#patternName", "duo")
         page.click("#recBtn")
+        page.click("#filesClose")
         page.click("#clearBtn")
         page.reload()
         page.click("text=Patterns")
+        page.click("#filesBtn")
         page.click("text=duo")
+        assert page.input_value(".mixer input[data-track=kick]") == "40"
         assert pressed("kick") == [0] and pressed("snare") == [4]
 
+        page.click("#filesBtn")
         page.click("text=ancien")
+        assert page.input_value(".mixer input[data-track=kick]") == "100"
         assert pressed("kick") == [] and pressed("snare") == [1]
         page.click(".track[data-track=snare]")
-        assert "Aiguë" in page.inner_text(".tweaks")
+        page.click(".track[data-track=snare]", button="right")
+        assert "Aiguë" in page.inner_text("#soundDialog")
         assert not errors
         browser.close()

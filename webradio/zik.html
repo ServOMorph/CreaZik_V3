@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0b14">
 <title>Zik</title>
-<link rel="stylesheet" href="zik.css?v=7">
+<link rel="stylesheet" href="zik.css?v=8">
 </head>
 <body class="zik">
 <header>
@@ -27,35 +27,29 @@
     <button id="pad" class="pad" type="button">Caisse claire</button>
     <div class="steps" aria-hidden="true"><span id="stepSound">Son</span><span id="stepRest">Silence</span></div>
     <button id="loopBtn" class="loop-btn" type="button" aria-pressed="false">Lancer la boucle</button>
+    <div class="tweaks" role="group" aria-label="Modifier le son">
+      <button class="tweak" type="button" data-param="pitch"><span>Hauteur</span><strong></strong></button>
+      <button class="tweak" type="button" data-param="length"><span>Durée</span><strong></strong></button>
+      <button class="tweak" type="button" data-param="tone"><span>Timbre</span><strong></strong></button>
+    </div>
   </section>
 
   <section id="patternView" class="view" hidden>
     <div id="grid" class="grid" role="group" aria-label="Pas du pattern"></div>
-    <div class="row">
-      <button id="playBtn" class="loop-btn" type="button" aria-pressed="false">Jouer le pattern</button>
+    <div class="row toolbar">
+      <button id="playBtn" class="play" type="button" aria-pressed="false" aria-label="Jouer le pattern"><span></span></button>
+      <button id="mixerBtn" type="button" aria-expanded="false" aria-controls="mixer">Mixer</button>
+      <button id="filesBtn" type="button">Charger / Sav</button>
       <button id="clearBtn" type="button">Effacer</button>
     </div>
-    <form id="saveForm" class="row" autocomplete="off">
-      <input id="patternName" type="text" maxlength="30" placeholder="Nom du pattern" aria-label="Nom du pattern">
-      <button id="recBtn" class="rec" type="submit">REC</button>
-    </form>
-    <p id="message" class="message" role="status" aria-live="polite"></p>
-    <ul id="patterns" class="patterns" aria-label="Patterns enregistrés"></ul>
+    <div id="mixer" class="mixer" role="group" aria-label="Volume des pistes" hidden></div>
   </section>
 
-  <div class="tweaks" role="group" aria-label="Modifier le son">
-    <button class="tweak" type="button" data-param="pitch"><span>Hauteur</span><strong></strong></button>
-    <button class="tweak" type="button" data-param="length"><span>Durée</span><strong></strong></button>
-    <button class="tweak" type="button" data-param="tone"><span>Timbre</span><strong></strong></button>
-  </div>
-
-  <section class="tempo-zone" aria-label="Tempo">
-    <div class="tempo">
-      <button id="bpmDown" type="button" aria-label="Ralentir">−</button>
-      <output id="bpmValue" for="bpm"></output>
-      <button id="bpmUp" type="button" aria-label="Accélérer">+</button>
-    </div>
+  <section class="tempo" aria-label="Tempo">
+    <button id="bpmDown" type="button" aria-label="Ralentir">−</button>
+    <output id="bpmValue" for="bpm"></output>
     <input id="bpm" type="range" min="40" max="240" value="90" aria-label="Tempo en BPM">
+    <button id="bpmUp" type="button" aria-label="Accélérer">+</button>
   </section>
 </main>
 <dialog id="soundDialog" class="sound-dialog" aria-labelledby="soundTitle">
@@ -67,6 +61,16 @@
   </div>
   <button id="soundClose" type="button">Fermer</button>
 </dialog>
-<script src="zik.js?v=7"></script>
+<dialog id="filesDialog" class="sound-dialog" aria-labelledby="filesTitle">
+  <h2 id="filesTitle">Patterns</h2>
+  <form id="saveForm" class="row" autocomplete="off">
+    <input id="patternName" type="text" maxlength="30" placeholder="Nom du pattern" aria-label="Nom du pattern">
+    <button id="recBtn" class="rec" type="submit">REC</button>
+  </form>
+  <p id="message" class="message" role="status" aria-live="polite"></p>
+  <ul id="patterns" class="patterns" aria-label="Patterns enregistrés"></ul>
+  <button id="filesClose" type="button" autofocus>Fermer</button>
+</dialog>
+<script src="zik.js?v=8"></script>
 </body>
 </html>
