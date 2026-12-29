@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0b14">
 <title>Zik</title>
-<link rel="stylesheet" href="zik.css?v=19">
+<link rel="stylesheet" href="zik.css?v=20">
 </head>
 <body class="zik">
 <header>
@@ -23,16 +23,17 @@
     </div>
     <section id="playlist" class="playlist" aria-label="Playlist" hidden>
       <div class="playlist-head">
-        <button id="songPlay" class="play" type="button" aria-pressed="false" aria-label="Jouer la playlist"><span></span></button>
+        <button id="songPlay" class="tool play" type="button" aria-pressed="false" aria-label="Jouer la playlist"><span class="ico"><span></span></span><small>Jouer</small></button>
         <strong id="playlistTitle"></strong>
-        <button id="playlistClose" type="button">Fermer</button>
+        <button id="playlistClose" class="tool" type="button" aria-label="Effacer la playlist"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span><small>Fermer</small></button>
       </div>
       <div id="blocks" class="blocks" role="group" aria-label="Blocs de la playlist"></div>
-      <div id="blockActions" class="block-actions" hidden>
-        <button id="blockLeft" type="button" aria-label="Déplacer avant">◂</button>
-        <button id="blockRight" type="button" aria-label="Déplacer après">▸</button>
-        <button id="blockCopy" type="button">Dupliquer</button>
-        <button id="blockRemove" type="button">Supprimer</button>
+      <div class="block-actions">
+        <button id="blockLeft" class="tool" type="button" aria-label="Déplacer avant"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span><small>Avant</small></button>
+        <button id="blockRight" class="tool" type="button" aria-label="Déplacer après"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><small>Après</small></button>
+        <button id="blockCopy" class="tool" type="button" aria-label="Dupliquer le bloc"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg></span><small>Dupliquer</small></button>
+        <button id="blockRemove" class="tool" type="button" aria-label="Supprimer le bloc"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></span><small>Supprimer</small></button>
+        <button id="blockAdd" class="tool" type="button" aria-label="Ajouter la grille à la playlist"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><small>Ajouter</small></button>
       </div>
       <p id="songMessage" class="message" role="status" aria-live="polite"></p>
     </section>
@@ -76,6 +77,6 @@
   <ul id="patterns" class="patterns" aria-label="Patterns enregistrés"></ul>
   <button id="filesClose" type="button" autofocus>Fermer</button>
 </dialog>
-<script src="zik.js?v=19"></script>
+<script src="zik.js?v=20"></script>
 </body>
 </html>

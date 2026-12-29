@@ -514,6 +514,7 @@
     $('songPlay').setAttribute('aria-pressed', String(Boolean(song)));
     $('songPlay').setAttribute('aria-label', song ? 'Arrêter la playlist' : 'Jouer la playlist');
     $('songPlay').disabled = !playlist.blocks.length;
+    $('songPlay').querySelector('small').textContent = song ? 'Stop' : 'Jouer';
     const list = $('blocks');
     list.textContent = '';
     playlist.blocks.forEach((block, i) => {
@@ -525,15 +526,9 @@
       button.addEventListener('click', () => choose(i));
       list.appendChild(button);
     });
-    const add = document.createElement('button');
-    add.type = 'button';
-    add.id = 'blockAdd';
-    add.textContent = '+ Ajouter';
-    add.addEventListener('click', addBlock);
-    list.appendChild(add);
-    $('blockActions').hidden = Boolean(song) || selected < 0;
-    $('blockLeft').disabled = selected <= 0;
-    $('blockRight').disabled = selected >= playlist.blocks.length - 1;
+    $('blockCopy').disabled = $('blockRemove').disabled = Boolean(song) || selected < 0;
+    $('blockLeft').disabled = Boolean(song) || selected <= 0;
+    $('blockRight').disabled = Boolean(song) || selected < 0 || selected >= playlist.blocks.length - 1;
     $('songMessage').textContent = !song && selected >= 0
       ? 'La grille modifie le bloc ' + (selected + 1) + '. Touchez-le à nouveau pour le quitter.'
       : (playlist.blocks.length ? 'Touchez un bloc pour le voir et le modifier.' : 'Préparez la grille puis « + Ajouter ».');
@@ -588,6 +583,7 @@
     renderPlaylist();
   }
 
+  $('blockAdd').addEventListener('click', addBlock);
   $('blockLeft').addEventListener('click', () => moveBlock(-1));
   $('blockRight').addEventListener('click', () => moveBlock(1));
   $('blockCopy').addEventListener('click', () => {
@@ -673,13 +669,14 @@
     }
     disarm();
     armed = button;
-    button.dataset.label = button.textContent;
-    button.textContent = label;
+    const target = button.querySelector('small') || button;
+    button.dataset.label = target.textContent;
+    target.textContent = label;
     return false;
   }
 
   function disarm() {
-    if (armed) armed.textContent = armed.dataset.label;
+    if (armed) (armed.querySelector('small') || armed).textContent = armed.dataset.label;
     armed = null;
   }
 
