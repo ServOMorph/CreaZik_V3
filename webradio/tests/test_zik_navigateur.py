@@ -389,3 +389,31 @@ def test_bass_and_pad_follow_the_chords(url):
         assert "Tristesse" in page.inner_text("#songMessage")
         assert not errors
         browser.close()
+
+
+def test_emotion_changes_the_chords_of_the_playlist(url):
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": 320, "height": 667}, bypass_csp=True)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(url)
+        page.click("#filesBtn")
+        page.click("[data-folder=aiFolder]")
+        page.click("#songs >> text=Techno")
+        page.click("#songPlay")
+        pads = "document.querySelectorAll('.cell[data-track=pad][aria-pressed=true]').length"
+        assert page.input_value("#emotion") == "" and page.evaluate(pads) == 0
+        assert page.locator("#emotion option").count() == 11
+        for emotion in page.locator("#emotion option").all_inner_texts()[1:]:
+            page.select_option("#emotion", emotion)
+            message = page.inner_text("#songMessage")
+            assert message.startswith(emotion + " : ") and "undefined" not in message and "NaN" not in message
+        assert page.evaluate(pads) == 4
+        page.select_option("#emotion", "Joie")
+        assert "Joie : Do, Sol, La m, Fa." in page.inner_text("#songMessage")
+        page.reload()
+        assert page.input_value("#emotion") == "Joie"
+        assert page.evaluate("document.documentElement.scrollWidth") <= 320
+        assert not errors
+        browser.close()

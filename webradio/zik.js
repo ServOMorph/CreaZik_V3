@@ -195,6 +195,29 @@
   const NUMERALS = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii'];
   const NOTE_NAMES = ['do', 'do#', 'ré', 'mib', 'mi', 'fa', 'fa#', 'sol', 'lab', 'la', 'sib', 'si'];
 
+  const EMOTIONS = {
+    'Joie': [0, 'major', ['I', 'V', 'vi', 'IV']],
+    'Tristesse': [9, 'minor', ['i', 'VI', 'iv', 'v']],
+    'Colère': [4, 'minor', ['i', 'bVI', 'bVII', 'i']],
+    'Peur': [2, 'minor', ['i', 'bII', 'V', 'i']],
+    'Tendresse': [5, 'major', ['I', 'IV', 'I', 'V']],
+    'Sérénité': [7, 'major', ['I', 'iii', 'IV', 'I']],
+    'Nostalgie': [3, 'major', ['I', 'vi', 'ii', 'V']],
+    'Espoir': [2, 'major', ['IV', 'V', 'iii', 'vi']],
+    'Mystère': [11, 'minor', ['i', 'bII', 'i', 'bVII']],
+    'Triomphe': [10, 'major', ['I', 'bVI', 'bVII', 'I']],
+  };
+
+  function harmonyOf(emotion) {
+    const [tonic, mode, chords] = EMOTIONS[emotion];
+    return {tonic, mode, emotion, chords: chords.map((name, i) => [i * 16, name])};
+  }
+
+  function addPad(block) {
+    if (block.grid.pad.includes(true)) return;
+    for (let i = 0; i < (block.length || STEPS); i += 16) block.grid.pad[i] = true;
+  }
+
   function chordAt(harmony, step) {
     let numeral = null;
     for (const [start, name] of harmony.chords) if (start <= step) numeral = name;
@@ -730,11 +753,12 @@
   function keepDraft(current) {
     if (!current || !current.blocks.length) return true;
     const content = JSON.stringify(current.blocks);
+    const mood = harmony => (harmony && harmony.emotion) || '';
     const preset = PRESETS.find(p => p.name === current.title);
-    if (preset && JSON.stringify(presetSong(preset).blocks) === content) return true;
+    if (preset && mood(preset.harmony) === mood(current.harmony) && JSON.stringify(presetSong(preset).blocks) === content) return true;
     try {
       const saved = readPlaylists().find(p => p.title === current.saved);
-      if (saved && JSON.stringify(saved.blocks) === content) return true;
+      if (saved && mood(saved.harmony) === mood(current.harmony) && JSON.stringify(saved.blocks) === content) return true;
       const {saved: _, ...rest} = current;
       upsertPlaylist({...rest, title: DRAFT});
       return true;
@@ -778,6 +802,7 @@
     if (!playlist) return;
     const active = song ? playing : selected;
     $('playlistTitle').textContent = playlist.title;
+    $('emotion').value = (playlist.harmony && playlist.harmony.emotion) || '';
     $('songPlay').setAttribute('aria-pressed', String(Boolean(song)));
     $('songPlay').setAttribute('aria-label', song ? 'Arrêter la playlist' : 'Jouer la playlist');
     $('songPlay').disabled = !playlist.blocks.length;
@@ -892,6 +917,10 @@
     if (selected < 0) free = copy(tracks);
     const length = selected < 0 ? STEPS : playlist.blocks[selected].length;
     playlist.blocks.splice(at, 0, blockOf($('patternName').value.trim() || 'Rythme', copy(tracks), length));
+    if (playlist.harmony) {
+      addPad(playlist.blocks[at]);
+      fill(playlist.blocks[at].grid);
+    }
     selected = at;
     persist();
     renderPlaylist();
@@ -959,6 +988,21 @@
   });
   $('songNew').addEventListener('click', () => openPlaylist(blank()));
   $('songSave').addEventListener('click', savePlaylist);
+  for (const emotion of Object.keys(EMOTIONS)) $('emotion').add(new Option(emotion, emotion));
+  $('emotion').addEventListener('change', () => {
+    disarm();
+    const emotion = $('emotion').value;
+    if (emotion) {
+      playlist.harmony = harmonyOf(emotion);
+      playlist.blocks.forEach(addPad);
+    } else {
+      delete playlist.harmony;
+    }
+    const shown = playlist.blocks[song ? playing : selected];
+    if (shown) fill(shown.grid);
+    persist();
+    renderPlaylist();
+  });
 
   for (const preset of PRESETS) {
     const item = document.createElement('li');
