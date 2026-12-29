@@ -551,21 +551,21 @@
   $('filesDialog').addEventListener('close', disarm);
 
   const PRESETS = [
-    {name: 'Techno', bpm: 128, steps: {kick: [0, 4, 8, 12], snare: [4, 12], hihat: [2, 6, 10, 14]}, next: {kick: [0, 4, 8, 12, 14], snare: [4, 12, 14, 15], hihat: [2, 6, 7, 10, 14, 15], cymbal: [8]}},
-    {name: 'Funk', bpm: 100, steps: {kick: [0, 6, 8, 11], snare: [4, 7, 12, 15], hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], cymbal: [0]}, next: {kick: [0, 3, 6, 10, 11], snare: [4, 7, 9, 12, 13, 15], hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14], cymbal: [14]}},
-    {name: 'Cuba : clave son', bpm: 100, steps: {kick: [3, 11], snare: [0, 3, 6, 10, 12], hihat: [0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15]}, next: {kick: [3, 7, 11, 14], hihat: [0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 13, 14, 15]}},
-    {name: 'Brésil : samba', bpm: 105, steps: {kick: [0, 3, 4, 7, 8, 11, 12, 15], snare: [2, 4, 7, 9, 11, 14], hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]}, next: {kick: [0, 3, 4, 8, 11, 12, 14, 15], snare: [2, 4, 7, 9, 11, 13, 14, 15]}},
-    {name: 'Jamaïque : one drop', bpm: 75, steps: {kick: [8], snare: [8], hihat: [0, 2, 4, 6, 8, 10, 12, 14]}, next: {kick: [8, 11], snare: [8, 13, 14], hihat: [0, 2, 4, 6, 7, 8, 10, 12, 15]}},
-    {name: 'Rock', bpm: 115, steps: {kick: [0, 8, 10], snare: [4, 12], hihat: [0, 2, 4, 6, 8, 10, 12, 14], cymbal: [0]}, next: {kick: [0, 3, 8, 10, 11], snare: [4, 12, 14, 15], cymbal: []}},
-    {name: 'Disco', bpm: 118, steps: {kick: [0, 4, 8, 12], snare: [4, 12], hihat: [2, 3, 6, 7, 10, 11, 14, 15]}, next: {kick: [0, 4, 8, 12, 15], snare: [4, 12, 13, 15], cymbal: [14]}},
-    {name: 'Hip-hop : boom bap', bpm: 90, steps: {kick: [0, 7, 8, 10], snare: [4, 12], hihat: [0, 2, 4, 6, 8, 10, 12, 14]}, next: {kick: [0, 3, 7, 10, 11], snare: [4, 12, 15], hihat: [0, 2, 4, 6, 8, 10, 11, 12, 14]}},
-    {name: 'Trap', bpm: 140, steps: {kick: [0, 3, 10, 11], snare: [8], hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]}, next: {kick: [0, 3, 6, 11, 14], snare: [8, 14], hihat: [0, 2, 4, 5, 6, 8, 10, 11, 12, 13, 14, 15]}},
-    {name: 'Drum and bass', bpm: 170, steps: {kick: [0, 10], snare: [4, 12], hihat: [0, 2, 4, 6, 8, 10, 12, 14]}, next: {kick: [0, 2, 10, 11], snare: [4, 7, 9, 12, 15], hihat: [0, 2, 4, 6, 8, 10, 12, 13, 14, 15]}},
-    {name: 'Porto Rico : reggaeton', bpm: 95, steps: {kick: [0, 4, 8, 12], snare: [3, 6, 11, 14], hihat: [0, 2, 4, 6, 8, 10, 12, 14]}, next: {kick: [0, 4, 8, 12, 14], snare: [3, 6, 11, 13, 14, 15], cymbal: [0]}},
-    {name: 'Nigeria : afrobeat', bpm: 108, steps: {kick: [0, 6, 10], snare: [3, 7, 12, 14], hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]}, next: {kick: [0, 3, 6, 10, 13], snare: [3, 7, 10, 12, 14], cymbal: [15]}},
-    {name: 'Colombie : cumbia', bpm: 92, steps: {kick: [0, 8], snare: [4, 12], hihat: [0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15]}, next: {kick: [0, 6, 8, 14], snare: [4, 10, 12, 14, 15]}},
-    {name: 'Brésil : bossa nova', bpm: 125, steps: {kick: [0, 3, 4, 7, 8, 11, 12, 15], snare: [0, 3, 6, 10, 13], hihat: [0, 2, 4, 6, 8, 10, 12, 14]}, next: {snare: [2, 5, 8, 11, 14], hihat: [0, 2, 4, 6, 8, 10, 12, 14, 15]}},
-    {name: 'Nouvelle-Orléans : second line', bpm: 96, steps: {kick: [0, 3, 6, 10, 12], snare: [2, 4, 7, 9, 11, 14, 15], hihat: [4, 12], cymbal: [0]}, next: {kick: [0, 3, 6, 8, 10, 14], snare: [2, 4, 7, 9, 10, 11, 13, 14, 15], hihat: [4, 12, 14], cymbal: []}},
+    {name: 'Techno', bpm: 128, steps: {kick: [0, 4, 8, 12], snare: [4, 12], hihat: [2, 6, 10, 14], bass: [2, 6, 10, 14]}, next: {kick: [0, 4, 8, 12, 14], snare: [4, 12, 14, 15], hihat: [2, 6, 7, 10, 14, 15], cymbal: [8], bass: [2, 3, 6, 10, 14, 15]}},
+    {name: 'Funk', bpm: 100, steps: {kick: [0, 6, 8, 11], snare: [4, 7, 12, 15], hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], cymbal: [0], bass: [0, 3, 6, 10, 11, 14]}, next: {kick: [0, 3, 6, 10, 11], snare: [4, 7, 9, 12, 13, 15], hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14], cymbal: [14], bass: [0, 2, 6, 10, 13, 14]}},
+    {name: 'Cuba : clave son', bpm: 100, steps: {kick: [3, 11], snare: [0, 3, 6, 10, 12], hihat: [0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15], bass: [3, 6, 12]}, next: {kick: [3, 7, 11, 14], hihat: [0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 13, 14, 15], bass: [3, 6, 11, 12]}},
+    {name: 'Brésil : samba', bpm: 105, steps: {kick: [0, 3, 4, 7, 8, 11, 12, 15], snare: [2, 4, 7, 9, 11, 14], hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], bass: [0, 4, 6, 8, 12, 14]}, next: {kick: [0, 3, 4, 8, 11, 12, 14, 15], snare: [2, 4, 7, 9, 11, 13, 14, 15], bass: [0, 3, 4, 8, 11, 12, 14]}},
+    {name: 'Jamaïque : one drop', bpm: 75, steps: {kick: [8], snare: [8], hihat: [0, 2, 4, 6, 8, 10, 12, 14], bass: [0, 3, 4, 10, 12]}, next: {kick: [8, 11], snare: [8, 13, 14], hihat: [0, 2, 4, 6, 7, 8, 10, 12, 15], bass: [0, 3, 6, 10, 12, 14]}},
+    {name: 'Rock', bpm: 115, steps: {kick: [0, 8, 10], snare: [4, 12], hihat: [0, 2, 4, 6, 8, 10, 12, 14], cymbal: [0], bass: [0, 2, 4, 6, 8, 10, 12, 14]}, next: {kick: [0, 3, 8, 10, 11], snare: [4, 12, 14, 15], cymbal: [], bass: [0, 2, 3, 6, 8, 10, 11, 14]}},
+    {name: 'Disco', bpm: 118, steps: {kick: [0, 4, 8, 12], snare: [4, 12], hihat: [2, 3, 6, 7, 10, 11, 14, 15], bass: [0, 2, 4, 6, 7, 8, 10, 12, 14, 15]}, next: {kick: [0, 4, 8, 12, 15], snare: [4, 12, 13, 15], cymbal: [14], bass: [0, 2, 4, 6, 7, 8, 10, 11, 12, 14]}},
+    {name: 'Hip-hop : boom bap', bpm: 90, steps: {kick: [0, 7, 8, 10], snare: [4, 12], hihat: [0, 2, 4, 6, 8, 10, 12, 14], bass: [0, 7, 10, 11]}, next: {kick: [0, 3, 7, 10, 11], snare: [4, 12, 15], hihat: [0, 2, 4, 6, 8, 10, 11, 12, 14], bass: [0, 3, 7, 10, 14]}},
+    {name: 'Trap', bpm: 140, steps: {kick: [0, 3, 10, 11], snare: [8], hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], bass: [0, 3, 10]}, next: {kick: [0, 3, 6, 11, 14], snare: [8, 14], hihat: [0, 2, 4, 5, 6, 8, 10, 11, 12, 13, 14, 15], bass: [0, 3, 6, 11, 14]}},
+    {name: 'Drum and bass', bpm: 170, steps: {kick: [0, 10], snare: [4, 12], hihat: [0, 2, 4, 6, 8, 10, 12, 14], bass: [0, 6, 10]}, next: {kick: [0, 2, 10, 11], snare: [4, 7, 9, 12, 15], hihat: [0, 2, 4, 6, 8, 10, 12, 13, 14, 15], bass: [0, 2, 7, 10, 14]}},
+    {name: 'Porto Rico : reggaeton', bpm: 95, steps: {kick: [0, 4, 8, 12], snare: [3, 6, 11, 14], hihat: [0, 2, 4, 6, 8, 10, 12, 14], bass: [0, 3, 6, 8, 11, 14]}, next: {kick: [0, 4, 8, 12, 14], snare: [3, 6, 11, 13, 14, 15], cymbal: [0], bass: [0, 3, 6, 8, 11, 12, 14]}},
+    {name: 'Nigeria : afrobeat', bpm: 108, steps: {kick: [0, 6, 10], snare: [3, 7, 12, 14], hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], bass: [0, 2, 5, 8, 10, 13]}, next: {kick: [0, 3, 6, 10, 13], snare: [3, 7, 10, 12, 14], cymbal: [15], bass: [0, 2, 5, 8, 11, 13, 14]}},
+    {name: 'Colombie : cumbia', bpm: 92, steps: {kick: [0, 8], snare: [4, 12], hihat: [0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15], bass: [0, 4, 6, 8, 12, 14]}, next: {kick: [0, 6, 8, 14], snare: [4, 10, 12, 14, 15], bass: [0, 4, 6, 8, 10, 12, 14]}},
+    {name: 'Brésil : bossa nova', bpm: 125, steps: {kick: [0, 3, 4, 7, 8, 11, 12, 15], snare: [0, 3, 6, 10, 13], hihat: [0, 2, 4, 6, 8, 10, 12, 14], bass: [0, 6, 8, 14]}, next: {snare: [2, 5, 8, 11, 14], hihat: [0, 2, 4, 6, 8, 10, 12, 14, 15], bass: [0, 6, 8, 12, 14]}},
+    {name: 'Nouvelle-Orléans : second line', bpm: 96, steps: {kick: [0, 3, 6, 10, 12], snare: [2, 4, 7, 9, 11, 14, 15], hihat: [4, 12], cymbal: [0], bass: [0, 4, 6, 8, 10, 12]}, next: {kick: [0, 3, 6, 8, 10, 14], snare: [2, 4, 7, 9, 10, 11, 13, 14, 15], hihat: [4, 12, 14], cymbal: [], bass: [0, 3, 4, 8, 10, 12, 14]}},
   ];
 
   function fullSteps(preset) {
@@ -588,11 +588,11 @@
 
   function presetSong(preset) {
     const base = fullSteps(preset);
-    const {kick, snare, hihat, cymbal} = base;
+    const {kick, snare, hihat, cymbal, bass} = base;
     const first = list => list.filter(i => i < 16);
     const intro = {kick: [0, 8, 16, 24], hihat: hihat.length ? hihat : [0, 4, 8, 12, 16, 20, 24, 28]};
-    const variation = {kick: [...kick, 30], snare: [...snare, 26, 29, 31], hihat, cymbal: [...cymbal, 16]};
-    const end = {kick: [...first(kick), 16], snare: first(snare), hihat: first(hihat), cymbal: [16]};
+    const variation = {kick: [...kick, 30], snare: [...snare, 26, 29, 31], hihat, cymbal: [...cymbal, 16], bass: [...bass, 30]};
+    const end = {kick: [...first(kick), 16], snare: first(snare), hihat: first(hihat), cymbal: [16], bass: [...first(bass), 16]};
     const parts = [['Intro', intro], ['Rythme', base], ['Variation', variation], ['Rythme', base], ['Fin', end]];
     return {title: preset.name, blocks: parts.map(([label, steps]) => ({label, grid: toGrid(steps)}))};
   }

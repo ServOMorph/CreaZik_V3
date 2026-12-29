@@ -222,6 +222,10 @@ def test_playlist_is_shown_played_and_edited(url):
         for i in range(15):
             page.locator("#songs button").nth(i).click()
             assert page.locator(".block").count() == 5
+            page.click(".block >> nth=1")
+            assert page.inner_text(".block >> nth=1") == "2. Rythme"
+            assert page.locator(".cell[data-track=bass][aria-pressed=true]").count() > 0
+            page.click(".block >> nth=1")
             page.click("#playBtn")
             page.click("#filesBtn")
         page.click("#filesClose")
