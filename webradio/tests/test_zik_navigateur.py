@@ -33,6 +33,11 @@ def test_pattern_is_programmed_played_saved_and_reloaded(url):
         assert cells.count() == 16 and page.locator(".cell[data-track=kick]").count() == 16
         tops = page.evaluate("[...document.querySelectorAll('.cell[data-track=snare]')].map(c => c.offsetTop)")
         assert len(set(tops)) == 1
+        for width in (320, 375):
+            page.set_viewport_size({"width": width, "height": 667})
+            assert page.evaluate(
+                "[...document.querySelectorAll('.line')].every(l => l.scrollWidth <= l.clientWidth"
+                " && l.lastElementChild.getBoundingClientRect().right <= innerWidth)")
         for i in (0, 4, 6):
             cells.nth(i).click()
         page.fill("#bpm", "120")

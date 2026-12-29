@@ -154,8 +154,6 @@
     pattern: {button: 'playBtn', idle: 'Jouer le pattern', busy: 'Arrêter le pattern'},
   };
   const tracks = {snare: new Array(STEPS).fill(false), kick: new Array(STEPS).fill(false)};
-  const rows = document.createElement('div');
-  rows.className = 'rows';
   const cells = {};
   for (const name of NAMES) {
     const label = document.createElement('button');
@@ -167,7 +165,9 @@
       select(name);
       if (!timer) hit();
     });
-    $('grid').appendChild(label);
+    const line = document.createElement('div');
+    line.className = 'line';
+    $('grid').append(label, line);
     cells[name] = Array.from({length: STEPS}, (_, i) => {
       const cell = document.createElement('button');
       cell.type = 'button';
@@ -179,19 +179,16 @@
         select(name);
         if (tracks[name][i] && !timer) hit();
       });
-      rows.appendChild(cell);
+      line.appendChild(cell);
       return cell;
     });
   }
-  $('grid').appendChild(rows);
-
   function showSteps() {
     for (const name of NAMES) cells[name].forEach((cell, i) => cell.setAttribute('aria-pressed', String(tracks[name][i])));
   }
 
   function playhead(index) {
     for (const name of NAMES) cells[name].forEach((cell, i) => cell.classList.toggle('current', i === index));
-    if (index === 0 || index === STEPS / 2) rows.scrollLeft = index ? rows.scrollWidth : 0;
   }
 
   function select(instrument) {
