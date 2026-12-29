@@ -1,12 +1,28 @@
 (() => {
   'use strict';
 
-  const PARAMS = {
-    pitch: [['Grave', 140], ['Médium', 185], ['Aiguë', 260]],
-    length: [['Courte', 0.11], ['Moyenne', 0.22], ['Longue', 0.45]],
-    tone: [['Mate', 900], ['Claire', 1800], ['Brillante', 3800]],
+  const INSTRUMENTS = {
+    snare: {
+      label: 'Caisse claire',
+      params: {
+        pitch: [['Grave', 140], ['Médium', 185], ['Aiguë', 260]],
+        length: [['Courte', 0.11], ['Moyenne', 0.22], ['Longue', 0.45]],
+        tone: [['Mate', 900], ['Claire', 1800], ['Brillante', 3800]],
+      },
+    },
+    kick: {
+      label: 'Kick',
+      params: {
+        pitch: [['Grave', 45], ['Médium', 58], ['Aigu', 75]],
+        length: [['Court', 0.18], ['Moyen', 0.35], ['Long', 0.7]],
+        tone: [['Rond', 0], ['Net', 0.25], ['Claquant', 0.6]],
+      },
+    },
   };
-  const settings = {pitch: 1, length: 1, tone: 1};
+  const NAMES = Object.keys(INSTRUMENTS);
+  const settings = {snare: {pitch: 1, length: 1, tone: 1}, kick: {pitch: 1, length: 1, tone: 1}};
+  let current = 'snare';
+  let armed = null;
   const $ = id => document.getElementById(id);
   let ctx = null, master = null, noise = null;
 
@@ -32,10 +48,41 @@
     return gain;
   }
 
+  function value(instrument, param) {
+    return INSTRUMENTS[instrument].params[param][settings[instrument][param]][1];
+  }
+
+  function kick(t) {
+    const freq = value('kick', 'pitch');
+    const length = value('kick', 'length');
+    const click = value('kick', 'tone');
+
+    for (const [type, ratio, peak] of [['sine', 1, 1], ['triangle', 2, 0.3]]) {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq * ratio * 4, t);
+      osc.frequency.exponentialRampToValueAtTime(freq * ratio, t + 0.08);
+      osc.connect(envelope(t, peak, length));
+      osc.start(t);
+      osc.stop(t + length);
+    }
+
+    if (!click) return;
+    const source = ctx.createBufferSource();
+    source.buffer = noise;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 4000;
+    source.connect(filter);
+    filter.connect(envelope(t, click, 0.025));
+    source.start(t);
+    source.stop(t + 0.03);
+  }
+
   function snare(t) {
-    const freq = PARAMS.pitch[settings.pitch][1];
-    const length = PARAMS.length[settings.length][1];
-    const cutoff = PARAMS.tone[settings.tone][1];
+    const freq = value('snare', 'pitch');
+    const length = value('snare', 'length');
+    const cutoff = value('snare', 'tone');
 
     const source = ctx.createBufferSource();
     source.buffer = noise;
@@ -58,9 +105,11 @@
     }
   }
 
+  const VOICES = {snare, kick};
+
   function hit() {
     audio();
-    snare(ctx.currentTime);
+    VOICES[current](ctx.currentTime);
     const pad = $('pad');
     pad.classList.add('hit');
     setTimeout(() => pad.classList.remove('hit'), 90);
@@ -69,13 +118,18 @@
   $('pad').addEventListener('pointerdown', hit);
   $('pad').addEventListener('click', e => { if (e.detail === 0) hit(); });
 
+  function showSettings() {
+    for (const button of document.querySelectorAll('.tweak')) {
+      const name = button.dataset.param;
+      button.querySelector('strong').textContent = INSTRUMENTS[current].params[name][settings[current][name]][0];
+    }
+  }
+
   for (const button of document.querySelectorAll('.tweak')) {
     const name = button.dataset.param;
-    const label = button.querySelector('strong');
-    label.textContent = PARAMS[name][settings[name]][0];
     button.addEventListener('click', () => {
-      settings[name] = (settings[name] + 1) % PARAMS[name].length;
-      label.textContent = PARAMS[name][settings[name]][0];
+      settings[current][name] = (settings[current][name] + 1) % INSTRUMENTS[current].params[name].length;
+      showSettings();
       if (!timer) hit();
     });
   }
@@ -99,25 +153,52 @@
     loop: {button: 'loopBtn', idle: 'Lancer la boucle', busy: 'Arrêter la boucle'},
     pattern: {button: 'playBtn', idle: 'Jouer le pattern', busy: 'Arrêter le pattern'},
   };
-  const steps = new Array(STEPS).fill(false);
-  const cells = steps.map((_, i) => {
+  const tracks = {snare: new Array(STEPS).fill(false), kick: new Array(STEPS).fill(false)};
+  const cells = Array.from({length: STEPS}, (_, i) => {
     const cell = document.createElement('button');
     cell.type = 'button';
     cell.className = Math.floor(i / 4) % 2 ? 'cell odd' : 'cell';
     cell.textContent = i + 1;
     cell.setAttribute('aria-pressed', 'false');
     cell.addEventListener('click', () => {
-      setStep(i, !steps[i]);
-      if (steps[i] && !timer) hit();
+      setStep(i, !tracks[current][i]);
+      if (tracks[current][i] && !timer) hit();
     });
     $('grid').appendChild(cell);
     return cell;
   });
 
   function setStep(i, on) {
-    steps[i] = on;
-    cells[i].setAttribute('aria-pressed', String(on));
+    tracks[current][i] = on;
+    showSteps();
   }
+
+  function showSteps() {
+    cells.forEach((cell, i) => {
+      cell.setAttribute('aria-pressed', String(tracks[current][i]));
+      cell.classList.toggle('other', NAMES.some(name => name !== current && tracks[name][i]));
+    });
+  }
+
+  function select(instrument) {
+    current = instrument;
+    for (const button of document.querySelectorAll('.instruments button')) {
+      button.setAttribute('aria-pressed', String(button.dataset.instrument === instrument));
+    }
+    $('pad').textContent = INSTRUMENTS[instrument].label;
+    $('pad').classList.toggle('kick', instrument === 'kick');
+    showSettings();
+    showSteps();
+  }
+
+  for (const button of document.querySelectorAll('.instruments button')) {
+    button.addEventListener('click', () => {
+      disarm();
+      select(button.dataset.instrument);
+      if (!timer) hit();
+    });
+  }
+  select(current);
 
   function playhead(index) {
     cells.forEach((cell, i) => cell.classList.toggle('current', i === index));
@@ -126,8 +207,12 @@
   function schedule() {
     while (nextTime < ctx.currentTime + 0.1) {
       const step = beat % STEPS;
-      const sound = mode === 'loop' ? beat % 2 === 0 : steps[step];
-      if (sound) snare(nextTime);
+      const sound = beat % 2 === 0;
+      if (mode === 'loop') {
+        if (sound) VOICES[current](nextTime);
+      } else {
+        for (const name of NAMES) if (tracks[name][step]) VOICES[name](nextTime);
+      }
       const show = mode === 'loop' ? () => light(sound) : () => playhead(step);
       pending.push(setTimeout(show, Math.max(0, (nextTime - ctx.currentTime) * 1000)));
       if (pending.length > 8) pending.shift();
@@ -163,7 +248,7 @@
 
   function readPatterns() {
     const list = JSON.parse(localStorage.getItem(STORE) || '[]');
-    return list.filter(p => p && typeof p.name === 'string' && Array.isArray(p.steps));
+    return list.filter(p => p && typeof p.name === 'string' && (p.tracks || Array.isArray(p.steps)));
   }
 
   function writePatterns(list) {
@@ -173,8 +258,6 @@
   function say(text) {
     $('message').textContent = text;
   }
-
-  let armed = null;
 
   function confirmTwice(button, label) {
     if (armed === button) {
@@ -193,20 +276,18 @@
     armed = null;
   }
 
-  function showSettings() {
-    for (const button of document.querySelectorAll('.tweak')) {
-      const name = button.dataset.param;
-      button.querySelector('strong').textContent = PARAMS[name][settings[name]][0];
-    }
-  }
-
   function loadPattern(pattern) {
-    for (let i = 0; i < STEPS; i++) setStep(i, pattern.steps[i] === true);
-    for (const name of Object.keys(PARAMS)) {
-      const value = pattern.settings && pattern.settings[name];
-      if (PARAMS[name][value]) settings[name] = value;
+    const saved = pattern.tracks || {snare: pattern.steps};
+    const sounds = pattern.tracks ? pattern.settings : {snare: pattern.settings};
+    for (const name of NAMES) {
+      for (let i = 0; i < STEPS; i++) tracks[name][i] = Boolean(saved[name]) && saved[name][i] === true;
+      for (const param of Object.keys(settings[name])) {
+        const index = sounds && sounds[name] && sounds[name][param];
+        if (INSTRUMENTS[name].params[param][index]) settings[name][param] = index;
+      }
     }
     showSettings();
+    showSteps();
     if (pattern.bpm) setBpm(pattern.bpm);
     $('patternName').value = pattern.name;
     say('Pattern « ' + pattern.name + ' » chargé.');
@@ -251,13 +332,13 @@
     e.preventDefault();
     const name = $('patternName').value.trim();
     if (!name) return say('Donnez un nom au pattern.');
-    if (!steps.includes(true)) return say('La grille est vide.');
+    if (!NAMES.some(name => tracks[name].includes(true))) return say('La grille est vide.');
     try {
       const patterns = readPatterns();
       const index = patterns.findIndex(p => p.name === name);
       if (index >= 0 && !confirmTwice($('recBtn'), 'Remplacer ?')) return;
       disarm();
-      const pattern = {name, steps: steps.slice(), bpm: Number(slider.value), settings: {...settings}};
+      const pattern = {name, tracks, bpm: Number(slider.value), settings};
       if (index >= 0) patterns[index] = pattern;
       else patterns.push(pattern);
       writePatterns(patterns);
@@ -271,8 +352,9 @@
   $('patternName').addEventListener('input', disarm);
 
   $('clearBtn').addEventListener('click', () => {
-    for (let i = 0; i < STEPS; i++) setStep(i, false);
-    $('patternName').value = '';
+    tracks[current].fill(false);
+    showSteps();
+    if (!NAMES.some(name => tracks[name].includes(true))) $('patternName').value = '';
     say('');
   });
 

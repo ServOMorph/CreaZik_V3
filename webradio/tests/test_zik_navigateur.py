@@ -65,3 +65,53 @@ def test_pattern_is_programmed_played_saved_and_reloaded(url):
         assert page.evaluate("document.documentElement.scrollWidth") <= 375
         assert not errors
         browser.close()
+
+
+def test_kick_has_its_own_track_and_old_patterns_still_load(url):
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
+        page = browser.new_page(viewport={"width": 375, "height": 667}, bypass_csp=True)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.add_init_script(
+            "window.tones = []; const s = OscillatorNode.prototype.start;"
+            "OscillatorNode.prototype.start = function (t) { window.tones.push(this.type); return s.call(this, t); };"
+            "if (!localStorage.getItem('zik.patterns')) localStorage.setItem('zik.patterns',"
+            " JSON.stringify([{name: 'ancien', steps: [false, true], bpm: 100, settings: {pitch: 2, length: 1, tone: 1}}]));")
+        page.goto(url)
+        page.click("text=Kick")
+        assert page.inner_text("#pad") == "Kick"
+        page.evaluate("window.tones.length = 0")
+        page.click("#pad")
+        assert "sine" in page.evaluate("window.tones")
+
+        def pressed():
+            return page.evaluate("[...document.querySelectorAll('.cell')].flatMap((c, i) => c.getAttribute('aria-pressed') === 'true' ? [i] : [])")
+
+        page.click("text=Patterns")
+        page.locator(".cell").nth(0).click()
+        page.click("[data-instrument=snare]")
+        page.locator(".cell").nth(4).click()
+        assert pressed() == [4]
+        page.evaluate("window.tones.length = 0")
+        page.click("#playBtn")
+        page.wait_for_function("window.tones.includes('sine') && window.tones.includes('triangle')")
+        page.click("#playBtn")
+
+        page.fill("#patternName", "duo")
+        page.click("#recBtn")
+        page.click("#clearBtn")
+        page.reload()
+        page.click("text=Patterns")
+        page.click("text=duo")
+        assert pressed() == [4]
+        page.click("[data-instrument=kick]")
+        assert pressed() == [0]
+
+        page.click("text=ancien")
+        assert pressed() == []
+        page.click("[data-instrument=snare]")
+        assert pressed() == [1]
+        assert "Aiguë" in page.inner_text(".tweaks")
+        assert not errors
+        browser.close()
