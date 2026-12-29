@@ -29,9 +29,9 @@ def test_pattern_is_programmed_played_saved_and_reloaded(url):
             "AudioBufferSourceNode.prototype.start = function (t) { window.starts.push(t); return s.call(this, t); };")
         page.goto(url)
         cells = page.locator(".cell[data-track=snare]")
-        assert cells.count() == 16 and page.locator(".cell[data-track=kick]").count() == 16
+        assert cells.count() == 32 and page.locator(".cell[data-track=kick]").count() == 32
         tops = page.evaluate("[...document.querySelectorAll('.cell[data-track=snare]')].map(c => c.offsetTop)")
-        assert len(set(tops)) == 1
+        assert len(set(tops)) == 2 and len(set(tops[:16])) == 1
         for width in (320, 375):
             page.set_viewport_size({"width": width, "height": 667})
             assert page.evaluate(
@@ -46,7 +46,7 @@ def test_pattern_is_programmed_played_saved_and_reloaded(url):
         page.click("#playBtn")
         starts = page.evaluate("window.starts")
         gaps = [round(b - a, 3) for a, b in zip(starts, starts[1:])][:3]
-        assert gaps == [0.5, 0.25, 1.25]
+        assert gaps == [0.5, 0.25, 3.25]
 
         page.click("#filesBtn")
         page.click("#recBtn")
@@ -146,7 +146,7 @@ def test_kick_has_its_own_track_and_old_patterns_still_load(url):
         page.click("#filesBtn")
         page.click("text=ancien")
         assert page.input_value(".mixer input[data-track=kick]") == "100"
-        assert pressed("kick") == [] and pressed("snare") == [1]
+        assert pressed("kick") == [] and pressed("snare") == [1, 17]
         page.click(".track[data-track=snare]")
         page.click(".track[data-track=snare]", button="right")
         assert "Aiguë" in page.inner_text("#soundDialog")
@@ -228,7 +228,7 @@ def test_playlist_is_shown_played_and_edited(url):
         page.click("#songs >> text=Drum and bass")
         assert page.is_visible("#playlist")
         labels = [t.split(". ")[1] for t in page.locator(".block").all_inner_texts()]
-        assert labels == ["Intro", "Rythme", "Rythme", "Variation", "Rythme", "Rythme", "Fin"]
+        assert labels == ["Intro", "Rythme", "Variation", "Rythme", "Fin"]
         page.wait_for_function("document.querySelectorAll('.block')[1].getAttribute('aria-pressed') === 'true'", timeout=10000)
         page.wait_for_function("document.getElementById('playBtn').getAttribute('aria-pressed') === 'false'", timeout=30000)
         assert page.evaluate(grid) == mine
@@ -246,15 +246,15 @@ def test_playlist_is_shown_played_and_edited(url):
         page.click("#blockRight")
         assert page.inner_text(".block >> nth=1") == "2. Intro"
         page.click("#blockCopy")
-        assert page.locator(".block").count() == 8
+        assert page.locator(".block").count() == 6
         page.click("#blockRemove")
-        assert page.locator(".block").count() == 7
+        assert page.locator(".block").count() == 5
         page.click("#blockAdd")
-        assert page.locator(".block").count() == 8
+        assert page.locator(".block").count() == 6
         assert page.evaluate("document.documentElement.scrollWidth") <= 320
 
         page.reload()
-        assert page.locator(".block").count() == 8
+        assert page.locator(".block").count() == 6
         page.click(".block >> nth=1")
         assert page.evaluate(grid) == edited
         page.click("#foldBtn")
