@@ -61,3 +61,5 @@
 45. iPhone, Zik Playlist : choisir un rythme dans « Créations IA », suivre les blocs pendant la lecture, toucher un bloc pour le modifier, déplacer, dupliquer, supprimer, « + Ajouter », juger les variations et la fin.
 
 46. iPhone, Zik Basse : audible au haut-parleur et au casque sur les trois hauteurs, réglages de durée et de timbre, volume au Mixer, pattern avec basse enregistré puis rechargé.
+
+47. iPhone, Zik Percussion, Nappe et raccourcis 1/1, 1/2, Ctr : écoute des deux pistes (la nappe s'arrête avec Stop), boutons de remplissage touchables sans erreur de doigt, cases encore faciles à toucher.

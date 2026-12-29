@@ -179,6 +179,14 @@ def test_added_instruments_have_their_own_tracks(url):
             page.click(f".track[data-track={track}]")
             assert wave in page.evaluate("window.tones")
             page.locator(f".cell[data-track={track}]").nth(2).click()
+        for key, expected in (("beat", list(range(0, 32, 4))), ("half", [0, 8, 16, 24]), ("off", list(range(2, 32, 4)))):
+            page.click(f".fill[data-track=perc][data-fill={key}]")
+            assert page.evaluate(
+                "[...document.querySelectorAll('.cell[data-track=perc]')].flatMap((c, i) => c.getAttribute('aria-pressed') === 'true' ? [i] : [])") == expected
+        assert page.evaluate(
+            "[...document.querySelectorAll('.head button')].every(b => b.getBoundingClientRect().right <= innerWidth)")
+        page.locator(".cell[data-track=perc]").nth(2).click()
+        page.locator(".cell[data-track=perc]").nth(2).click()
         page.click("#mixerBtn")
         assert page.locator(".mixer input").count() == 7
         assert page.evaluate("document.documentElement.scrollWidth") <= 320
