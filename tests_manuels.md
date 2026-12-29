@@ -63,3 +63,5 @@
 46. iPhone, Zik Basse : audible au haut-parleur et au casque sur les trois hauteurs, réglages de durée et de timbre, volume au Mixer, pattern avec basse enregistré puis rechargé.
 
 47. iPhone, Zik Percussion, Nappe et raccourcis 1/1, 1/2, Ctr : écoute des deux pistes (la nappe s'arrête avec Stop), boutons de remplissage touchables sans erreur de doigt, cases encore faciles à toucher.
+
+48. iPhone, Zik : écouter les lignes de basse des 15 rythmes (Créations IA), et vider une piste avec sa corbeille sans toucher les autres.

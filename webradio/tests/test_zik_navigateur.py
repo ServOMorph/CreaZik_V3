@@ -185,7 +185,9 @@ def test_added_instruments_have_their_own_tracks(url):
                 "[...document.querySelectorAll('.cell[data-track=perc]')].flatMap((c, i) => c.getAttribute('aria-pressed') === 'true' ? [i] : [])") == expected
         assert page.evaluate(
             "[...document.querySelectorAll('.head button')].every(b => b.getBoundingClientRect().right <= innerWidth)")
-        page.locator(".cell[data-track=perc]").nth(2).click()
+        page.click(".clear[data-track=perc]")
+        assert page.locator(".cell[data-track=perc][aria-pressed=true]").count() == 0
+        assert page.locator(".cell[data-track=hihat][aria-pressed=true]").count() == 1
         page.locator(".cell[data-track=perc]").nth(2).click()
         page.click("#mixerBtn")
         assert page.locator(".mixer input").count() == 7
