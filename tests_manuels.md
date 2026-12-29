@@ -65,3 +65,5 @@
 47. iPhone, Zik Percussion, Nappe et raccourcis 1/1, 1/2, Ctr : écoute des deux pistes (la nappe s'arrête avec Stop), boutons de remplissage touchables sans erreur de doigt, cases encore faciles à toucher.
 
 48. iPhone, Zik : écouter les lignes de basse des 15 rythmes (Créations IA), et vider une piste avec sa corbeille sans toucher les autres.
+
+49. iPhone, Zik Playlist : à l'ouverture playlist vide ; Sauver puis retrouver la playlist dans « Mes créations » ; « Brouillon » après une fermeture sans sauver ; glisser un bloc au doigt pour le déplacer, sans que la page défile.

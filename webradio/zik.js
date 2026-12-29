@@ -724,7 +724,8 @@
       button.className = 'block';
       button.setAttribute('aria-pressed', String(i === active));
       button.textContent = (i + 1) + '. ' + block.label;
-      button.addEventListener('click', () => choose(i));
+      button.dataset.index = i;
+      draggable(button, i);
       list.appendChild(button);
     });
     document.querySelector('.block-actions').hidden = Boolean(song) || selected < 0;
@@ -735,6 +736,61 @@
     $('songMessage').textContent = !song && selected >= 0
       ? 'La grille modifie le bloc ' + (selected + 1) + '. Touchez-le à nouveau pour le quitter.'
       : (playlist.blocks.length ? 'Touchez un bloc pour le voir et le modifier.' : 'Préparez la grille puis « + Ajouter ».');
+  }
+
+  function draggable(button, from) {
+    let origin = null, dragging = false, target = null, moved = false;
+    const mark = next => {
+      if (target) target.classList.remove('drop');
+      target = next;
+      if (target) target.classList.add('drop');
+    };
+    const end = () => {
+      origin = null;
+      dragging = false;
+      button.classList.remove('dragged');
+      button.style.transform = '';
+      mark(null);
+    };
+    button.addEventListener('pointerdown', e => {
+      moved = false;
+      if (e.button !== 0) return;
+      origin = {x: e.clientX, y: e.clientY};
+      button.setPointerCapture(e.pointerId);
+    });
+    button.addEventListener('pointermove', e => {
+      if (!origin) return;
+      const dx = e.clientX - origin.x, dy = e.clientY - origin.y;
+      if (!dragging && Math.hypot(dx, dy) < 8) return;
+      dragging = moved = true;
+      button.classList.add('dragged');
+      button.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+      const under = document.elementFromPoint(e.clientX, e.clientY);
+      const block = under && under.closest('.block');
+      mark(block && block !== button ? block : null);
+    });
+    button.addEventListener('pointerup', () => {
+      const to = dragging && target ? Number(target.dataset.index) : -1;
+      end();
+      if (to >= 0) dropBlock(from, to);
+    });
+    button.addEventListener('pointercancel', end);
+    button.addEventListener('click', e => {
+      if (moved && e.detail !== 0) return;
+      choose(from);
+    });
+  }
+
+  function dropBlock(from, to) {
+    disarm();
+    stop();
+    if (selected < 0) free = copy(tracks);
+    const [block] = playlist.blocks.splice(from, 1);
+    playlist.blocks.splice(to, 0, block);
+    selected = to;
+    fill(block.grid);
+    persist();
+    renderPlaylist();
   }
 
   function deselect() {

@@ -252,6 +252,22 @@ def test_playlist_is_shown_played_and_edited(url):
         page.click(".block >> nth=0")
         assert page.evaluate(grid) == edited
 
+        def drag(a, b):
+            start = page.locator(f".block >> nth={a}").bounding_box()
+            stop = page.locator(f".block >> nth={b}").bounding_box()
+            page.mouse.move(start["x"] + start["width"] / 2, start["y"] + start["height"] / 2)
+            page.mouse.down()
+            page.mouse.move(stop["x"] + stop["width"] / 2, stop["y"] + stop["height"] / 2, steps=6)
+            page.mouse.up()
+
+        names = lambda: [t.split(". ")[1] for t in page.locator(".block").all_inner_texts()]
+        drag(0, 4)
+        assert names() == ["Rythme", "Variation", "Rythme", "Fin", "Intro"]
+        assert page.locator(".block >> nth=4").get_attribute("aria-pressed") == "true"
+        assert page.evaluate(grid) == edited
+        drag(4, 0)
+        assert names() == ["Intro", "Rythme", "Variation", "Rythme", "Fin"]
+
         page.click("#blockRight")
         assert page.inner_text(".block >> nth=1") == "2. Intro"
         page.click("#blockCopy")
