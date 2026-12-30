@@ -712,7 +712,7 @@ def test_songs_and_patterns_are_exported_and_imported(url, tmp_path):
         browser.close()
 
 
-def test_instruments_play_real_samples_or_synthesis(real_url):
+def test_instruments_play_the_chosen_sound(real_url):
     with sync_api.sync_playwright() as p:
         browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
         page = browser.new_page(viewport={"width": 320, "height": 667}, bypass_csp=True)
@@ -725,25 +725,48 @@ def test_instruments_play_real_samples_or_synthesis(real_url):
             "AudioBufferSourceNode.prototype.start = function (...a) {"
             " window.played.push(this.buffer.duration); return s.apply(this, a); };")
         page.goto(real_url)
-        page.wait_for_function("Object.keys(samples).length === 14")
+        loaded = "NAMES.every(name => !soundOf(name).files || ready(name))"
+        page.wait_for_function(loaded)
         for name in ("snare", "kick", "hihat", "cymbal", "bass", "perc", "pad", "lead"):
             page.evaluate("window.tones = 0; window.played = []")
             page.click(f".track[data-track={name}]")
             assert page.evaluate("window.tones") == 0, name
             assert page.evaluate("window.played.length") == (4 if name == "pad" else 1), name
+        assert page.evaluate(
+            "Promise.all(NAMES.flatMap(n => SOUNDS[n]).flatMap(s => Object.keys(s.files || {})).map(loadFile))"
+            ".then(() => NAMES.flatMap(n => SOUNDS[n]).flatMap(s => Object.keys(s.files || {})).filter(f => !samples[f]))") == []
         unfold(page)
-        page.click(".config[data-track=hihat]")
-        assert page.get_attribute("#soundDialog [data-synth='0']", "aria-pressed") == "true"
-        page.evaluate("window.played = []")
-        page.press("#soundDialog [data-param=length]", "End")
-        assert page.evaluate("window.played.at(-1) === samples['hihat-open'].buffer.duration")
+        labels = "[...document.querySelectorAll('#soundDialog .tweak span')].map(s => s.textContent)"
+
+        def choose(sound):
+            page.evaluate("window.tones = 0; window.played = []")
+            page.click("#soundPick")
+            assert not page.is_visible("#soundDialog .tweaks")
+            page.click(f"#soundList [data-sound='{sound}']")
+            assert page.is_visible("#soundDialog .tweaks") and not page.is_visible("#soundList")
+
+        page.click(".config[data-track=lead]")
+        assert page.inner_text("#soundName") == "Piano"
+        assert page.evaluate(labels) == ["Octave", "Résonance", "Brillance", "Attaque"]
+        choose("flute")
+        page.wait_for_function("window.played.length === 1")
+        assert page.evaluate(labels) == ["Attaque", "Durée", "Brillance", "Vibrato"]
         page.evaluate("window.tones = 0")
-        page.click("#soundDialog [data-synth='1']")
-        assert page.evaluate("window.tones") > 0
+        page.press("#soundDialog [data-param=vibrato]", "End")
+        assert page.evaluate("window.tones") == 1
+        choose("synth")
+        page.wait_for_function("window.tones > 0")
+        assert page.evaluate(labels) == ["Hauteur", "Durée", "Timbre", "Saturation"]
+        choose("flute")
+        assert page.get_attribute("#soundDialog [data-param=vibrato]", "aria-valuenow") == "100"
+        page.click("#soundPick")
         assert page.evaluate("document.documentElement.scrollWidth") <= 320
+        assert page.evaluate("document.querySelector('#soundDialog').scrollWidth <= document.querySelector('#soundDialog').clientWidth")
+        page.click("#soundPick")
         page.click("#soundClose")
         page.reload()
-        page.wait_for_function("Object.keys(samples).length === 14")
-        assert page.evaluate("settings.hihat.synth") == 1 and page.evaluate("settings.kick.synth") == 0
+        page.wait_for_function(loaded)
+        assert page.evaluate("settings.lead.sound") == "flute" and page.evaluate("settings.lead.vibrato") == 2
+        assert page.evaluate("settings.kick.sound") == "reel"
         assert errors == []
         browser.close()

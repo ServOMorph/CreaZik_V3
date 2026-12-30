@@ -6,3 +6,5 @@
 64. iPhone, Zik socle : recharger la page, écouter un rythme et les réglages de son (rien ne doit avoir changé) ; « Mes créations » puis « Exporter » (le fichier arrive dans Fichiers), « Importer » ce fichier (aucun doublon), puis importer après avoir supprimé un morceau (il revient).
 
 65. iPhone, Zik sons réels : recharger la page, écouter les huit instruments (clic sur leur nom) puis un rythme ; juger le réalisme et l’équilibre des volumes ; dans les réglages d’un instrument, comparer « Son réel » et « Synthé », tourner Hauteur, Durée et Timbre ; hi-hat avec une durée au maximum (charleston ouvert).
+
+66. iPhone, Zik librairie de sons : dans les réglages d’un instrument, toucher « Son : … », essayer chaque son de la liste ; vérifier que les quatre boutons changent selon le son et que la hauteur des instruments mélodiques est juste (basse, nappe, mélodie, surtout harpe, marimba, flûte, saxophone).

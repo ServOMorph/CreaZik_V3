@@ -167,3 +167,7 @@ button:disabled{opacity:.4}
 .head .clear{order:1;margin-left:auto}
 .head #foldAll,.head .play{order:2}
 .head:not(.folded) #foldAll{margin-left:0}
+#soundPick::after{content:' \25BE'}
+.sound-list{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sound-list[hidden],.tweaks[hidden]{display:none}
+.sound-list button[aria-pressed=true]{background:#f2f0f7;color:#14141f;font-weight:700}

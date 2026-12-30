@@ -5,21 +5,54 @@ const rolls = Object.fromEntries(MELODIC.map(name => [name, {notes: [], tabs: []
 let rollStep = -1, stepAt = 0;
 let armed = null;
 function showSettings() {
-  for (const button of document.querySelectorAll('[data-synth]')) {
-    button.setAttribute('aria-pressed', String(Number(button.dataset.synth) === settings[current].synth));
-  }
-  for (const knob of document.querySelectorAll('.tweak')) {
-    const name = knob.dataset.param;
+  const sound = soundOf(current);
+  $('soundName').textContent = sound.label;
+  document.querySelectorAll('.tweak').forEach((knob, i) => {
+    const [name, label, words] = KNOBS[sound.kind][i];
     const position = settings[current][name];
-    const word = INSTRUMENTS[current].params[name][Math.round(position)][0];
+    const word = words ? words[Math.round(position)] : INSTRUMENTS[current].params[name][Math.round(position)][0];
     const percent = Math.round(position * 50);
+    knob.dataset.param = name;
+    knob.setAttribute('aria-label', label);
+    knob.querySelector('span').textContent = label;
     knob.querySelector('strong').textContent = word;
     knob.querySelector('small').textContent = percent + ' %';
     knob.setAttribute('aria-valuenow', String(percent));
     knob.setAttribute('aria-valuetext', word + ', ' + percent + ' %');
     knob.querySelector('.knob').style.transform = 'rotate(' + (position - 1) * 135 + 'deg)';
-  }
+  });
 }
+
+const soundMemory = {};
+function showList(open) {
+  $('soundList').hidden = !open;
+  document.querySelector('.tweaks').hidden = open;
+  $('soundPick').setAttribute('aria-expanded', String(open));
+}
+
+function chooseSound(id) {
+  const name = current;
+  soundMemory[name + ':' + settings[name].sound] = {...settings[name]};
+  Object.assign(settings[name], soundMemory[name + ':' + id] || {...DEFAULT_SOUND, sound: id});
+  applyDrive(name);
+  showSettings();
+  showList(false);
+  loadSound(name).then(() => { if (!timer && current === name) hit(); });
+}
+
+$('soundPick').addEventListener('click', () => {
+  if (!$('soundList').hidden) return showList(false);
+  $('soundList').replaceChildren(...SOUNDS[current].map(sound => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.sound = sound.id;
+    button.textContent = sound.label;
+    button.setAttribute('aria-pressed', String(sound === soundOf(current)));
+    button.addEventListener('click', () => chooseSound(sound.id));
+    return button;
+  }));
+  showList(true);
+});
 
 function setParam(name, position) {
   const next = Math.round(Math.min(2, Math.max(0, position)) * 100) / 100;
@@ -31,7 +64,6 @@ function setParam(name, position) {
 }
 
 for (const knob of document.querySelectorAll('.tweak')) {
-  const name = knob.dataset.param;
   let last = null, changed = false;
   const angleOf = e => {
     const box = knob.querySelector('.dial').getBoundingClientRect();
@@ -54,6 +86,7 @@ for (const knob of document.querySelectorAll('.tweak')) {
     const angle = angleOf(e);
     if (angle !== null && last !== null) {
       const turn = (angle - last + 540) % 360 - 180;
+      const name = knob.dataset.param;
       if (setParam(name, settings[current][name] + turn / 135)) changed = true;
     }
     last = angle;
@@ -63,15 +96,8 @@ for (const knob of document.querySelectorAll('.tweak')) {
     const step = {ArrowUp: 0.1, ArrowRight: 0.1, ArrowDown: -0.1, ArrowLeft: -0.1, Home: -2, End: 2}[e.key];
     if (!step) return;
     e.preventDefault();
+    const name = knob.dataset.param;
     if (setParam(name, settings[current][name] + step) && !timer) hit();
-  });
-}
-
-for (const button of document.querySelectorAll('[data-synth]')) {
-  button.addEventListener('click', () => {
-    settings[current].synth = Number(button.dataset.synth);
-    showSettings();
-    if (!timer) hit();
   });
 }
 
@@ -217,6 +243,7 @@ function openSound(name) {
   if (dialog.open) return;
   disarm();
   select(name);
+  showList(false);
   $('soundTitle').textContent = INSTRUMENTS[name].label;
   dialog.showModal();
 }
@@ -795,11 +822,15 @@ function disarm() {
 
 function applySounds(sounds, levels) {
   for (const name of NAMES) {
-    for (const param of Object.keys(settings[name])) {
-      const stored = sounds && sounds[name];
-      if (!stored) continue;
-      const position = param in stored ? stored[param] : param === 'drive' || param === 'synth' ? 0 : settings[name][param];
-      if (Number.isFinite(position)) settings[name][param] = Math.min(2, Math.max(0, position));
+    const stored = sounds && sounds[name];
+    if (stored) {
+      const known = SOUNDS[name].some(sound => sound.id === stored.sound);
+      settings[name].sound = known ? stored.sound : stored.synth === 1 ? 'synth' : 'reel';
+      for (const param of Object.keys(DEFAULT_SOUND)) {
+        const position = stored[param];
+        settings[name][param] = Number.isFinite(position) ? Math.min(2, Math.max(0, position)) : DEFAULT_SOUND[param];
+      }
+      loadSound(name);
     }
     applyDrive(name);
   }
