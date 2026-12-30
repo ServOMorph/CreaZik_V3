@@ -683,7 +683,7 @@ function renderPlaylist() {
   $('blockRight').disabled = Boolean(song) || selected < 0 || selected >= playlist.blocks.length - 1;
   $('songMessage').textContent = !song && selected >= 0
     ? 'La grille modifie le bloc ' + (selected + 1) + '. Touchez-le à nouveau pour le quitter.'
-    : (playlist.blocks.length ? 'Touchez un bloc pour le voir et le modifier.' : 'Préparez la grille puis « + Ajouter ».');
+    : (playlist.blocks.length ? '' : 'Préparez la grille puis « + Ajouter ».');
   const harmony = playlist.harmony;
   if (harmony) {
     const chords = harmony.chords.map(([step]) => {
