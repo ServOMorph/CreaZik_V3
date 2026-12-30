@@ -75,7 +75,8 @@ def test_prefix(public):
 def test_gateway_home_offers_radio_and_zik(public):
     status, data = call(public, "GET", "/creazik/")
     assert status == 200 and b'href="user.html"' in data and b'href="zik.html"' in data
-    for path in ("/creazik/user.html", "/creazik/zik.html", "/creazik/zik.css", "/creazik/zik.js"):
+    for path in ("/creazik/user.html", "/creazik/zik.html", "/creazik/zik.css", "/creazik/zik-donnees.js", "/creazik/zik-sons.js",
+                 "/creazik/zik-sequenceur.js", "/creazik/zik-interface.js"):
         assert call(public, "GET", path)[0] == 200, path
     assert b'id="playBtn"' in call(public, "GET", "/")[1]
 

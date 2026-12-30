@@ -1,0 +1,1040 @@
+'use strict';
+
+let current = 'snare';
+const rolls = Object.fromEntries(MELODIC.map(name => [name, {notes: [], tabs: [], open: false, page: 0, writing: false, cursor: 0}]));
+let rollStep = -1, stepAt = 0;
+let armed = null;
+function showSettings() {
+  for (const knob of document.querySelectorAll('.tweak')) {
+    const name = knob.dataset.param;
+    const position = settings[current][name];
+    const word = INSTRUMENTS[current].params[name][Math.round(position)][0];
+    const percent = Math.round(position * 50);
+    knob.querySelector('strong').textContent = word;
+    knob.querySelector('small').textContent = percent + ' %';
+    knob.setAttribute('aria-valuenow', String(percent));
+    knob.setAttribute('aria-valuetext', word + ', ' + percent + ' %');
+    knob.querySelector('.knob').style.transform = 'rotate(' + (position - 1) * 135 + 'deg)';
+  }
+}
+
+function setParam(name, position) {
+  const next = Math.round(Math.min(2, Math.max(0, position)) * 100) / 100;
+  if (settings[current][name] === next) return false;
+  settings[current][name] = next;
+  if (name === 'drive') applyDrive(current);
+  showSettings();
+  return true;
+}
+
+for (const knob of document.querySelectorAll('.tweak')) {
+  const name = knob.dataset.param;
+  let last = null, changed = false;
+  const angleOf = e => {
+    const box = knob.querySelector('.dial').getBoundingClientRect();
+    const x = e.clientX - box.left - box.width / 2;
+    const y = box.top + box.height / 2 - e.clientY;
+    return Math.hypot(x, y) < 10 ? null : Math.atan2(x, y) * 180 / Math.PI;
+  };
+  const release = () => {
+    if (changed && !timer) hit();
+    last = null;
+    changed = false;
+  };
+  knob.addEventListener('pointerdown', e => {
+    last = angleOf(e);
+    changed = false;
+    knob.setPointerCapture(e.pointerId);
+  });
+  knob.addEventListener('pointermove', e => {
+    if (!knob.hasPointerCapture(e.pointerId)) return;
+    const angle = angleOf(e);
+    if (angle !== null && last !== null) {
+      const turn = (angle - last + 540) % 360 - 180;
+      if (setParam(name, settings[current][name] + turn / 135)) changed = true;
+    }
+    last = angle;
+  });
+  for (const type of ['pointerup', 'pointercancel']) knob.addEventListener(type, release);
+  knob.addEventListener('keydown', e => {
+    const step = {ArrowUp: 0.1, ArrowRight: 0.1, ArrowDown: -0.1, ArrowLeft: -0.1, Home: -2, End: 2}[e.key];
+    if (!step) return;
+    e.preventDefault();
+    if (setParam(name, settings[current][name] + step) && !timer) hit();
+  });
+}
+
+const cells = {};
+const GEAR = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+const TRASH = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
+const MUTE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M16 9l5 6M21 9l-5 6"/></svg>';
+const SOLO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>';
+const KEYS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v9M15 4v9M12 13v7"/></svg>';
+const CHEVRONS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5l6 6 6-6M6 13l6 6 6-6"/></svg>';
+const CHEVRON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+const FILLS = [
+  ['beat', 'Tous les temps', 0, 4, '1/1'],
+  ['half', '1 temps sur 2', 0, 8, '1/2'],
+  ['off', 'Contretemps', 2, 4, 'Ctr'],
+];
+for (const name of NAMES) {
+  const label = document.createElement('button');
+  label.type = 'button';
+  label.className = 'track';
+  label.dataset.track = name;
+  label.textContent = INSTRUMENTS[name].label;
+  let press = null, held = false;
+  const release = () => clearTimeout(press);
+  label.addEventListener('pointerdown', e => {
+    release();
+    held = false;
+    if (e.button === 0) press = setTimeout(() => { held = true; openSound(name); }, 500);
+  });
+  for (const type of ['pointerup', 'pointerleave', 'pointercancel']) label.addEventListener(type, release);
+  label.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    release();
+    openSound(name);
+  });
+  label.addEventListener('click', e => {
+    if (held && e.detail !== 0) return;
+    select(name);
+    hit();
+  });
+  const line = document.createElement('div');
+  line.className = 'line folded';
+  const config = document.createElement('button');
+  config.type = 'button';
+  config.className = 'config';
+  config.dataset.track = name;
+  config.innerHTML = GEAR;
+  config.setAttribute('aria-label', 'Réglages du son : ' + INSTRUMENTS[name].label);
+  config.addEventListener('click', () => openSound(name));
+  const head = document.createElement('div');
+  head.className = 'head folded';
+  head.append(label, config);
+  for (const [kind, set, icon, title] of [['mute', muted, MUTE, 'Couper'], ['solo', soloed, SOLO, 'Solo']]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = kind;
+    button.dataset.track = name;
+    button.innerHTML = icon;
+    button.title = title;
+    button.setAttribute('aria-label', title + ' : ' + INSTRUMENTS[name].label);
+    button.setAttribute('aria-pressed', 'false');
+    button.addEventListener('click', () => {
+      disarm();
+      if (!set.delete(name)) set.add(name);
+      button.setAttribute('aria-pressed', String(set.has(name)));
+      applyMix();
+    });
+    head.appendChild(button);
+  }
+  for (const [key, title, first, every, text] of FILLS) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'fill';
+    button.dataset.fill = key;
+    button.dataset.track = name;
+    button.title = title;
+    button.setAttribute('aria-label', title + ' : ' + INSTRUMENTS[name].label);
+    button.textContent = text;
+    button.addEventListener('click', () => {
+      disarm();
+      for (let i = 0; i < STEPS; i++) tracks[name][i] = i % every === first;
+      sync();
+      select(name);
+    });
+    head.appendChild(button);
+  }
+  const clear = document.createElement('button');
+  clear.type = 'button';
+  clear.className = 'clear';
+  clear.dataset.track = name;
+  clear.title = 'Vider la piste';
+  clear.setAttribute('aria-label', 'Vider la piste : ' + INSTRUMENTS[name].label);
+  clear.innerHTML = TRASH;
+  clear.addEventListener('click', () => {
+    disarm();
+    tracks[name].fill(false);
+    sync();
+    select(name);
+  });
+  head.appendChild(clear);
+  const fold = document.createElement('button');
+  fold.type = 'button';
+  fold.className = 'fold';
+  fold.dataset.track = name;
+  fold.title = 'Plier ou déplier la piste';
+  fold.setAttribute('aria-label', 'Plier ou déplier la piste : ' + INSTRUMENTS[name].label);
+  fold.setAttribute('aria-expanded', 'false');
+  fold.innerHTML = CHEVRON;
+  fold.addEventListener('click', () => {
+    const folded = line.classList.toggle('folded');
+    head.classList.toggle('folded', folded);
+    fold.setAttribute('aria-expanded', String(!folded));
+  });
+  head.appendChild(fold);
+  $('grid').append(head, line);
+  if (MELODIC.includes(name)) buildRoll(name, head, line);
+  cells[name] = Array.from({length: STEPS}, (_, i) => {
+    const cell = document.createElement('button');
+    cell.type = 'button';
+    cell.className = Math.floor(i / 4) % 2 ? 'cell odd' : 'cell';
+    cell.dataset.track = name;
+    cell.textContent = i + 1;
+    cell.addEventListener('click', () => {
+      tracks[name][i] = !tracks[name][i];
+      sync();
+      select(name);
+      if (tracks[name][i] && !timer) hit(i);
+      showRoll();
+    });
+    line.appendChild(cell);
+    return cell;
+  });
+}
+function applyMix() {
+  for (const name of NAMES) {
+    document.querySelector('.track[data-track=' + name + ']').classList.toggle('silent', !audible(name));
+    if (buses[name]) buses[name].gain.value = audible(name) ? volumes[name] / 100 : 0;
+  }
+}
+
+function openSound(name) {
+  const dialog = $('soundDialog');
+  if (dialog.open) return;
+  disarm();
+  select(name);
+  $('soundTitle').textContent = INSTRUMENTS[name].label;
+  dialog.showModal();
+}
+$('soundClose').addEventListener('click', () => $('soundDialog').close());
+
+function showSteps() {
+  for (const name of NAMES) cells[name].forEach((cell, i) => cell.setAttribute('aria-pressed', String(Boolean(tracks[name][i]))));
+  showRoll();
+}
+
+function playhead(index) {
+  for (const name of NAMES) cells[name].forEach((cell, i) => cell.classList.toggle('current', i === index));
+  rollStep = index;
+  stepAt = performance.now();
+  for (const roll of Object.values(rolls)) if (roll.open && index >= 0) roll.page = Math.floor(index / 16);
+  showRoll();
+}
+
+const degreeAt = (name, step) => tracks[name][step] === true ? 1 : tracks[name][step] || 0;
+
+const rollLength = () => $('grid').classList.contains('short') ? SHORT : STEPS;
+
+function targetStep(name) {
+  const length = rollLength();
+  if (!timer || rollStep < 0) return rolls[name].cursor % length;
+  const late = performance.now() - stepAt > 7500 / Number(slider.value);
+  return (rollStep + (late ? 1 : 0)) % length;
+}
+
+function moveCursor(name, offset) {
+  const length = rollLength(), roll = rolls[name];
+  roll.cursor = (roll.cursor % length + offset + length) % length;
+  roll.page = Math.floor(roll.cursor / 16);
+  showRoll();
+}
+
+function writeNote(name, degree) {
+  const step = targetStep(name);
+  tracks[name][step] = degree > 1 ? degree : degree === 1;
+  sync();
+  select(name);
+  if (!timer) moveCursor(name, 1);
+  return step;
+}
+
+function playKey(name, degree) {
+  select(name);
+  const roll = rolls[name];
+  const step = roll.writing ? writeNote(name, degree) : timer && rollStep >= 0 ? rollStep : roll.page * 16;
+  hit(step, degree);
+}
+
+function showRoll() {
+  const pages = $('grid').classList.contains('short') ? 2 : 4;
+  for (const [name, roll] of Object.entries(rolls)) {
+    if (roll.page >= pages) roll.page = 0;
+    for (const note of roll.notes) {
+      const step = roll.page * 16 + Number(note.dataset.column);
+      note.setAttribute('aria-pressed', String(degreeAt(name, step) === Number(note.dataset.degree)));
+      note.classList.toggle('current', step === (roll.writing && !timer ? roll.cursor % rollLength() : rollStep));
+    }
+    roll.tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === roll.page)));
+  }
+}
+
+function buildRoll(name, head, line) {
+  const state = rolls[name];
+  const roll = document.createElement('div');
+  roll.className = 'roll';
+  roll.dataset.track = name;
+  const tabs = document.createElement('div');
+  tabs.className = 'pages';
+  for (let page = 0; page < 4; page++) {
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.textContent = page * 16 + 1 + ' – ' + (page * 16 + 16);
+    tab.addEventListener('click', () => { state.page = page; state.cursor = page * 16; showRoll(); });
+    tabs.appendChild(tab);
+    state.tabs.push(tab);
+  }
+  const notes = document.createElement('div');
+  notes.className = 'notes';
+  for (let degree = 8; degree >= 1; degree--) {
+    const label = document.createElement('span');
+    label.textContent = degree;
+    notes.appendChild(label);
+    for (let column = 0; column < 16; column++) {
+      const note = document.createElement('button');
+      note.type = 'button';
+      note.className = [1, 5, 8].includes(degree) ? 'note strong' : 'note';
+      note.dataset.degree = degree;
+      note.dataset.column = column;
+      note.setAttribute('aria-label', 'Pas ' + (column + 1) + ' de la page, note ' + degree);
+      note.addEventListener('click', () => {
+        const step = state.page * 16 + column;
+        const same = degreeAt(name, step) === degree;
+        state.cursor = step;
+        tracks[name][step] = same ? false : degree === 1 ? true : degree;
+        sync();
+        select(name);
+        if (!same && !timer) hit(step, degree);
+      });
+      notes.appendChild(note);
+      state.notes.push(note);
+    }
+  }
+  const keyboard = document.createElement('div');
+  keyboard.className = 'clavier';
+  for (let degree = 1; degree <= 8; degree++) {
+    const key = document.createElement('button');
+    key.type = 'button';
+    key.className = [1, 5, 8].includes(degree) ? 'key strong' : 'key';
+    key.dataset.degree = degree;
+    key.textContent = degree;
+    key.setAttribute('aria-label', 'Jouer la note ' + degree);
+    key.addEventListener('pointerdown', () => playKey(name, degree));
+    key.addEventListener('pointerup', () => audio());
+    key.addEventListener('click', event => { if (!event.detail) playKey(name, degree); });
+    keyboard.appendChild(key);
+  }
+  const entry = document.createElement('div');
+  entry.className = 'entry';
+  const add = (kind, text, label, action) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = kind;
+    button.textContent = text;
+    button.setAttribute('aria-label', label);
+    button.addEventListener('click', () => action(button));
+    entry.appendChild(button);
+    return button;
+  };
+  add('write', 'Écrire', 'Écrire les notes jouées dans la grille', button => {
+    state.writing = entry.classList.toggle('writing');
+    button.setAttribute('aria-pressed', String(state.writing));
+    state.cursor = state.page * 16;
+    showRoll();
+  }).setAttribute('aria-pressed', 'false');
+  add('previous', 'Reculer', 'Reculer d’un pas', () => moveCursor(name, -1));
+  add('rest', 'Silence', 'Écrire un silence', () => writeNote(name, 0));
+  roll.append(tabs, notes, keyboard, entry);
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'keys';
+  toggle.dataset.track = name;
+  toggle.title = 'Grille de notes';
+  toggle.setAttribute('aria-label', 'Grille de notes : ' + INSTRUMENTS[name].label);
+  toggle.setAttribute('aria-pressed', 'false');
+  toggle.innerHTML = KEYS;
+  toggle.addEventListener('click', () => {
+    state.open = line.classList.toggle('rolled');
+    toggle.setAttribute('aria-pressed', String(state.open));
+    showRoll();
+  });
+  head.appendChild(toggle);
+  line.after(roll);
+}
+
+function select(instrument) {
+  current = instrument;
+  for (const label of document.querySelectorAll('.track')) label.classList.toggle('active', label.dataset.track === instrument);
+  showSettings();
+  showSteps();
+}
+select(current);
+
+function fill(grid) {
+  for (const name of NAMES) for (let i = 0; i < STEPS; i++) tracks[name][i] = grid[name][i];
+  showSteps();
+}
+
+function flash(name) {
+  document.querySelector('.track[data-track=' + name + ']').animate(
+    [{background: '#ffd166', borderColor: '#ffd166', color: '#14141f', transform: 'scale(1.08)'}, {transform: 'scale(1)'}],
+    {duration: 220, easing: 'ease-out'});
+}
+
+const sliders = {};
+const outputs = {};
+
+function setVolume(name, value) {
+  volumes[name] = value;
+  sliders[name].value = value;
+  outputs[name].textContent = value + ' %';
+  if (buses[name]) buses[name].gain.value = audible(name) ? value / 100 : 0;
+}
+
+for (const name of NAMES) {
+  volumes[name] = 100;
+  const row = document.createElement('label');
+  const title = document.createElement('span');
+  title.textContent = INSTRUMENTS[name].label;
+  const input = document.createElement('input');
+  input.type = 'range';
+  input.min = 0;
+  input.max = 100;
+  input.step = 5;
+  input.dataset.track = name;
+  const output = document.createElement('output');
+  input.addEventListener('input', () => {
+    setVolume(name, Number(input.value));
+    saveMix();
+  });
+  input.addEventListener('change', () => { if (!timer) { audio(); VOICES[name](ctx.currentTime); } });
+  row.append(title, input, output);
+  $('mixer').appendChild(row);
+  sliders[name] = input;
+  outputs[name] = output;
+  setVolume(name, volumes[name]);
+}
+
+const foldAll = document.createElement('button');
+foldAll.type = 'button';
+foldAll.id = 'foldAll';
+foldAll.title = 'Déplier ou replier tous les instruments';
+foldAll.setAttribute('aria-label', foldAll.title);
+foldAll.setAttribute('aria-expanded', 'false');
+foldAll.innerHTML = CHEVRONS;
+const folds = [...document.querySelectorAll('.fold')];
+const allOpen = () => folds.every(fold => fold.getAttribute('aria-expanded') === 'true');
+foldAll.addEventListener('click', () => {
+  const open = !allOpen();
+  for (const fold of folds) {
+    if ((fold.getAttribute('aria-expanded') === 'true') !== open) fold.click();
+  }
+});
+for (const fold of folds) fold.addEventListener('click', () => foldAll.setAttribute('aria-expanded', String(allOpen())));
+$('grid').querySelector('.head').append(foldAll, $('playBtn'));
+$('foldBtn').addEventListener('click', () => {
+  const folded = $('grid').classList.toggle('folded');
+  $('foldBtn').setAttribute('aria-expanded', String(!folded));
+});
+
+$('mixerBtn').addEventListener('click', () => {
+  const open = $('mixer').hidden;
+  $('mixer').hidden = !open;
+  $('mixerBtn').setAttribute('aria-expanded', String(open));
+});
+
+$('filesBtn').addEventListener('click', () => {
+  if (song) stop();
+  say('');
+  renderPatterns();
+  renderPlaylists();
+  $('filesDialog').showModal();
+});
+$('filesClose').addEventListener('click', () => $('filesDialog').close());
+$('filesDialog').addEventListener('close', disarm);
+
+function savePlaylist() {
+  disarm();
+  if (!playlist.blocks.length) {
+    $('songMessage').textContent = 'Playlist vide : ajoutez un bloc.';
+    return;
+  }
+  const title = playlist.saved || freeName(playlist.title === DRAFT ? '' : playlist.title);
+  try {
+    playlist.title = title;
+    playlist.saved = title;
+    upsertPlaylist(snapshot(playlist));
+  } catch (e) {
+    delete playlist.saved;
+    $('songMessage').textContent = 'Enregistrement impossible sur ce téléphone.';
+    return;
+  }
+  persist();
+  renderPlaylist();
+  $('songMessage').textContent = 'Playlist « ' + title + ' » enregistrée.';
+}
+
+function sync() {
+  const index = song ? playing : selected;
+  if (!playlist || index < 0) return;
+  playlist.blocks[index].grid = copy(tracks);
+  persist();
+}
+
+function renderPlaylist() {
+  const shown = playlist && playlist.blocks[song ? playing : selected];
+  $('grid').classList.toggle('short', Boolean(shown) && shown.length === SHORT);
+  showRoll();
+  $('playlist').hidden = !playlist;
+  if (!playlist) return;
+  const active = song ? playing : selected;
+  $('playlistTitle').textContent = playlist.title;
+  $('emotion').value = (playlist.harmony && playlist.harmony.emotion) || '';
+  $('songPlay').setAttribute('aria-pressed', String(Boolean(song)));
+  $('songPlay').setAttribute('aria-label', song ? 'Arrêter la playlist' : 'Jouer la playlist');
+  $('songPlay').disabled = !playlist.blocks.length;
+  $('songPlay').querySelector('small').textContent = song ? 'Stop' : 'Jouer';
+  const list = $('blocks');
+  list.textContent = '';
+  playlist.blocks.forEach((block, i) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'block';
+    button.setAttribute('aria-pressed', String(i === active));
+    button.textContent = (i + 1) + '. ' + block.label;
+    button.dataset.index = i;
+    draggable(button, i);
+    list.appendChild(button);
+  });
+  document.querySelector('.block-actions').hidden = Boolean(song) || selected < 0;
+  $('blockAdd').disabled = Boolean(song);
+  $('blockCopy').disabled = $('blockRemove').disabled = Boolean(song) || selected < 0;
+  $('blockLeft').disabled = Boolean(song) || selected <= 0;
+  $('blockRight').disabled = Boolean(song) || selected < 0 || selected >= playlist.blocks.length - 1;
+  $('songMessage').textContent = !song && selected >= 0
+    ? 'La grille modifie le bloc ' + (selected + 1) + '. Touchez-le à nouveau pour le quitter.'
+    : (playlist.blocks.length ? 'Touchez un bloc pour le voir et le modifier.' : 'Préparez la grille puis « + Ajouter ».');
+  const harmony = playlist.harmony;
+  if (harmony) {
+    const chords = harmony.chords.map(([step]) => {
+      const chord = chordAt(harmony, step);
+      const name = NOTE_NAMES[chord.root] + (chord.third === 3 ? ' m' : '');
+      return name.charAt(0).toUpperCase() + name.slice(1);
+    });
+    $('songMessage').textContent = harmony.emotion + ' : ' + chords.join(', ') + '. ' + $('songMessage').textContent;
+  }
+}
+
+function draggable(button, from) {
+  let origin = null, dragging = false, target = null, moved = false;
+  const mark = next => {
+    if (target) target.classList.remove('drop');
+    target = next;
+    if (target) target.classList.add('drop');
+  };
+  const end = () => {
+    origin = null;
+    dragging = false;
+    button.classList.remove('dragged');
+    button.style.transform = '';
+    mark(null);
+  };
+  button.addEventListener('pointerdown', e => {
+    moved = false;
+    if (e.button !== 0) return;
+    origin = {x: e.clientX, y: e.clientY};
+    button.setPointerCapture(e.pointerId);
+  });
+  button.addEventListener('pointermove', e => {
+    if (!origin) return;
+    const dx = e.clientX - origin.x, dy = e.clientY - origin.y;
+    if (!dragging && Math.hypot(dx, dy) < 8) return;
+    dragging = moved = true;
+    button.classList.add('dragged');
+    button.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const block = under && under.closest('.block');
+    mark(block && block !== button ? block : null);
+  });
+  button.addEventListener('pointerup', () => {
+    const to = dragging && target ? Number(target.dataset.index) : -1;
+    end();
+    if (to >= 0) dropBlock(from, to);
+  });
+  button.addEventListener('pointercancel', end);
+  button.addEventListener('click', e => {
+    if (moved && e.detail !== 0) return;
+    choose(from);
+  });
+}
+
+function dropBlock(from, to) {
+  disarm();
+  stop();
+  if (selected < 0) free = copy(tracks);
+  const [block] = playlist.blocks.splice(from, 1);
+  playlist.blocks.splice(to, 0, block);
+  selected = to;
+  fill(block.grid);
+  persist();
+  renderPlaylist();
+}
+
+function deselect() {
+  if (selected < 0) return;
+  selected = -1;
+  fill(free);
+  renderPlaylist();
+}
+
+function choose(index) {
+  disarm();
+  stop();
+  if (selected === index) return deselect();
+  if (selected < 0) free = copy(tracks);
+  selected = index;
+  fill(playlist.blocks[index].grid);
+  renderPlaylist();
+}
+
+function nextVariation() {
+  let number = 1;
+  while (playlist.blocks.some(b => b.label === 'Variation ' + number)) number++;
+  return 'Variation ' + number;
+}
+
+function choosePart() {
+  disarm();
+  stop();
+  for (const button of document.querySelectorAll('#partDialog [data-part]')) {
+    const part = button.dataset.part;
+    button.textContent = part === 'Variation' ? nextVariation() : part;
+    button.hidden = part !== 'Variation' && playlist.blocks.some(b => b.label === part);
+  }
+  $('partDialog').showModal();
+}
+
+function addBlock(label) {
+  disarm();
+  stop();
+  const at = selected < 0 ? playlist.blocks.length : selected + 1;
+  if (selected < 0) free = copy(tracks);
+  const length = selected < 0 ? STEPS : playlist.blocks[selected].length;
+  playlist.blocks.splice(at, 0, blockOf(label, copy(tracks), length));
+  if (playlist.harmony) {
+    addPad(playlist.blocks[at]);
+    fill(playlist.blocks[at].grid);
+  }
+  selected = at;
+  persist();
+  renderPlaylist();
+}
+
+function moveBlock(offset) {
+  stop();
+  const [block] = playlist.blocks.splice(selected, 1);
+  selected += offset;
+  playlist.blocks.splice(selected, 0, block);
+  persist();
+  renderPlaylist();
+}
+
+function openPlaylist(next, bpm) {
+  stop();
+  deselect();
+  keepDraft(playlist);
+  playlist = next;
+  applySounds(null, readMixes()[next.title]);
+  persist();
+  if (bpm) setBpm(bpm);
+  $('filesDialog').close();
+  if (playlist.blocks.length) {
+    free = copy(tracks);
+    selected = Math.max(0, playlist.blocks.findIndex(b => b.label === 'Rythme'));
+    fill(playlist.blocks[selected].grid);
+  }
+  renderPlaylist();
+  if (playlist.blocks.length) start({bars: playlist.blocks});
+  renderPlaylist();
+}
+
+$('blockAdd').addEventListener('click', choosePart);
+for (const button of document.querySelectorAll('#partDialog [data-part]')) {
+  button.addEventListener('click', () => {
+    $('partDialog').close();
+    addBlock(button.textContent);
+  });
+}
+$('partClose').addEventListener('click', () => $('partDialog').close());
+$('blockLeft').addEventListener('click', () => moveBlock(-1));
+$('blockRight').addEventListener('click', () => moveBlock(1));
+$('blockCopy').addEventListener('click', () => {
+  stop();
+  const block = playlist.blocks[selected];
+  playlist.blocks.splice(selected + 1, 0, blockOf(block.label, copy(block.grid), block.length));
+  selected++;
+  persist();
+  renderPlaylist();
+});
+$('blockRemove').addEventListener('click', () => {
+  stop();
+  playlist.blocks.splice(selected, 1);
+  selected = -1;
+  fill(free);
+  persist();
+  renderPlaylist();
+});
+$('playlistClose').addEventListener('click', () => {
+  if (!confirmTwice($('playlistClose'), 'Effacer ?')) return;
+  stop();
+  deselect();
+  playlist = null;
+  persist();
+  renderPlaylist();
+});
+$('songPlay').addEventListener('click', () => {
+  disarm();
+  if (song) return stop();
+  start({bars: playlist.blocks});
+  renderPlaylist();
+});
+$('songNew').addEventListener('click', () => openPlaylist(blank()));
+$('songSave').addEventListener('click', savePlaylist);
+for (const emotion of Object.keys(EMOTIONS)) $('emotion').add(new Option(emotion, emotion));
+$('emotion').addEventListener('change', () => {
+  disarm();
+  const emotion = $('emotion').value;
+  if (emotion) {
+    playlist.harmony = harmonyOf(emotion);
+    playlist.blocks.forEach(addPad);
+  } else {
+    delete playlist.harmony;
+  }
+  const shown = playlist.blocks[song ? playing : selected];
+  if (shown) fill(shown.grid);
+  persist();
+  renderPlaylist();
+});
+
+for (const preset of PRESETS) {
+  const item = document.createElement('li');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = preset.name;
+  button.addEventListener('click', () => openPlaylist(presetSong(preset), preset.bpm));
+  item.appendChild(button);
+  $('songs').appendChild(item);
+}
+
+let previous = null;
+try {
+  previous = parsePlaylist(JSON.parse(localStorage.getItem(SONG_STORE)));
+} catch (e) {
+  previous = null;
+}
+let session = null;
+try {
+  session = JSON.parse(localStorage.getItem(SESSION_STORE));
+} catch (e) {
+  session = null;
+}
+playlist = previous || (session && session.closed ? null : blank());
+persist();
+window.addEventListener('pagehide', persist);
+renderPlaylist();
+
+for (const folder of document.querySelectorAll('.folders button')) {
+  folder.addEventListener('click', () => {
+    disarm();
+    for (const other of document.querySelectorAll('.folders button')) {
+      other.setAttribute('aria-pressed', String(other === folder));
+      $(other.dataset.folder).hidden = other !== folder;
+    }
+  });
+}
+$('bpmBtn').addEventListener('click', () => {
+  const open = $('tempo').hidden;
+  $('tempo').hidden = !open;
+  $('bpmBtn').setAttribute('aria-expanded', String(open));
+});
+
+function say(text) {
+  $('message').textContent = text;
+}
+
+function confirmTwice(button, label) {
+  if (armed === button) {
+    disarm();
+    return true;
+  }
+  disarm();
+  armed = button;
+  const target = button.querySelector('small') || button;
+  button.dataset.label = target.textContent;
+  target.textContent = label;
+  return false;
+}
+
+function disarm() {
+  if (armed) (armed.querySelector('small') || armed).textContent = armed.dataset.label;
+  armed = null;
+}
+
+function applySounds(sounds, levels) {
+  for (const name of NAMES) {
+    for (const param of Object.keys(settings[name])) {
+      const stored = sounds && sounds[name];
+      if (!stored) continue;
+      const position = param in stored ? stored[param] : param === 'drive' ? 0 : settings[name][param];
+      if (Number.isFinite(position)) settings[name][param] = Math.min(2, Math.max(0, position));
+    }
+    applyDrive(name);
+  }
+  for (const name of NAMES) {
+    const volume = levels && levels[name];
+    setVolume(name, Number.isFinite(volume) ? Math.min(100, Math.max(0, volume)) : 100);
+  }
+}
+
+function loadPattern(pattern) {
+  deselect();
+  const saved = pattern.tracks || {snare: pattern.steps};
+  const sounds = pattern.tracks ? pattern.settings : {snare: pattern.settings};
+  fill(copy(saved));
+  applySounds(sounds, pattern.volumes);
+  showSettings();
+  showSteps();
+  if (pattern.bpm) setBpm(pattern.bpm);
+  $('patternName').value = pattern.name;
+  $('filesDialog').close();
+}
+
+function renderPlaylists() {
+  const list = $('playlists');
+  list.textContent = '';
+  let saved = [];
+  try {
+    saved = readPlaylists();
+  } catch (e) {
+    say('Playlists illisibles sur ce téléphone.');
+  }
+  for (const entry of saved) {
+    const item = document.createElement('li');
+    const load = document.createElement('button');
+    load.type = 'button';
+    load.className = 'load';
+    load.textContent = 'Playlist : ' + entry.title;
+    load.addEventListener('click', () => {
+      disarm();
+      const next = {title: entry.title, blocks: entry.blocks};
+      if (entry.title !== DRAFT) next.saved = entry.title;
+      if (entry.harmony) next.harmony = entry.harmony;
+      openPlaylist(next, entry.bpm);
+      applySounds(entry.settings, entry.volumes);
+      showSettings();
+      persist();
+    });
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'remove';
+    remove.textContent = 'Supprimer';
+    remove.addEventListener('click', () => {
+      if (!confirmTwice(remove, 'Confirmer')) return;
+      try {
+        localStorage.setItem(LIST_STORE, JSON.stringify(readPlaylists().filter(p => p.title !== entry.title)));
+        if (playlist && playlist.saved === entry.title) delete playlist.saved;
+        say('Playlist « ' + entry.title + ' » supprimée.');
+      } catch (e) {
+        say('Suppression impossible sur ce téléphone.');
+      }
+      renderPlaylists();
+    });
+    item.append(load, remove);
+    list.appendChild(item);
+  }
+}
+
+function renderPatterns() {
+  const list = $('patterns');
+  list.textContent = '';
+  let patterns = [];
+  try {
+    patterns = readPatterns();
+  } catch (e) {
+    say('Patterns illisibles sur ce téléphone.');
+  }
+  for (const pattern of patterns) {
+    const item = document.createElement('li');
+    const load = document.createElement('button');
+    load.type = 'button';
+    load.className = 'load';
+    load.textContent = pattern.name;
+    load.addEventListener('click', () => { disarm(); loadPattern(pattern); });
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'remove';
+    remove.textContent = 'Supprimer';
+    remove.addEventListener('click', () => {
+      if (!confirmTwice(remove, 'Confirmer')) return;
+      try {
+        writePatterns(readPatterns().filter(p => p.name !== pattern.name));
+        say('Pattern « ' + pattern.name + ' » supprimé.');
+      } catch (e) {
+        say('Suppression impossible sur ce téléphone.');
+      }
+      renderPatterns();
+    });
+    item.append(load, remove);
+    list.appendChild(item);
+  }
+}
+
+$('saveForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('patternName').value.trim();
+  if (!name) return say('Donnez un nom au pattern.');
+  if (!NAMES.some(name => tracks[name].some(Boolean))) return say('La grille est vide.');
+  try {
+    const patterns = readPatterns();
+    const index = patterns.findIndex(p => p.name === name);
+    if (index >= 0 && !confirmTwice($('recBtn'), 'Remplacer ?')) return;
+    disarm();
+    const pattern = {name, tracks, bpm: Number(slider.value), settings, volumes};
+    if (index >= 0) patterns[index] = pattern;
+    else patterns.push(pattern);
+    writePatterns(patterns);
+    $('patternName').blur();
+    renderPatterns();
+    say('Pattern « ' + name + ' » enregistré.');
+  } catch (err) {
+    say('Enregistrement impossible sur ce téléphone.');
+  }
+});
+$('patternName').addEventListener('input', disarm);
+
+$('exportBtn').addEventListener('click', () => {
+  disarm();
+  let data = null;
+  try {
+    data = exportData();
+  } catch (e) {
+    return say('Export impossible sur ce téléphone.');
+  }
+  if (!data.playlists.length && !data.patterns.length) return say('Rien à exporter : enregistrez d’abord un morceau ou un pattern.');
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(data)], {type: 'application/json'}));
+  link.download = 'zik-' + new Date().toISOString().slice(0, 10) + '.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  say(data.playlists.length + ' morceau(x) et ' + data.patterns.length + ' pattern(s) exportés.');
+});
+
+$('importBtn').addEventListener('click', () => {
+  disarm();
+  $('importFile').click();
+});
+
+$('importFile').addEventListener('change', async () => {
+  const file = $('importFile').files[0];
+  $('importFile').value = '';
+  if (!file) return;
+  if (file.size > 2000000) return say('Fichier trop gros.');
+  try {
+    const added = importData(await file.text());
+    if (!added) return say('Ce fichier n’est pas un export Zik.');
+    renderPlaylists();
+    renderPatterns();
+    say(added.playlists + ' morceau(x) et ' + added.patterns + ' pattern(s) importés.');
+  } catch (e) {
+    say('Import impossible sur ce téléphone.');
+  }
+});
+
+$('clearBtn').addEventListener('click', () => {
+  if (song) stop();
+  for (const name of NAMES) tracks[name].fill(false);
+  sync();
+  showSteps();
+  $('patternName').value = '';
+  say('');
+});
+
+renderPatterns();
+
+$('playBtn').addEventListener('click', () => timer ? stop() : start());
+slider.addEventListener('input', () => setBpm(slider.value));
+$('bpmDown').addEventListener('click', () => setBpm(Number(slider.value) - 5));
+$('bpmUp').addEventListener('click', () => setBpm(Number(slider.value) + 5));
+document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+function saveSession() {
+  const grid = selected >= 0 || song ? free : tracks;
+  try {
+    localStorage.setItem(SESSION_STORE, JSON.stringify({
+      grid: grid || tracks,
+      closed: !playlist,
+      selected,
+      current,
+      rolls: Object.fromEntries(MELODIC.map(name => [name, {open: rolls[name].open, page: rolls[name].page}])),
+      open: NAMES.filter(name => !cells[name][0].parentElement.classList.contains('folded')),
+      gridFolded: $('grid').classList.contains('folded'),
+      muted: [...muted],
+      soloed: [...soloed],
+      mixer: !$('mixer').hidden,
+      tempo: !$('tempo').hidden,
+      patternName: $('patternName').value,
+      bpm: Number(slider.value),
+      settings,
+      volumes,
+      scroll: window.scrollY,
+    }));
+  } catch (e) {
+    return;
+  }
+}
+
+function restoreSession() {
+  if (!session || !session.grid) return;
+  applySounds(session.settings, session.volumes);
+  if (session.bpm) setBpm(session.bpm);
+  const grid = copy(session.grid);
+  if (playlist && playlist.blocks[session.selected]) {
+    selected = session.selected;
+    free = grid;
+    fill(playlist.blocks[selected].grid);
+  } else {
+    fill(grid);
+  }
+  for (const fold of document.querySelectorAll('.fold')) {
+    if (Array.isArray(session.open) && session.open.includes(fold.dataset.track)) fold.click();
+  }
+  if (session.gridFolded) $('foldBtn').click();
+  const stored = session.rolls || {bass: {open: session.roll, page: session.rollPage}};
+  for (const name of MELODIC) {
+    const saved = stored[name] || {};
+    if (saved.open) document.querySelector('.keys[data-track=' + name + ']').click();
+    if (saved.page > 0 && saved.page < 4) rolls[name].page = Math.floor(saved.page);
+  }
+  showRoll();
+  for (const [kind, names] of [['mute', session.muted], ['solo', session.soloed]]) {
+    for (const name of Array.isArray(names) ? names : []) {
+      const button = document.querySelector('.' + kind + '[data-track="' + name + '"]');
+      if (button) button.click();
+    }
+  }
+  if (session.mixer) $('mixerBtn').click();
+  if (session.tempo) $('bpmBtn').click();
+  $('patternName').value = session.patternName || '';
+  select(INSTRUMENTS[session.current] ? session.current : current);
+  renderPlaylist();
+  window.scrollTo(0, session.scroll || 0);
+}
+
+history.scrollRestoration = 'manual';
+setBpm(slider.value);
+restoreSession();
+for (const type of ['click', 'input', 'change', 'pointerup']) document.addEventListener(type, () => setTimeout(saveSession));
+window.addEventListener('scroll', saveSession, {passive: true});
+window.addEventListener('pagehide', saveSession);
+document.addEventListener('visibilitychange', saveSession);

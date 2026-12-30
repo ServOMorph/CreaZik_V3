@@ -53,7 +53,8 @@ VERSION_HEADER = "X-Creazik-Version"
 STATIC_FILES = {"/user.html", "/silence.wav", "/listen.css", "/listen.js", "/mascot.js", "/visuals.js", "/cover-placeholder.png",
                 "/traveling-sound.png", "/pub-robot.jpg", "/scenes.js", "/transitions.js", "/motion.js", "/scenes_spec.json", "/radio_content.json",
                 "/playlists.json", "/favorites.json", "/radio_settings.json", "/fonts/Sora-latin.woff2",
-                "/plugins/index.json", "/accueil.html", "/zik.html", "/zik.css", "/zik.js"}
+                "/plugins/index.json", "/accueil.html", "/zik.html", "/zik.css",
+                "/zik-donnees.js", "/zik-sons.js", "/zik-sequenceur.js", "/zik-interface.js"}
 STATIC_PATTERNS = [
     re.compile(r"^/plugins/[\w\-]+\.(?:js|css)$"),
     re.compile(r"^/(?:playlists|jingles)/[\w\-]+/outputs/playlist_results\.json$"),

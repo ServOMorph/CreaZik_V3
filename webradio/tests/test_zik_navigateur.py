@@ -1,3 +1,4 @@
+import json
 import math
 import threading
 from http.server import ThreadingHTTPServer
@@ -641,5 +642,61 @@ def test_added_blocks_are_chosen_by_part(url):
         page.click(".block >> nth=0")
         page.click("#blockRemove")
         assert offered() == ["Intro", "Rythme", "Variation 3"]
+        assert not errors
+        browser.close()
+
+
+def test_songs_and_patterns_are_exported_and_imported(url, tmp_path):
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch()
+        context = browser.new_context(viewport={"width": 320, "height": 667}, accept_downloads=True)
+        page = context.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(url)
+        page.click("#filesBtn")
+        page.click("#exportBtn")
+        assert "Rien à exporter" in page.inner_text("#message")
+        page.fill("#patternName", "Essai")
+        page.click("#filesClose")
+        unfold(page)
+        page.click(".cell[data-track=kick] >> nth=2")
+        page.click("#blockAdd")
+        page.click("#partDialog [data-part=Intro]")
+        page.click("#songSave")
+        page.click("#filesBtn")
+        page.fill("#patternName", "Essai")
+        page.click("#recBtn")
+        with page.expect_download() as download:
+            page.click("#exportBtn")
+        path = tmp_path / download.value.suggested_filename
+        download.value.save_as(path)
+        data = json.loads(path.read_text(encoding="utf-8"))
+        assert path.name.startswith("zik-") and len(data["playlists"]) == 1 and len(data["patterns"]) == 1
+
+        page.set_input_files("#importFile", str(path))
+        page.wait_for_selector("#message:has-text('0 morceau(x) et 0 pattern(s)')")
+        page.evaluate("localStorage.clear()")
+        page.set_input_files("#importFile", str(path))
+        page.wait_for_selector("#message:has-text('1 morceau(x) et 1 pattern(s)')")
+        assert page.locator("#playlists li").count() == 1 and page.locator("#patterns li").count() == 1
+        page.click("#patterns .load")
+        assert page.get_attribute(".cell[data-track=kick] >> nth=2", "aria-pressed") == "true"
+
+        data["playlists"][0]["blocks"][0]["label"] = "Fin"
+        data["playlists"][0]["harmony"] = {"emotion": "x"}
+        path.write_text(json.dumps(data), encoding="utf-8")
+        page.click("#filesBtn")
+        page.set_input_files("#importFile", str(path))
+        page.wait_for_selector("#message:has-text('1 morceau(x) et 0 pattern(s)')")
+        assert page.locator("#playlists li").count() == 2
+        page.click("#playlists .load >> nth=1")
+        assert "Fin" in page.inner_text("#blocks")
+
+        path.write_text("[1]", encoding="utf-8")
+        page.click("#filesBtn")
+        page.set_input_files("#importFile", str(path))
+        page.wait_for_selector("#message:has-text('pas un export Zik')")
+        assert page.evaluate("document.documentElement.scrollWidth") <= 320
         assert not errors
         browser.close()
