@@ -381,6 +381,7 @@
   const cells = {};
   const GEAR = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
   const TRASH = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
+  const CHEVRONS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5l6 6 6-6M6 13l6 6 6-6"/></svg>';
   const CHEVRON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   const FILLS = [
     ['beat', 'Tous les temps', 0, 4, '1/1'],
@@ -651,7 +652,23 @@
     setVolume(name, volumes[name]);
   }
 
-  $('grid').querySelector('.head').appendChild($('playBtn'));
+  const foldAll = document.createElement('button');
+  foldAll.type = 'button';
+  foldAll.id = 'foldAll';
+  foldAll.title = 'Déplier ou replier tous les instruments';
+  foldAll.setAttribute('aria-label', foldAll.title);
+  foldAll.setAttribute('aria-expanded', 'false');
+  foldAll.innerHTML = CHEVRONS;
+  const folds = [...document.querySelectorAll('.fold')];
+  const allOpen = () => folds.every(fold => fold.getAttribute('aria-expanded') === 'true');
+  foldAll.addEventListener('click', () => {
+    const open = !allOpen();
+    for (const fold of folds) {
+      if ((fold.getAttribute('aria-expanded') === 'true') !== open) fold.click();
+    }
+  });
+  for (const fold of folds) fold.addEventListener('click', () => foldAll.setAttribute('aria-expanded', String(allOpen())));
+  $('grid').querySelector('.head').append(foldAll, $('playBtn'));
   $('foldBtn').addEventListener('click', () => {
     const folded = $('grid').classList.toggle('folded');
     $('foldBtn').setAttribute('aria-expanded', String(!folded));
