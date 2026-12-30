@@ -6,9 +6,13 @@ let rollStep = -1, stepAt = 0;
 let armed = null;
 function showSettings() {
   const sound = soundOf(current);
-  $('soundName').textContent = sound.label;
+  const mine = currentOwn();
+  $('soundName').textContent = mine ? mine.name : sound.label;
+  const knobs = knobsOf(sound.kind);
   document.querySelectorAll('.tweak').forEach((knob, i) => {
-    const [name, label, words] = KNOBS[sound.kind][i];
+    knob.hidden = !knobs[i];
+    if (!knobs[i]) return;
+    const [name, label, words] = knobs[i];
     const position = settings[current][name];
     const word = words ? words[Math.round(position)] : INSTRUMENTS[current].params[name][Math.round(position)][0];
     const percent = Math.round(position * 50);
@@ -27,6 +31,9 @@ const soundMemory = {};
 function showList(open) {
   $('soundList').hidden = !open;
   document.querySelector('.tweaks').hidden = open;
+  $('soundForm').hidden = open;
+  $('soundMessage').textContent = '';
+  disarm();
   $('soundPick').setAttribute('aria-expanded', String(open));
 }
 
@@ -34,20 +41,94 @@ function chooseSound(id) {
   const name = current;
   soundMemory[name + ':' + settings[name].sound] = {...settings[name]};
   Object.assign(settings[name], soundMemory[name + ':' + id] || {...DEFAULT_SOUND, sound: id});
-  applyDrive(name);
+  applyChain(name);
   showSettings();
   showList(false);
   loadSound(name).then(() => { if (!timer && current === name) hit(); });
 }
 
+function ownSounds() {
+  try {
+    return readSounds().filter(entry => entry.instrument === current);
+  } catch (e) {
+    return [];
+  }
+}
+
+function currentOwn() {
+  return ownSounds().find(entry => Object.keys(entry.settings).every(key => entry.settings[key] === settings[current][key]));
+}
+
+function useSound(entry) {
+  const name = current;
+  Object.assign(settings[name], entry.settings);
+  applyChain(name);
+  showSettings();
+  showList(false);
+  loadSound(name).then(() => { if (!timer && current === name) hit(); });
+}
+
+function ownRow(entry) {
+  const row = document.createElement('div');
+  row.className = 'mine';
+  const use = document.createElement('button');
+  use.type = 'button';
+  use.dataset.mine = entry.name;
+  use.textContent = entry.name;
+  use.setAttribute('aria-pressed', String(currentOwn()?.name === entry.name));
+  use.addEventListener('click', () => useSound(entry));
+  const forget = document.createElement('button');
+  forget.type = 'button';
+  forget.className = 'forget';
+  forget.setAttribute('aria-label', 'Supprimer ' + entry.name);
+  forget.innerHTML = TRASH + '<small></small>';
+  forget.addEventListener('click', () => {
+    if (!confirmTwice(forget, 'Sûr ?')) return;
+    armed = null;
+    try {
+      writeSounds(readSounds().filter(s => s.instrument !== entry.instrument || s.name !== entry.name));
+      row.remove();
+      showSettings();
+    } catch (e) {
+      $('soundMessage').textContent = 'Suppression impossible sur ce téléphone.';
+    }
+  });
+  row.append(use, forget);
+  return row;
+}
+
+$('soundForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('soundSaveName').value.trim();
+  const tell = text => { $('soundMessage').textContent = text; };
+  if (!name) return tell('Donnez un nom au son.');
+  try {
+    const list = readSounds();
+    const index = list.findIndex(s => s.instrument === current && s.name === name);
+    if (index >= 0 && !confirmTwice($('soundSave'), 'Remplacer ?')) return;
+    disarm();
+    const entry = {instrument: current, name, settings: {...settings[current]}};
+    if (index >= 0) list[index] = entry;
+    else list.push(entry);
+    writeSounds(list);
+    $('soundSaveName').value = '';
+    $('soundSaveName').blur();
+    showSettings();
+    tell('Son « ' + name + ' » gardé.');
+  } catch (err) {
+    tell('Enregistrement impossible sur ce téléphone.');
+  }
+});
+$('soundSaveName').addEventListener('input', disarm);
+
 $('soundPick').addEventListener('click', () => {
   if (!$('soundList').hidden) return showList(false);
-  $('soundList').replaceChildren(...SOUNDS[current].map(sound => {
+  $('soundList').replaceChildren(...ownSounds().map(ownRow), ...SOUNDS[current].map(sound => {
     const button = document.createElement('button');
     button.type = 'button';
     button.dataset.sound = sound.id;
     button.textContent = sound.label;
-    button.setAttribute('aria-pressed', String(sound === soundOf(current)));
+    button.setAttribute('aria-pressed', String(!currentOwn() && sound === soundOf(current)));
     button.addEventListener('click', () => chooseSound(sound.id));
     return button;
   }));
@@ -58,7 +139,7 @@ function setParam(name, position) {
   const next = Math.round(Math.min(2, Math.max(0, position)) * 100) / 100;
   if (settings[current][name] === next) return false;
   settings[current][name] = next;
-  if (name === 'drive') applyDrive(current);
+  if (name === 'drive' || name === 'cutoff') applyChain(current);
   showSettings();
   return true;
 }
@@ -618,6 +699,7 @@ $('filesBtn').addEventListener('click', () => {
   say('');
   renderPatterns();
   renderPlaylists();
+  renderKits();
   $('filesDialog').showModal();
 });
 $('filesClose').addEventListener('click', () => $('filesDialog').close());
@@ -954,15 +1036,10 @@ function applySounds(sounds, levels) {
   for (const name of NAMES) {
     const stored = sounds && sounds[name];
     if (stored) {
-      const known = SOUNDS[name].some(sound => sound.id === stored.sound);
-      settings[name].sound = known ? stored.sound : stored.synth === 1 ? 'synth' : 'reel';
-      for (const param of Object.keys(DEFAULT_SOUND)) {
-        const position = stored[param];
-        settings[name][param] = Number.isFinite(position) ? Math.min(2, Math.max(0, position)) : DEFAULT_SOUND[param];
-      }
+      Object.assign(settings[name], cleanSettings(name, stored));
       loadSound(name);
     }
-    applyDrive(name);
+    applyChain(name);
   }
   for (const name of CHANNELS) {
     const volume = levels && levels[name];
@@ -1063,6 +1140,74 @@ function renderPatterns() {
   }
 }
 
+function renderKits() {
+  const list = $('kits');
+  list.textContent = '';
+  let kits = [];
+  try {
+    kits = readKits();
+  } catch (e) {
+    say('Kits illisibles sur ce téléphone.');
+  }
+  for (const kit of kits) {
+    const item = document.createElement('li');
+    const load = document.createElement('button');
+    load.type = 'button';
+    load.className = 'load';
+    load.textContent = 'Kit : ' + kit.name;
+    load.addEventListener('click', () => {
+      disarm();
+      for (const name of Object.keys(kit.settings)) {
+        Object.assign(settings[name], kit.settings[name]);
+        applyChain(name);
+        loadSound(name);
+      }
+      showSettings();
+      persist();
+      say('Kit « ' + kit.name + ' » chargé.');
+    });
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'remove';
+    remove.textContent = 'Supprimer';
+    remove.addEventListener('click', () => {
+      if (!confirmTwice(remove, 'Confirmer')) return;
+      try {
+        writeKits(readKits().filter(k => k.name !== kit.name));
+        say('Kit « ' + kit.name + ' » supprimé.');
+      } catch (e) {
+        say('Suppression impossible sur ce téléphone.');
+      }
+      renderKits();
+    });
+    item.append(load, remove);
+    list.appendChild(item);
+  }
+}
+
+$('kitForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('kitName').value.trim();
+  if (!name) return say('Donnez un nom au kit.');
+  try {
+    const kits = readKits();
+    const index = kits.findIndex(k => k.name === name);
+    if (index >= 0 && !confirmTwice($('kitSave'), 'Remplacer ?')) return;
+    disarm();
+    const kit = {name, settings};
+    if (index >= 0) kits[index] = kit;
+    else kits.push(kit);
+    writeKits(kits);
+    $('kitName').value = '';
+    $('kitName').blur();
+    renderKits();
+    say('Kit « ' + name + ' » enregistré.');
+  } catch (err) {
+    say('Enregistrement impossible sur ce téléphone.');
+  }
+});
+$('kitName').addEventListener('input', disarm);
+
 $('saveForm').addEventListener('submit', e => {
   e.preventDefault();
   const name = $('patternName').value.trim();
@@ -1086,6 +1231,8 @@ $('saveForm').addEventListener('submit', e => {
 });
 $('patternName').addEventListener('input', disarm);
 
+const extras = (sounds, kits) => (sounds ? ', ' + sounds + ' son(s)' : '') + (kits ? ', ' + kits + ' kit(s)' : '');
+
 $('exportBtn').addEventListener('click', () => {
   disarm();
   let data = null;
@@ -1094,13 +1241,13 @@ $('exportBtn').addEventListener('click', () => {
   } catch (e) {
     return say('Export impossible sur ce téléphone.');
   }
-  if (!data.playlists.length && !data.patterns.length) return say('Rien à exporter : enregistrez d’abord un morceau ou un pattern.');
+  if (![data.playlists, data.patterns, data.sounds, data.kits].some(list => list.length)) return say('Rien à exporter : enregistrez d’abord un morceau ou un pattern.');
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([JSON.stringify(data)], {type: 'application/json'}));
   link.download = 'zik-' + new Date().toISOString().slice(0, 10) + '.json';
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  say(data.playlists.length + ' morceau(x) et ' + data.patterns.length + ' pattern(s) exportés.');
+  say(data.playlists.length + ' morceau(x) et ' + data.patterns.length + ' pattern(s)' + extras(data.sounds.length, data.kits.length) + ' exportés.');
 });
 
 $('importBtn').addEventListener('click', () => {
@@ -1118,7 +1265,8 @@ $('importFile').addEventListener('change', async () => {
     if (!added) return say('Ce fichier n’est pas un export Zik.');
     renderPlaylists();
     renderPatterns();
-    say(added.playlists + ' morceau(x) et ' + added.patterns + ' pattern(s) importés.');
+    renderKits();
+    say(added.playlists + ' morceau(x) et ' + added.patterns + ' pattern(s)' + extras(added.sounds, added.kits) + ' importés.');
   } catch (e) {
     say('Import impossible sur ce téléphone.');
   }

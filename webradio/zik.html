@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0b14">
 <title>Zik</title>
-<link rel="stylesheet" href="zik.css?v=67">
+<link rel="stylesheet" href="zik.css?v=68">
 </head>
 <body class="zik">
 <header>
@@ -60,7 +60,14 @@
     <button class="tweak" type="button" data-param="length" role="slider" aria-label="Durée" aria-valuemin="0" aria-valuemax="100"><span>Durée</span><i class="dial" aria-hidden="true"><i class="knob"></i></i><strong></strong><small></small></button>
     <button class="tweak" type="button" data-param="tone" role="slider" aria-label="Timbre" aria-valuemin="0" aria-valuemax="100"><span>Timbre</span><i class="dial" aria-hidden="true"><i class="knob"></i></i><strong></strong><small></small></button>
     <button class="tweak" type="button" data-param="drive" role="slider" aria-label="Saturation" aria-valuemin="0" aria-valuemax="100"><span>Saturation</span><i class="dial" aria-hidden="true"><i class="knob"></i></i><strong></strong><small></small></button>
+    <button class="tweak" type="button" data-param="attack" role="slider" aria-label="Attaque" aria-valuemin="0" aria-valuemax="100"><span>Attaque</span><i class="dial" aria-hidden="true"><i class="knob"></i></i><strong></strong><small></small></button>
+    <button class="tweak" type="button" data-param="cutoff" role="slider" aria-label="Filtre" aria-valuemin="0" aria-valuemax="100"><span>Filtre</span><i class="dial" aria-hidden="true"><i class="knob"></i></i><strong></strong><small></small></button>
   </div>
+  <form id="soundForm" class="row" autocomplete="off">
+    <input id="soundSaveName" type="text" maxlength="30" placeholder="Nom du son" aria-label="Nom du son">
+    <button id="soundSave" type="submit">Garder</button>
+  </form>
+  <p id="soundMessage" class="message" role="status" aria-live="polite"></p>
   <button id="soundClose" type="button">Fermer</button>
 </dialog>
 <dialog id="partDialog" class="sound-dialog" aria-labelledby="partTitle">
@@ -85,6 +92,11 @@
     <p id="message" class="message" role="status" aria-live="polite"></p>
     <ul id="playlists" class="patterns" aria-label="Playlists enregistrées"></ul>
     <ul id="patterns" class="patterns" aria-label="Patterns enregistrés"></ul>
+    <ul id="kits" class="patterns" aria-label="Kits enregistrés"></ul>
+    <form id="kitForm" class="row" autocomplete="off">
+      <input id="kitName" type="text" maxlength="30" placeholder="Nom du kit" aria-label="Nom du kit">
+      <button id="kitSave" type="submit">Garder le kit</button>
+    </form>
     <button id="songNew" type="button">Nouvelle playlist vide</button>
     <div class="row transfer">
       <button id="exportBtn" type="button">Exporter</button>
@@ -97,10 +109,10 @@
   </div>
   <button id="filesClose" type="button" autofocus>Fermer</button>
 </dialog>
-<script src="zik-donnees.js?v=67"></script>
-<script src="zik-librairie.js?v=67"></script>
-<script src="zik-sons.js?v=67"></script>
-<script src="zik-sequenceur.js?v=67"></script>
-<script src="zik-interface.js?v=67"></script>
+<script src="zik-donnees.js?v=68"></script>
+<script src="zik-librairie.js?v=68"></script>
+<script src="zik-sons.js?v=68"></script>
+<script src="zik-sequenceur.js?v=68"></script>
+<script src="zik-interface.js?v=68"></script>
 </body>
 </html>

@@ -10,7 +10,7 @@ const audible = name => !muted.has(name) && (!soloed.size || soloed.has(name));
 const buses = {};
 const analysers = {};
 const HEADROOM = 0.75;
-const inputs = {}, shapers = {};
+const inputs = {}, shapers = {}, filters = {};
 
 function audio() {
   if (!ctx) {
@@ -35,9 +35,13 @@ function audio() {
       analysers[name] = analyser(buses[name]);
       inputs[name] = ctx.createGain();
       shapers[name] = ctx.createWaveShaper();
+      filters[name] = ctx.createBiquadFilter();
+      filters[name].type = 'lowpass';
+      filters[name].Q.value = 0;
       inputs[name].connect(shapers[name]);
-      shapers[name].connect(buses[name]);
-      applyDrive(name);
+      shapers[name].connect(filters[name]);
+      filters[name].connect(buses[name]);
+      applyChain(name);
     }
     noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const data = noise.getChannelData(0);
@@ -56,7 +60,13 @@ function analyser(source) {
 
 function envelope(instrument, t, peak, duration) {
   const gain = ctx.createGain();
-  gain.gain.setValueAtTime(peak, t);
+  const rise = Math.min(settings[instrument].attack * 0.15, duration / 2);
+  if (rise) {
+    gain.gain.setValueAtTime(0.001, t);
+    gain.gain.linearRampToValueAtTime(peak, t + rise);
+  } else {
+    gain.gain.setValueAtTime(peak, t);
+  }
   gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
   gain.connect(inputs[instrument]);
   return gain;
@@ -69,8 +79,9 @@ function value(instrument, param) {
   return points[low][1] + (points[low + 1][1] - points[low][1]) * (position - low);
 }
 
-function applyDrive(name) {
+function applyChain(name) {
   if (!shapers[name]) return;
+  filters[name].frequency.value = 200 * Math.pow(100, settings[name].cutoff / 2);
   const amount = value(name, 'drive');
   shapers[name].curve = amount ? Float32Array.from({length: 1025}, (_, i) =>
     Math.tanh((i / 512 - 1) * amount) / Math.tanh(amount) / (1 + amount / 16)) : null;
@@ -156,7 +167,7 @@ function drum(instrument, sound, t) {
   const natural = samples[file].buffer.duration / rate;
   const filter = sound.kind === 'kick' ? shaping('lowshelf', 120, (punch - 1) * 9) : shaping('highshelf', 3000, (tone - 1) * 14);
   play(file, t, rate, open ? 0.4 + (length - 1.5) * 1.2 : natural * (0.35 + 0.325 * length), sound.gain,
-    filter, inputs[instrument], attack * 0.05);
+    filter, inputs[instrument], attack * 0.15);
 }
 
 function tuned(instrument, sound, t, freq, duration, output = inputs[instrument]) {
@@ -334,7 +345,7 @@ function pad(t, chord) {
   }
   const level = ctx.createGain();
   level.gain.setValueAtTime(0.001, t);
-  level.gain.linearRampToValueAtTime(0.12, t + length * 0.25);
+  level.gain.linearRampToValueAtTime(0.12, t + length * (0.25 + settings.pad.attack * 0.15));
   level.gain.setValueAtTime(0.12, t + length * 0.6);
   level.gain.exponentialRampToValueAtTime(0.001, t + length);
   level.connect(padGate);
@@ -364,7 +375,7 @@ function lead(t, chord, note) {
   if (sound) return tuned('lead', sound, t, freq, length * 2.5);
   const level = ctx.createGain();
   level.gain.setValueAtTime(0.001, t);
-  level.gain.linearRampToValueAtTime(0.28, t + 0.01);
+  level.gain.linearRampToValueAtTime(0.28, t + 0.01 + Math.min(settings.lead.attack * 0.15, length / 2));
   level.gain.exponentialRampToValueAtTime(0.001, t + length);
   level.connect(inputs.lead);
   const filter = ctx.createBiquadFilter();

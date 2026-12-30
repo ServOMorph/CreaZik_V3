@@ -12,3 +12,5 @@
 67. iPhone, Zik mixeur : pendant un morceau, ouvrir le mixeur ; les vu-mètres bougent, le trait blanc garde le pic, « Total » passe au rouge à 0 dB ou plus ; toucher la valeur en dB efface les pics ; glisser un curseur ; « + » sur une piste à 100 % baisse les autres.
 
 68. iPhone, Zik groupe « Beat » : ouvrir le mixeur, régler le volume du groupe, le déplier et replier, régler un instrument à l’intérieur, « + » sur Beat à 100 % (la basse, la nappe et la mélodie baissent) ; recharger : réglages et pli conservés.
+
+69. iPhone, Zik sons gardés et kits : dans les réglages d’un instrument, tourner « Attaque » et « Filtre » (effet audible), nommer le son puis « Garder », le retrouver dans la liste et le supprimer ; dans « Mes créations », « Garder le kit », changer des sons puis recharger le kit.

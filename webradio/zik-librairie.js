@@ -1,18 +1,20 @@
 'use strict';
 
-const DEFAULT_SOUND = {pitch: 1, length: 1, tone: 1, drive: 0, attack: 0, punch: 1, vibrato: 0};
+const DEFAULT_SOUND = {pitch: 1, length: 1, tone: 1, drive: 0, attack: 0, punch: 1, vibrato: 0, cutoff: 2};
 const OCTAVE = ['pitch', 'Octave', ['Grave', 'Médium', 'Aiguë']];
 const DRIVE = ['drive', 'Saturation'];
 const BRIGHT = ['tone', 'Brillance', ['Mate', 'Naturelle', 'Brillante']];
 const ATTACK = ['attack', 'Attaque', ['Vive', 'Douce', 'Lente']];
+const CUTOFF = ['cutoff', 'Filtre', ['Fermé', 'Moyen', 'Ouvert']];
 const KNOBS = {
   synth: [['pitch', 'Hauteur'], ['length', 'Durée'], ['tone', 'Timbre'], DRIVE],
   drum: [['pitch', 'Hauteur'], ['length', 'Durée'], BRIGHT, DRIVE],
   kick: [['pitch', 'Hauteur'], ['length', 'Durée'], ['punch', 'Punch', ['Léger', 'Naturel', 'Fort']], DRIVE],
-  bass: [OCTAVE, ['length', 'Durée'], ['tone', 'Filtre', ['Fermé', 'Moyen', 'Ouvert']], DRIVE],
+  bass: [OCTAVE, ['length', 'Durée'], ['tone', 'Timbre', ['Fermé', 'Moyen', 'Ouvert']], DRIVE],
   keys: [OCTAVE, ['length', 'Résonance', ['Courte', 'Moyenne', 'Longue']], BRIGHT, ATTACK],
   wind: [ATTACK, ['length', 'Durée'], BRIGHT, ['vibrato', 'Vibrato', ['Aucun', 'Léger', 'Fort']]],
 };
+const knobsOf = kind => [...KNOBS[kind], ...[ATTACK, CUTOFF].filter(extra => !KNOBS[kind].some(knob => knob[0] === extra[0]))];
 const SOUNDS = {
   kick: [
     {id: 'reel', label: 'Acoustique', kind: 'kick', gain: 0.6, files: {'kick': 0}},

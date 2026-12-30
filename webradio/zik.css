@@ -20,7 +20,8 @@ button:active{background:#2c2c46}
 header{position:relative;min-height:44px;display:flex;align-items:center;justify-content:center}
 .back{position:absolute;left:0;top:0;min-height:44px;display:flex;align-items:center;padding-right:12px;color:#9db8ff}
 main{flex:1;display:flex;flex-direction:column;gap:14px;width:100%;max-width:440px;margin:0 auto}
-.tweaks{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.tweaks{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.tweak[hidden],#soundForm[hidden]{display:none}
 .tweak{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:8px 2px;border:0;background:none;touch-action:none}
 .tweak:active{background:none}
 .dial{position:relative;width:68px;max-width:100%;aspect-ratio:1;display:flex;align-items:center;justify-content:center}
@@ -192,3 +193,6 @@ button:disabled{opacity:.4}
 .unfold[aria-expanded=true] svg{transform:rotate(180deg)}
 .members{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:6px;border-radius:14px;border:1px solid #ff6b9d;background:#ff6b9d14}
 .members[hidden]{display:none}
+.sound-list .mine{grid-column:1/-1;display:flex;gap:6px}
+.sound-list .mine button:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sound-list .forget{flex:none;min-width:48px;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 10px}

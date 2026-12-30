@@ -130,7 +130,7 @@ def test_kick_has_its_own_track_and_old_patterns_still_load(url):
             assert wave in page.evaluate("window.tones")
         page.click(".track[data-track=snare]", button="right")
         assert page.is_visible("#soundDialog") and page.inner_text("#soundTitle") == "Caisse claire"
-        assert page.locator("#soundDialog .tweak").count() == 4
+        assert page.locator("#soundDialog .tweak:visible").count() == 6
         page.press("#soundDialog [data-param=pitch]", "End")
         assert "Aiguë" in page.inner_text("#soundDialog")
         box = page.locator("#soundDialog [data-param=tone] .knob").bounding_box()
@@ -738,7 +738,7 @@ def test_instruments_play_the_chosen_sound(real_url):
             "Promise.all(NAMES.flatMap(n => SOUNDS[n]).flatMap(s => Object.keys(s.files || {})).map(loadFile))"
             ".then(() => NAMES.flatMap(n => SOUNDS[n]).flatMap(s => Object.keys(s.files || {})).filter(f => !samples[f]))") == []
         unfold(page)
-        labels = "[...document.querySelectorAll('#soundDialog .tweak span')].map(s => s.textContent)"
+        labels = "[...document.querySelectorAll('#soundDialog .tweak:not([hidden]) span')].map(s => s.textContent)"
 
         def choose(sound):
             page.evaluate("window.tones = 0; window.played = []")
@@ -749,16 +749,16 @@ def test_instruments_play_the_chosen_sound(real_url):
 
         page.click(".config[data-track=lead]")
         assert page.inner_text("#soundName") == "Piano"
-        assert page.evaluate(labels) == ["Octave", "Résonance", "Brillance", "Attaque"]
+        assert page.evaluate(labels) == ["Octave", "Résonance", "Brillance", "Attaque", "Filtre"]
         choose("flute")
         page.wait_for_function("window.played.length === 1")
-        assert page.evaluate(labels) == ["Attaque", "Durée", "Brillance", "Vibrato"]
+        assert page.evaluate(labels) == ["Attaque", "Durée", "Brillance", "Vibrato", "Filtre"]
         page.evaluate("window.tones = 0")
         page.press("#soundDialog [data-param=vibrato]", "End")
         assert page.evaluate("window.tones") == 1
         choose("synth")
         page.wait_for_function("window.tones > 0")
-        assert page.evaluate(labels) == ["Hauteur", "Durée", "Timbre", "Saturation"]
+        assert page.evaluate(labels) == ["Hauteur", "Durée", "Timbre", "Saturation", "Attaque", "Filtre"]
         choose("flute")
         assert page.get_attribute("#soundDialog [data-param=vibrato]", "aria-valuenow") == "100"
         page.click("#soundPick")
@@ -811,5 +811,61 @@ def test_mixer_meters_keep_peaks_and_push_a_full_track(url):
         assert page.input_value(".mixer input[data-track=snare]") == "90"
         assert page.input_value(".mixer input[data-track=beat]") == "80"
         assert page.is_visible(".mixer input[data-track=kick]")
+        assert not errors
+        browser.close()
+
+
+def test_sounds_and_kits_are_saved_under_a_name(url, tmp_path):
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
+        context = browser.new_context(viewport={"width": 320, "height": 667}, accept_downloads=True)
+        page = context.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(url)
+        unfold(page)
+        page.click(".config[data-track=snare]")
+        page.press("#soundDialog [data-param=cutoff]", "Home")
+        assert page.evaluate("filters.snare.frequency.value") == 200
+        page.press("#soundDialog [data-param=attack]", "End")
+        page.fill("#soundSaveName", "Feutrée")
+        page.click("#soundSave")
+        assert page.inner_text("#soundName") == "Feutrée"
+        page.press("#soundDialog [data-param=cutoff]", "End")
+        assert page.inner_text("#soundName") == "Acoustique"
+        assert page.evaluate("filters.snare.frequency.value") == 20000
+        page.click("#soundPick")
+        assert not page.is_visible("#soundForm")
+        page.click("#soundList [data-mine='Feutrée']")
+        assert page.evaluate("[settings.snare.cutoff, settings.snare.attack]") == [0, 2]
+        assert page.evaluate("document.querySelector('#soundDialog').scrollWidth <= document.querySelector('#soundDialog').clientWidth")
+        page.click("#soundClose")
+
+        page.click("#filesBtn")
+        page.fill("#kitName", "Studio")
+        page.click("#kitSave")
+        page.click("#filesClose")
+        page.evaluate("settings.snare.cutoff = 2")
+        page.click("#filesBtn")
+        page.click("#kits .load")
+        assert page.evaluate("settings.snare.cutoff") == 0
+        with page.expect_download() as download:
+            page.click("#exportBtn")
+        path = tmp_path / download.value.suggested_filename
+        download.value.save_as(path)
+        page.evaluate("localStorage.clear()")
+        page.set_input_files("#importFile", str(path))
+        page.wait_for_selector("#message:has-text('1 son(s), 1 kit(s)')")
+        assert page.locator("#kits li").count() == 1
+        page.click("#kits .remove")
+        page.click("#kits .remove")
+        assert page.locator("#kits li").count() == 0
+        page.click("#filesClose")
+
+        page.click(".config[data-track=snare]")
+        page.click("#soundPick")
+        page.click("#soundList .forget")
+        page.click("#soundList .forget")
+        assert page.locator("#soundList .mine").count() == 0
         assert not errors
         browser.close()

@@ -351,7 +351,7 @@ function merge(existing, incoming, key, clean) {
 }
 
 function exportData() {
-  return {app: 'zik', version: 1, playlists: readPlaylists(), patterns: readPatterns()};
+  return {app: 'zik', version: 1, playlists: readPlaylists(), patterns: readPatterns(), sounds: readSounds(), kits: readKits()};
 }
 
 function importData(text) {
@@ -362,15 +362,56 @@ function importData(text) {
     data = null;
   }
   if (!isObject(data) || data.app !== 'zik' || !Array.isArray(data.playlists) || !Array.isArray(data.patterns)) return null;
-  const playlists = readPlaylists(), patterns = readPatterns();
+  const playlists = readPlaylists(), patterns = readPatterns(), kits = readKits();
+  const incoming = Array.isArray(data.sounds) ? data.sounds.map(cleanSound).filter(Boolean) : [];
+  let sounds = readSounds(), newSounds = 0;
+  for (const instrument of NAMES) {
+    const own = sounds.filter(s => s.instrument === instrument);
+    newSounds += merge(own, incoming.filter(s => s.instrument === instrument), 'name', cleanSound);
+    sounds = [...sounds.filter(s => s.instrument !== instrument), ...own];
+  }
   const added = {
     playlists: merge(playlists, data.playlists, 'title', cleanPlaylist),
     patterns: merge(patterns, data.patterns, 'name', cleanPattern),
+    sounds: newSounds,
+    kits: merge(kits, Array.isArray(data.kits) ? data.kits : [], 'name', cleanKit),
   };
+  writeSounds(sounds);
+  writeKits(kits);
   localStorage.setItem(LIST_STORE, JSON.stringify(playlists));
   writePatterns(patterns);
   return added;
 }
+
+const SOUND_STORE = 'zik.sounds';
+const KIT_STORE = 'zik.kits';
+
+function cleanSettings(name, stored) {
+  const known = SOUNDS[name].some(sound => sound.id === stored.sound);
+  const clean = {sound: known ? stored.sound : stored.synth === 1 ? 'synth' : 'reel'};
+  for (const param of Object.keys(DEFAULT_SOUND)) {
+    const position = stored[param];
+    clean[param] = Number.isFinite(position) ? Math.min(2, Math.max(0, position)) : DEFAULT_SOUND[param];
+  }
+  return clean;
+}
+
+function cleanSound(raw) {
+  if (!isObject(raw) || typeof raw.name !== 'string' || !raw.name.trim() || !NAMES.includes(raw.instrument) || !isObject(raw.settings)) return null;
+  return {instrument: raw.instrument, name: raw.name.trim(), settings: cleanSettings(raw.instrument, raw.settings)};
+}
+
+function cleanKit(raw) {
+  if (!isObject(raw) || typeof raw.name !== 'string' || !raw.name.trim() || !isObject(raw.settings)) return null;
+  const kept = NAMES.filter(name => isObject(raw.settings[name]));
+  return {name: raw.name.trim(), settings: Object.fromEntries(kept.map(name => [name, cleanSettings(name, raw.settings[name])]))};
+}
+
+const readStore = (key, clean) => JSON.parse(localStorage.getItem(key) || '[]').map(clean).filter(Boolean);
+const readSounds = () => readStore(SOUND_STORE, cleanSound);
+const readKits = () => readStore(KIT_STORE, cleanKit);
+const writeSounds = list => localStorage.setItem(SOUND_STORE, JSON.stringify(list));
+const writeKits = list => localStorage.setItem(KIT_STORE, JSON.stringify(list));
 
 function readPatterns() {
   const list = JSON.parse(localStorage.getItem(STORE) || '[]');
