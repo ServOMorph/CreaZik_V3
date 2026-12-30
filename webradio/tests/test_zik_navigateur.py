@@ -452,3 +452,43 @@ def test_folded_tracks_can_be_muted_or_soloed(url):
         assert len(page.evaluate(silent)) == 6
         assert not errors
         browser.close()
+
+
+def test_mixer_is_kept_with_each_song(url):
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": 375, "height": 667}, bypass_csp=True)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(url)
+        kick = ".mixer input[data-track=kick]"
+
+        def preset(index):
+            page.click("#filesBtn")
+            page.click("button[data-folder=aiFolder]")
+            page.locator("#songs button").nth(index).click()
+
+        def saved(title):
+            page.click("#filesBtn")
+            page.click("button[data-folder=myFolder]")
+            page.click(f"#playlists .load >> text={title}")
+
+        page.click("#mixerBtn")
+        preset(0)
+        page.fill(kick, "40")
+        preset(1)
+        assert page.input_value(kick) == "100"
+        page.fill(kick, "70")
+        preset(0)
+        assert page.input_value(kick) == "40"
+        page.click("#songSave")
+        title = page.inner_text("#playlistTitle")
+        page.fill(kick, "25")
+        preset(1)
+        assert page.input_value(kick) == "70"
+        saved(title)
+        assert page.input_value(kick) == "25"
+        page.reload()
+        assert page.input_value(kick) == "25"
+        assert not errors
+        browser.close()

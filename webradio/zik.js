@@ -690,7 +690,10 @@
     input.step = 5;
     input.dataset.track = name;
     const output = document.createElement('output');
-    input.addEventListener('input', () => setVolume(name, Number(input.value)));
+    input.addEventListener('input', () => {
+      setVolume(name, Number(input.value));
+      saveMix();
+    });
     input.addEventListener('change', () => { if (!timer) { audio(); VOICES[name](ctx.currentTime); } });
     row.append(title, input, output);
     $('mixer').appendChild(row);
@@ -768,6 +771,7 @@
 
   const SONG_STORE = 'zik.playlist';
   const LIST_STORE = 'zik.playlists';
+  const MIX_STORE = 'zik.mixes';
   const DRAFT = 'Brouillon';
   const SESSION_STORE = 'zik.session';
 
@@ -800,6 +804,29 @@
       else localStorage.removeItem(SONG_STORE);
     } catch (e) {
       $('songMessage').textContent = 'Playlist non enregistrée sur ce téléphone.';
+    }
+  }
+
+  function readMixes() {
+    try {
+      return JSON.parse(localStorage.getItem(MIX_STORE) || '{}');
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveMix() {
+    if (!playlist) return;
+    persist();
+    try {
+      if (playlist.saved) {
+        const entry = readPlaylists().find(p => p.title === playlist.saved);
+        if (entry) upsertPlaylist({...entry, volumes: {...volumes}});
+      } else if (PRESETS.some(p => p.name === playlist.title)) {
+        localStorage.setItem(MIX_STORE, JSON.stringify({...readMixes(), [playlist.title]: volumes}));
+      }
+    } catch (e) {
+      $('songMessage').textContent = 'Mixage non enregistré sur ce téléphone.';
     }
   }
 
@@ -851,7 +878,7 @@
       const saved = readPlaylists().find(p => p.title === current.saved);
       if (saved && mood(saved.harmony) === mood(current.harmony) && JSON.stringify(saved.blocks) === content) return true;
       const {saved: _, ...rest} = current;
-      upsertPlaylist({...rest, title: DRAFT});
+      upsertPlaylist({...rest, title: DRAFT, volumes: {...volumes}});
       return true;
     } catch (e) {
       return false;
@@ -1031,6 +1058,7 @@
     deselect();
     keepDraft(playlist);
     playlist = next;
+    applySounds(null, readMixes()[next.title]);
     persist();
     if (bpm) setBpm(bpm);
     $('filesDialog').close();
@@ -1214,12 +1242,13 @@
       load.textContent = 'Playlist : ' + entry.title;
       load.addEventListener('click', () => {
         disarm();
-        applySounds(entry.settings, entry.volumes);
-        showSettings();
         const next = {title: entry.title, blocks: entry.blocks};
         if (entry.title !== DRAFT) next.saved = entry.title;
         if (entry.harmony) next.harmony = entry.harmony;
         openPlaylist(next, entry.bpm);
+        applySounds(entry.settings, entry.volumes);
+        showSettings();
+        persist();
       });
       const remove = document.createElement('button');
       remove.type = 'button';

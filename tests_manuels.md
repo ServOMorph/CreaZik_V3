@@ -85,3 +85,5 @@
 57. iPhone, Zik réglages : tourner les quatre boutons au doigt (dont Saturation) et juger à l'oreille la précision et le niveau de la saturation.
 
 58. iPhone, Zik : icônes couper (haut-parleur barré) et solo (casque), blocs de playlist sur une ligne, bouton à gauche de lecture qui déplie ou replie tout.
+
+59. iPhone, Zik mixeur : régler le volume de pistes sur un morceau, changer de morceau puis revenir ; les réglages du premier reviennent (aussi après rechargement de l'appli).
