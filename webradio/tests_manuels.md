@@ -8,3 +8,5 @@
 65. iPhone, Zik sons réels : recharger la page, écouter les huit instruments (clic sur leur nom) puis un rythme ; juger le réalisme et l’équilibre des volumes ; dans les réglages d’un instrument, comparer « Son réel » et « Synthé », tourner Hauteur, Durée et Timbre ; hi-hat avec une durée au maximum (charleston ouvert).
 
 66. iPhone, Zik librairie de sons : dans les réglages d’un instrument, toucher « Son : … », essayer chaque son de la liste ; vérifier que les quatre boutons changent selon le son et que la hauteur des instruments mélodiques est juste (basse, nappe, mélodie, surtout harpe, marimba, flûte, saxophone).
+
+67. iPhone, Zik mixeur : pendant un morceau, ouvrir le mixeur ; les vu-mètres bougent, le trait blanc garde le pic, « Total » passe au rouge à 0 dB ou plus ; toucher la valeur en dB efface les pics ; glisser un curseur ; « + » sur une piste à 100 % baisse les autres.

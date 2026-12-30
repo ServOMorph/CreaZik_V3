@@ -770,3 +770,31 @@ def test_instruments_play_the_chosen_sound(real_url):
         assert page.evaluate("settings.kick.sound") == "reel"
         assert errors == []
         browser.close()
+
+
+def test_mixer_meters_keep_peaks_and_push_a_full_track(url):
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
+        page = browser.new_page(viewport={"width": 320, "height": 667}, bypass_csp=True)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(url)
+        page.click("#mixerBtn")
+        assert page.locator(".mixer .channel").count() == 9 and page.locator(".mixer .boost").count() == 8
+        assert page.evaluate("document.documentElement.scrollWidth") <= 320
+        page.click(".boost[data-track=kick]")
+        assert page.input_value(".mixer input[data-track=kick]") == "100"
+        assert page.input_value(".mixer input[data-track=snare]") == "90"
+        page.wait_for_function("meters.kick.peak > 0 && meters.total.peak > 0 && meters.snare.peak === 0")
+        assert "dB" in page.inner_text(".channel[data-track=kick] .peakdb")
+        assert page.is_visible(".channel[data-track=kick] .meter .peak")
+        page.click(".channel[data-track=kick] .peakdb")
+        page.wait_for_function("!meters.snare.line.offsetParent")
+        page.fill(".mixer input[data-track=kick]", "50")
+        page.click(".boost[data-track=kick]")
+        assert page.input_value(".mixer input[data-track=kick]") == "55"
+        assert page.input_value(".mixer input[data-track=snare]") == "90"
+        page.reload()
+        assert page.input_value(".mixer input[data-track=snare]") == "90"
+        assert not errors
+        browser.close()

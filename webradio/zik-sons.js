@@ -8,6 +8,7 @@ const muted = new Set();
 const soloed = new Set();
 const audible = name => !muted.has(name) && (!soloed.size || soloed.has(name));
 const buses = {};
+const analysers = {};
 const inputs = {}, shapers = {};
 
 function audio() {
@@ -16,10 +17,12 @@ function audio() {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     master = ctx.createDynamicsCompressor();
     master.connect(ctx.destination);
+    analysers.total = analyser(master);
     for (const name of NAMES) {
       buses[name] = ctx.createGain();
       buses[name].gain.value = audible(name) ? volumes[name] / 100 : 0;
       buses[name].connect(master);
+      analysers[name] = analyser(buses[name]);
       inputs[name] = ctx.createGain();
       shapers[name] = ctx.createWaveShaper();
       inputs[name].connect(shapers[name]);
@@ -32,6 +35,13 @@ function audio() {
   }
   if (ctx.state !== 'running') ctx.resume();
   return ctx;
+}
+
+function analyser(source) {
+  const node = ctx.createAnalyser();
+  node.fftSize = 2048;
+  source.connect(node);
+  return node;
 }
 
 function envelope(instrument, t, peak, duration) {

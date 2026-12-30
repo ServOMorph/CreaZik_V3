@@ -423,6 +423,11 @@ function flash(name) {
 
 const sliders = {};
 const outputs = {};
+const meters = {};
+const samplesBuffer = new Float32Array(2048);
+const FLOOR = -48, CEIL = 6;
+const height = db => Math.min(100, Math.max(0, (db - FLOOR) / (CEIL - FLOOR) * 100));
+let metering = null;
 
 function setVolume(name, value) {
   volumes[name] = value;
@@ -431,29 +436,117 @@ function setVolume(name, value) {
   if (buses[name]) buses[name].gain.value = audible(name) ? value / 100 : 0;
 }
 
+function boost(name) {
+  if (volumes[name] < 100) {
+    setVolume(name, Math.min(100, volumes[name] + 5));
+  } else {
+    for (const other of NAMES) {
+      if (other !== name) setVolume(other, Math.round(volumes[other] * 0.9));
+    }
+  }
+  resetPeaks();
+  saveMix();
+  if (!timer) { audio(); VOICES[name](ctx.currentTime); }
+}
+
+function showPeak(name) {
+  const meter = meters[name];
+  const db = 20 * Math.log10(meter.peak);
+  meter.line.hidden = !meter.peak;
+  meter.line.style.bottom = 'calc(' + height(db) + '% - 2px)';
+  meter.text.textContent = meter.peak ? (db > 0 ? '+' : '') + db.toFixed(1) + ' dB' : '– dB';
+  meter.channel.classList.toggle('clipped', meter.peak >= 1);
+}
+
+function resetPeaks() {
+  for (const name of Object.keys(meters)) {
+    meters[name].peak = 0;
+    showPeak(name);
+  }
+}
+
+function measure() {
+  metering = $('mixer').hidden ? null : requestAnimationFrame(measure);
+  if (!ctx) return;
+  for (const [name, meter] of Object.entries(meters)) {
+    analysers[name].getFloatTimeDomainData(samplesBuffer);
+    let top = 0;
+    for (const x of samplesBuffer) top = Math.max(top, Math.abs(x));
+    meter.fall = Math.max(top, meter.fall * 0.9);
+    meter.level.style.clipPath = 'inset(' + (100 - height(20 * Math.log10(meter.fall))) + '% 0 0 0)';
+    if (top > meter.peak && top > 0.001) {
+      meter.peak = top;
+      showPeak(name);
+    }
+  }
+}
+
+function channel(name, label) {
+  const box = document.createElement('div');
+  box.className = 'channel';
+  box.dataset.track = name;
+  const title = document.createElement('span');
+  title.textContent = label;
+  const fader = document.createElement('div');
+  fader.className = 'fader';
+  const meter = document.createElement('button');
+  meter.type = 'button';
+  meter.className = 'meter';
+  meter.tabIndex = -1;
+  meter.setAttribute('aria-label', 'Effacer les pics');
+  const level = document.createElement('i');
+  level.className = 'level';
+  const zero = document.createElement('i');
+  zero.className = 'zero';
+  zero.style.bottom = height(0) + '%';
+  const line = document.createElement('i');
+  line.className = 'peak';
+  meter.append(level, zero, line);
+  meter.addEventListener('click', resetPeaks);
+  fader.appendChild(meter);
+  const text = document.createElement('button');
+  text.type = 'button';
+  text.className = 'peakdb';
+  text.title = 'Pic le plus fort, toucher pour effacer';
+  text.addEventListener('click', resetPeaks);
+  box.append(title, fader, text);
+  $('mixer').appendChild(box);
+  meters[name] = {channel: box, level, line, text, peak: 0, fall: 0};
+  showPeak(name);
+  return {box, fader};
+}
+
 for (const name of NAMES) {
   volumes[name] = 100;
-  const row = document.createElement('label');
-  const title = document.createElement('span');
-  title.textContent = INSTRUMENTS[name].label;
+  const {box, fader} = channel(name, INSTRUMENTS[name].label);
   const input = document.createElement('input');
   input.type = 'range';
   input.min = 0;
   input.max = 100;
-  input.step = 5;
+  input.step = 1;
   input.dataset.track = name;
+  input.setAttribute('aria-label', 'Volume : ' + INSTRUMENTS[name].label);
   const output = document.createElement('output');
   input.addEventListener('input', () => {
     setVolume(name, Number(input.value));
     saveMix();
   });
   input.addEventListener('change', () => { if (!timer) { audio(); VOICES[name](ctx.currentTime); } });
-  row.append(title, input, output);
-  $('mixer').appendChild(row);
+  fader.appendChild(input);
+  const more = document.createElement('button');
+  more.type = 'button';
+  more.className = 'boost';
+  more.dataset.track = name;
+  more.textContent = '+';
+  more.title = 'Pousser cette piste';
+  more.setAttribute('aria-label', 'Pousser la piste : ' + INSTRUMENTS[name].label);
+  more.addEventListener('click', () => boost(name));
+  box.append(output, more);
   sliders[name] = input;
   outputs[name] = output;
   setVolume(name, volumes[name]);
 }
+channel('total', 'Total');
 
 const foldAll = document.createElement('button');
 foldAll.type = 'button';
@@ -481,6 +574,7 @@ $('mixerBtn').addEventListener('click', () => {
   const open = $('mixer').hidden;
   $('mixer').hidden = !open;
   $('mixerBtn').setAttribute('aria-expanded', String(open));
+  if (open && metering === null) measure();
 });
 
 $('filesBtn').addEventListener('click', () => {
@@ -1006,6 +1100,7 @@ $('clearBtn').addEventListener('click', () => {
 renderPatterns();
 
 $('playBtn').addEventListener('click', () => timer ? stop() : start());
+$('playBtn').addEventListener('click', resetPeaks);
 slider.addEventListener('input', () => setBpm(slider.value));
 $('bpmDown').addEventListener('click', () => setBpm(Number(slider.value) - 5));
 $('bpmUp').addEventListener('click', () => setBpm(Number(slider.value) + 5));
