@@ -71,6 +71,7 @@
   let current = 'snare';
   const rollNotes = [], rollTabs = [];
   let rollOpen = false, rollPage = 0, rollStep = -1;
+  let writing = false, cursor = 0, stepAt = 0;
   let armed = null;
   const $ = id => document.getElementById(id);
   let ctx = null, master = null, noise = null;
@@ -349,7 +350,7 @@
 
   function hit(step = 0, note) {
     audio();
-    const harmony = selected >= 0 && playlist && playlist.harmony;
+    const harmony = (song || selected >= 0) && playlist && playlist.harmony;
     VOICES[current](ctx.currentTime, harmony ? chordAt(harmony, step) : null, note);
   }
 
@@ -584,11 +585,43 @@
   function playhead(index) {
     for (const name of NAMES) cells[name].forEach((cell, i) => cell.classList.toggle('current', i === index));
     rollStep = index;
+    stepAt = performance.now();
     if (rollOpen && index >= 0) rollPage = Math.floor(index / 16);
     showRoll();
   }
 
   const degreeAt = step => tracks.bass[step] === true ? 1 : tracks.bass[step] || 0;
+
+  const rollLength = () => $('grid').classList.contains('short') ? SHORT : STEPS;
+
+  function targetStep() {
+    const length = rollLength();
+    if (!timer || rollStep < 0) return cursor % length;
+    const late = performance.now() - stepAt > 7500 / Number(slider.value);
+    return (rollStep + (late ? 1 : 0)) % length;
+  }
+
+  function moveCursor(offset) {
+    const length = rollLength();
+    cursor = (cursor % length + offset + length) % length;
+    rollPage = Math.floor(cursor / 16);
+    showRoll();
+  }
+
+  function writeNote(degree) {
+    const step = targetStep();
+    tracks.bass[step] = degree > 1 ? degree : degree === 1;
+    sync();
+    select('bass');
+    if (!timer) moveCursor(1);
+    return step;
+  }
+
+  function playKey(degree) {
+    select('bass');
+    const step = writing ? writeNote(degree) : timer && rollStep >= 0 ? rollStep : rollPage * 16;
+    hit(step, degree);
+  }
 
   function showRoll() {
     if (!rollNotes.length) return;
@@ -597,7 +630,7 @@
     for (const note of rollNotes) {
       const step = rollPage * 16 + Number(note.dataset.column);
       note.setAttribute('aria-pressed', String(degreeAt(step) === Number(note.dataset.degree)));
-      note.classList.toggle('current', step === rollStep);
+      note.classList.toggle('current', step === (writing && !timer ? cursor % rollLength() : rollStep));
     }
     rollTabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === rollPage)));
   }
@@ -611,7 +644,7 @@
       const tab = document.createElement('button');
       tab.type = 'button';
       tab.textContent = page * 16 + 1 + ' – ' + (page * 16 + 16);
-      tab.addEventListener('click', () => { rollPage = page; showRoll(); });
+      tab.addEventListener('click', () => { rollPage = page; cursor = page * 16; showRoll(); });
       tabs.appendChild(tab);
       rollTabs.push(tab);
     }
@@ -631,6 +664,7 @@
         note.addEventListener('click', () => {
           const step = rollPage * 16 + column;
           const same = degreeAt(step) === degree;
+          cursor = step;
           tracks.bass[step] = same ? false : degree === 1 ? true : degree;
           sync();
           select('bass');
@@ -640,7 +674,41 @@
         rollNotes.push(note);
       }
     }
-    roll.append(tabs, notes);
+    const keyboard = document.createElement('div');
+    keyboard.className = 'clavier';
+    for (let degree = 1; degree <= 8; degree++) {
+      const key = document.createElement('button');
+      key.type = 'button';
+      key.className = [1, 5, 8].includes(degree) ? 'key strong' : 'key';
+      key.dataset.degree = degree;
+      key.textContent = degree;
+      key.setAttribute('aria-label', 'Jouer la note ' + degree);
+      key.addEventListener('pointerdown', () => playKey(degree));
+      key.addEventListener('pointerup', () => audio());
+      key.addEventListener('click', event => { if (!event.detail) playKey(degree); });
+      keyboard.appendChild(key);
+    }
+    const entry = document.createElement('div');
+    entry.className = 'entry';
+    const add = (name, text, label, action) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = name;
+      button.textContent = text;
+      button.setAttribute('aria-label', label);
+      button.addEventListener('click', () => action(button));
+      entry.appendChild(button);
+      return button;
+    };
+    add('write', 'Écrire', 'Écrire les notes jouées dans la grille', button => {
+      writing = entry.classList.toggle('writing');
+      button.setAttribute('aria-pressed', String(writing));
+      cursor = rollPage * 16;
+      showRoll();
+    }).setAttribute('aria-pressed', 'false');
+    add('previous', 'Reculer', 'Reculer d’un pas', () => moveCursor(-1));
+    add('rest', 'Silence', 'Écrire un silence', () => writeNote(0));
+    roll.append(tabs, notes, keyboard, entry);
     const toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = 'keys';

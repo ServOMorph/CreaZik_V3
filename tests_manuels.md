@@ -89,3 +89,5 @@
 59. iPhone, Zik mixeur : régler le volume de pistes sur un morceau, changer de morceau puis revenir ; les réglages du premier reviennent (aussi après rechargement de l'appli).
 
 60. iPhone, Zik notes de basse : déplier la Basse, toucher l'icône clavier, poser des notes sur les quatre pages ; juger la taille des cases au doigt et écouter la ligne avec et sans émotion.
+
+61. iPhone, Zik clavier de basse : déplier la Basse, icône clavier, jouer les huit touches (le premier appui doit sonner) ; activer « Écrire » et saisir une ligne, à l'arrêt puis pendant la lecture.

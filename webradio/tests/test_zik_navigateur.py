@@ -528,3 +528,46 @@ def test_bass_notes_are_written_in_the_piano_roll(url):
         assert page.is_visible(".cell[data-track=bass] >> nth=16")
         assert not errors
         browser.close()
+
+
+def test_bass_keys_play_and_write_notes(url):
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
+        page = browser.new_page(viewport={"width": 320, "height": 667}, bypass_csp=True)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.add_init_script(
+            "window.pitches = []; const s = OscillatorNode.prototype.start;"
+            "OscillatorNode.prototype.start = function (t) { window.pitches.push(this.frequency.value); return s.call(this, t); };")
+        page.goto(url)
+        page.click(".fold[data-track=bass]")
+        page.click(".head .keys")
+        assert page.evaluate("document.documentElement.scrollWidth") <= 320
+        cell = ".cell[data-track=bass] >> nth={}"
+        page.evaluate("window.pitches.length = 0")
+        page.click(".key[data-degree='5']")
+        assert any(abs(f - 110) < 0.5 for f in page.evaluate("window.pitches"))
+        assert page.get_attribute(cell.format(0), "aria-pressed") == "false"
+        assert not page.is_visible(".entry .rest")
+        page.click(".entry .write")
+        page.click(".key[data-degree='5']")
+        page.click(".entry .rest")
+        page.focus(".key[data-degree='8']")
+        page.keyboard.press("Enter")
+        assert page.get_attribute(".note[data-degree='5'][data-column='0']", "aria-pressed") == "true"
+        assert page.get_attribute(cell.format(1), "aria-pressed") == "false"
+        assert page.get_attribute(".note[data-degree='8'][data-column='2']", "aria-pressed") == "true"
+        page.click(".entry .previous")
+        page.click(".entry .rest")
+        assert page.get_attribute(cell.format(2), "aria-pressed") == "false"
+        page.click(".pages button >> nth=1")
+        page.click(".key[data-degree='1']")
+        assert page.get_attribute(cell.format(16), "aria-pressed") == "true"
+        page.click("#playBtn")
+        page.wait_for_timeout(300)
+        before = page.locator(".cell[data-track=bass][aria-pressed=true]").count()
+        page.click(".key[data-degree='3']")
+        assert page.locator(".cell[data-track=bass][aria-pressed=true]").count() == before + 1
+        page.click("#playBtn")
+        assert not errors
+        browser.close()
