@@ -311,12 +311,14 @@ def test_playlist_is_shown_played_and_edited(url):
         page.click("#blockRemove")
         assert page.locator(".block").count() == 5
         page.click("#blockAdd")
+        page.click("#partDialog [data-part=Variation]")
         assert page.locator(".block").count() == 6
         assert page.evaluate("document.documentElement.scrollWidth") <= 320
 
         page.click("#songSave")
         assert "enregistrée" in page.inner_text("#songMessage")
         page.click("#blockAdd")
+        page.click("#partDialog [data-part=Variation]")
         page.reload()
         unfold(page)
         assert page.locator(".block").count() == 7
@@ -365,6 +367,7 @@ def test_session_is_restored_after_reload(url):
         page.click("#bpmBtn")
         page.fill("#bpm", "133")
         page.click("#blockAdd")
+        page.click("#partDialog [data-part=Rythme]")
         page.wait_for_timeout(100)
         page.reload()
         assert page.is_visible(".cell[data-track=bass] >> nth=0") and not page.is_visible(".cell[data-track=kick] >> nth=0")
@@ -608,3 +611,35 @@ def test_melody_track_has_its_grid_keys_and_tunes(url):
         assert not errors
         browser.close()
 
+
+def test_added_blocks_are_chosen_by_part(url):
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": 320, "height": 667}, bypass_csp=True)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(url)
+
+        def offered():
+            page.click("#blockAdd")
+            return page.locator("#partDialog [data-part]:visible").all_inner_texts()
+
+        def add(part):
+            page.click(f"#partDialog [data-part={part}]")
+
+        assert offered() == ["Intro", "Rythme", "Variation 1", "Fin"]
+        add("Intro")
+        assert offered() == ["Rythme", "Variation 1", "Fin"]
+        add("Variation")
+        assert offered() == ["Rythme", "Variation 2", "Fin"]
+        add("Variation")
+        assert offered() == ["Rythme", "Variation 3", "Fin"]
+        add("Fin")
+        assert offered() == ["Rythme", "Variation 3"]
+        page.click("#partClose")
+        assert page.locator(".block").all_inner_texts() == ["1. Intro", "2. Variation 1", "3. Variation 2", "4. Fin"]
+        page.click(".block >> nth=0")
+        page.click("#blockRemove")
+        assert offered() == ["Intro", "Rythme", "Variation 3"]
+        assert not errors
+        browser.close()

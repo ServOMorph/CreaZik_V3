@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0b14">
 <title>Zik</title>
-<link rel="stylesheet" href="zik.css?v=58">
+<link rel="stylesheet" href="zik.css?v=59">
 </head>
 <body class="zik">
 <header>
@@ -61,6 +61,14 @@
   </div>
   <button id="soundClose" type="button">Fermer</button>
 </dialog>
+<dialog id="partDialog" class="sound-dialog" aria-labelledby="partTitle">
+  <h2 id="partTitle">Ajouter</h2>
+  <button type="button" data-part="Intro">Intro</button>
+  <button type="button" data-part="Rythme">Rythme</button>
+  <button type="button" data-part="Variation">Variation</button>
+  <button type="button" data-part="Fin">Fin</button>
+  <button id="partClose" type="button">Annuler</button>
+</dialog>
 <dialog id="filesDialog" class="sound-dialog" aria-labelledby="filesTitle">
   <h2 id="filesTitle">Charger / Sav</h2>
   <div class="row folders" role="group" aria-label="Choisir un dossier">
@@ -82,6 +90,6 @@
   </div>
   <button id="filesClose" type="button" autofocus>Fermer</button>
 </dialog>
-<script src="zik.js?v=58"></script>
+<script src="zik.js?v=59"></script>
 </body>
 </html>

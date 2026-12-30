@@ -1238,13 +1238,30 @@
     renderPlaylist();
   }
 
-  function addBlock() {
+  function nextVariation() {
+    let number = 1;
+    while (playlist.blocks.some(b => b.label === 'Variation ' + number)) number++;
+    return 'Variation ' + number;
+  }
+
+  function choosePart() {
+    disarm();
+    stop();
+    for (const button of document.querySelectorAll('#partDialog [data-part]')) {
+      const part = button.dataset.part;
+      button.textContent = part === 'Variation' ? nextVariation() : part;
+      button.hidden = part !== 'Variation' && playlist.blocks.some(b => b.label === part);
+    }
+    $('partDialog').showModal();
+  }
+
+  function addBlock(label) {
     disarm();
     stop();
     const at = selected < 0 ? playlist.blocks.length : selected + 1;
     if (selected < 0) free = copy(tracks);
     const length = selected < 0 ? STEPS : playlist.blocks[selected].length;
-    playlist.blocks.splice(at, 0, blockOf($('patternName').value.trim() || 'Rythme', copy(tracks), length));
+    playlist.blocks.splice(at, 0, blockOf(label, copy(tracks), length));
     if (playlist.harmony) {
       addPad(playlist.blocks[at]);
       fill(playlist.blocks[at].grid);
@@ -1282,7 +1299,14 @@
     renderPlaylist();
   }
 
-  $('blockAdd').addEventListener('click', addBlock);
+  $('blockAdd').addEventListener('click', choosePart);
+  for (const button of document.querySelectorAll('#partDialog [data-part]')) {
+    button.addEventListener('click', () => {
+      $('partDialog').close();
+      addBlock(button.textContent);
+    });
+  }
+  $('partClose').addEventListener('click', () => $('partDialog').close());
   $('blockLeft').addEventListener('click', () => moveBlock(-1));
   $('blockRight').addEventListener('click', () => moveBlock(1));
   $('blockCopy').addEventListener('click', () => {
