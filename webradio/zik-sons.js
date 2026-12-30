@@ -22,10 +22,16 @@ function audio() {
     master.connect(output);
     output.connect(ctx.destination);
     analysers.total = analyser(output);
+    for (const group of Object.keys(GROUPS)) {
+      buses[group] = ctx.createGain();
+      buses[group].gain.value = volumes[group] / 100;
+      buses[group].connect(master);
+      analysers[group] = analyser(buses[group]);
+    }
     for (const name of NAMES) {
       buses[name] = ctx.createGain();
       buses[name].gain.value = audible(name) ? volumes[name] / 100 : 0;
-      buses[name].connect(master);
+      buses[name].connect(buses[INSTRUMENTS[name].group] || master);
       analysers[name] = analyser(buses[name]);
       inputs[name] = ctx.createGain();
       shapers[name] = ctx.createWaveShaper();

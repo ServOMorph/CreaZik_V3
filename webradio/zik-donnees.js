@@ -2,6 +2,7 @@
 
 const INSTRUMENTS = {
   snare: {
+    group: 'beat',
     label: 'Caisse claire',
     params: {
       pitch: [['Grave', 140], ['Médium', 185], ['Aiguë', 260]],
@@ -11,6 +12,7 @@ const INSTRUMENTS = {
     },
   },
   kick: {
+    group: 'beat',
     label: 'Kick',
     params: {
       pitch: [['Grave', 45], ['Médium', 58], ['Aigu', 75]],
@@ -20,6 +22,7 @@ const INSTRUMENTS = {
     },
   },
   hihat: {
+    group: 'beat',
     label: 'Hi-hat',
     params: {
       pitch: [['Grave', 300], ['Médium', 400], ['Aigu', 540]],
@@ -29,6 +32,7 @@ const INSTRUMENTS = {
     },
   },
   cymbal: {
+    group: 'beat',
     label: 'Cymbale',
     params: {
       pitch: [['Grave', 210], ['Médium', 300], ['Aiguë', 420]],
@@ -47,6 +51,7 @@ const INSTRUMENTS = {
     },
   },
   perc: {
+    group: 'beat',
     label: 'Percussion',
     params: {
       pitch: [['Grave', 180], ['Médium', 260], ['Aiguë', 370]],
@@ -75,6 +80,9 @@ const INSTRUMENTS = {
   },
 };
 const NAMES = Object.keys(INSTRUMENTS);
+const GROUPS = {beat: 'Beat'};
+const CHANNELS = [...NAMES, ...Object.keys(GROUPS)];
+const members = group => NAMES.filter(name => INSTRUMENTS[name].group === group);
 const MELODIC = ['bass', 'lead'];
 const $ = id => document.getElementById(id);
 const SCALES = {major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10]};

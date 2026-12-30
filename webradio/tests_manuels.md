@@ -10,3 +10,5 @@
 66. iPhone, Zik librairie de sons : dans les réglages d’un instrument, toucher « Son : … », essayer chaque son de la liste ; vérifier que les quatre boutons changent selon le son et que la hauteur des instruments mélodiques est juste (basse, nappe, mélodie, surtout harpe, marimba, flûte, saxophone).
 
 67. iPhone, Zik mixeur : pendant un morceau, ouvrir le mixeur ; les vu-mètres bougent, le trait blanc garde le pic, « Total » passe au rouge à 0 dB ou plus ; toucher la valeur en dB efface les pics ; glisser un curseur ; « + » sur une piste à 100 % baisse les autres.
+
+68. iPhone, Zik groupe « Beat » : ouvrir le mixeur, régler le volume du groupe, le déplier et replier, régler un instrument à l’intérieur, « + » sur Beat à 100 % (la basse, la nappe et la mélodie baissent) ; recharger : réglages et pli conservés.

@@ -187,3 +187,8 @@ button:disabled{opacity:.4}
 .sound-list{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .sound-list[hidden],.tweaks[hidden]{display:none}
 .sound-list button[aria-pressed=true]{background:#f2f0f7;color:#14141f;font-weight:700}
+.channel.bus{border-color:#ff6b9d}
+.channel .unfold{min-height:28px;width:36px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:8px}
+.unfold[aria-expanded=true] svg{transform:rotate(180deg)}
+.members{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:6px;border-radius:14px;border:1px solid #ff6b9d;background:#ff6b9d14}
+.members[hidden]{display:none}

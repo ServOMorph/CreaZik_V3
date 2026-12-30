@@ -433,20 +433,25 @@ function setVolume(name, value) {
   volumes[name] = value;
   sliders[name].value = value;
   outputs[name].textContent = value + ' %';
-  if (buses[name]) buses[name].gain.value = audible(name) ? value / 100 : 0;
+  if (buses[name]) buses[name].gain.value = GROUPS[name] || audible(name) ? value / 100 : 0;
 }
 
 function boost(name) {
   if (volumes[name] < 100) {
     setVolume(name, Math.min(100, volumes[name] + 5));
   } else {
-    for (const other of NAMES) {
+    const peers = GROUPS[name] ? CHANNELS.filter(other => !(INSTRUMENTS[other] && INSTRUMENTS[other].group)) : NAMES;
+    for (const other of peers) {
       if (other !== name) setVolume(other, Math.round(volumes[other] * 0.9));
     }
   }
   resetPeaks();
   saveMix();
-  if (!timer) { audio(); VOICES[name](ctx.currentTime); }
+  preview(name);
+}
+
+function preview(name) {
+  if (!timer) { audio(); VOICES[GROUPS[name] ? members(name)[0] : name](ctx.currentTime); }
 }
 
 function showPeak(name) {
@@ -455,7 +460,7 @@ function showPeak(name) {
   meter.line.hidden = !meter.peak;
   meter.line.style.bottom = 'calc(' + height(db) + '% - 2px)';
   meter.text.textContent = meter.peak ? (db > 0 ? '+' : '') + db.toFixed(1) + ' dB' : '– dB';
-  meter.channel.classList.toggle('clipped', meter.peak >= 1);
+  meter.channel.classList.toggle('clipped', name === 'total' && meter.peak >= 1);
 }
 
 function resetPeaks() {
@@ -481,7 +486,7 @@ function measure() {
   }
 }
 
-function channel(name, label) {
+function channel(name, label, parent = $('mixer')) {
   const box = document.createElement('div');
   box.className = 'channel';
   box.dataset.track = name;
@@ -510,28 +515,30 @@ function channel(name, label) {
   text.title = 'Pic le plus fort, toucher pour effacer';
   text.addEventListener('click', resetPeaks);
   box.append(title, fader, text);
-  $('mixer').appendChild(box);
+  parent.appendChild(box);
   meters[name] = {channel: box, level, line, text, peak: 0, fall: 0};
   showPeak(name);
   return {box, fader};
 }
 
-for (const name of NAMES) {
+const panels = {};
+
+function strip(name, label, parent) {
   volumes[name] = 100;
-  const {box, fader} = channel(name, INSTRUMENTS[name].label);
+  const {box, fader} = channel(name, label, parent);
   const input = document.createElement('input');
   input.type = 'range';
   input.min = 0;
   input.max = 100;
   input.step = 1;
   input.dataset.track = name;
-  input.setAttribute('aria-label', 'Volume : ' + INSTRUMENTS[name].label);
+  input.setAttribute('aria-label', 'Volume : ' + label);
   const output = document.createElement('output');
   input.addEventListener('input', () => {
     setVolume(name, Number(input.value));
     saveMix();
   });
-  input.addEventListener('change', () => { if (!timer) { audio(); VOICES[name](ctx.currentTime); } });
+  input.addEventListener('change', () => preview(name));
   fader.appendChild(input);
   const more = document.createElement('button');
   more.type = 'button';
@@ -539,14 +546,43 @@ for (const name of NAMES) {
   more.dataset.track = name;
   more.textContent = '+';
   more.title = 'Pousser cette piste';
-  more.setAttribute('aria-label', 'Pousser la piste : ' + INSTRUMENTS[name].label);
+  more.setAttribute('aria-label', 'Pousser la piste : ' + label);
   more.addEventListener('click', () => boost(name));
   box.append(output, more);
   sliders[name] = input;
   outputs[name] = output;
   setVolume(name, volumes[name]);
+  return box;
 }
+
+for (const [group, label] of Object.entries(GROUPS)) {
+  const box = strip(group, label);
+  box.classList.add('bus');
+  const panel = document.createElement('div');
+  panel.className = 'members';
+  panel.id = 'members-' + group;
+  panel.setAttribute('role', 'group');
+  panel.setAttribute('aria-label', 'Instruments du groupe ' + label);
+  panel.hidden = true;
+  const unfold = document.createElement('button');
+  unfold.type = 'button';
+  unfold.className = 'unfold';
+  unfold.dataset.group = group;
+  unfold.title = 'Voir les instruments du groupe';
+  unfold.setAttribute('aria-label', unfold.title + ' ' + label);
+  unfold.setAttribute('aria-controls', panel.id);
+  unfold.setAttribute('aria-expanded', 'false');
+  unfold.innerHTML = CHEVRON;
+  unfold.addEventListener('click', () => {
+    panel.hidden = !panel.hidden;
+    unfold.setAttribute('aria-expanded', String(!panel.hidden));
+  });
+  box.appendChild(unfold);
+  panels[group] = panel;
+}
+for (const name of NAMES) strip(name, INSTRUMENTS[name].label, panels[INSTRUMENTS[name].group]);
 channel('total', 'Total');
+$('mixer').append(...Object.values(panels));
 
 const foldAll = document.createElement('button');
 foldAll.type = 'button';
@@ -928,7 +964,7 @@ function applySounds(sounds, levels) {
     }
     applyDrive(name);
   }
-  for (const name of NAMES) {
+  for (const name of CHANNELS) {
     const volume = levels && levels[name];
     setVolume(name, Number.isFinite(volume) ? Math.min(100, Math.max(0, volume)) : 100);
   }
@@ -1119,6 +1155,7 @@ function saveSession() {
       muted: [...muted],
       soloed: [...soloed],
       mixer: !$('mixer').hidden,
+      groups: Object.keys(GROUPS).filter(group => !$('members-' + group).hidden),
       tempo: !$('tempo').hidden,
       patternName: $('patternName').value,
       bpm: Number(slider.value),
@@ -1161,6 +1198,9 @@ function restoreSession() {
     }
   }
   if (session.mixer) $('mixerBtn').click();
+  for (const group of Array.isArray(session.groups) ? session.groups : []) {
+    if (GROUPS[group]) document.querySelector('.unfold[data-group="' + group + '"]').click();
+  }
   if (session.tempo) $('bpmBtn').click();
   $('patternName').value = session.patternName || '';
   select(INSTRUMENTS[session.current] ? session.current : current);

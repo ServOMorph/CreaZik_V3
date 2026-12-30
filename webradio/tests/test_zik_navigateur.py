@@ -170,6 +170,7 @@ def test_kick_has_its_own_track_and_old_patterns_still_load(url):
         page.click("#playBtn")
 
         page.click("#mixerBtn")
+        page.click(".unfold[data-group=beat]")
         page.fill(".mixer input[data-track=kick]", "40")
         page.click("#filesBtn")
         page.fill("#patternName", "duo")
@@ -230,7 +231,7 @@ def test_added_instruments_have_their_own_tracks(url):
         assert page.locator(".cell[data-track=hihat][aria-pressed=true]").count() == 1
         page.locator(".cell[data-track=perc]").nth(2).click()
         page.click("#mixerBtn")
-        assert page.locator(".mixer input").count() == 8
+        assert page.locator(".mixer input").count() == 9
         assert page.evaluate("document.documentElement.scrollWidth") <= 320
         page.click("#filesBtn")
         page.fill("#patternName", "metal")
@@ -488,6 +489,7 @@ def test_mixer_is_kept_with_each_song(url):
             page.click(f"#playlists .load >> text={title}")
 
         page.click("#mixerBtn")
+        page.click(".unfold[data-group=beat]")
         preset(0)
         page.fill(kick, "40")
         preset(1)
@@ -780,21 +782,34 @@ def test_mixer_meters_keep_peaks_and_push_a_full_track(url):
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(url)
         page.click("#mixerBtn")
-        assert page.locator(".mixer .channel").count() == 9 and page.locator(".mixer .boost").count() == 8
+        assert page.locator(".mixer .channel").count() == 10 and page.locator(".mixer .boost").count() == 9
+        shown = "[...document.querySelectorAll('.mixer .channel')].filter(c => c.offsetParent).map(c => c.dataset.track)"
+        assert page.evaluate(shown) == ["beat", "bass", "pad", "lead", "total"]
+        page.click(".unfold[data-group=beat]")
+        assert len(page.evaluate(shown)) == 10
         assert page.evaluate("document.documentElement.scrollWidth") <= 320
+        page.click(".boost[data-track=beat]")
+        assert page.input_value(".mixer input[data-track=beat]") == "100"
+        assert page.input_value(".mixer input[data-track=bass]") == "90"
+        assert page.input_value(".mixer input[data-track=snare]") == "100"
+        page.wait_for_function("meters.beat.peak > 0")
+        page.fill(".mixer input[data-track=beat]", "80")
+        page.fill(".mixer input[data-track=bass]", "100")
         page.click(".boost[data-track=kick]")
         assert page.input_value(".mixer input[data-track=kick]") == "100"
         assert page.input_value(".mixer input[data-track=snare]") == "90"
-        page.wait_for_function("meters.kick.peak > 0 && meters.total.peak > 0 && meters.snare.peak === 0")
+        page.wait_for_function("meters.kick.peak > 0 && meters.total.peak > 0 && meters.perc.peak === 0")
         assert "dB" in page.inner_text(".channel[data-track=kick] .peakdb")
         assert page.is_visible(".channel[data-track=kick] .meter .peak")
         page.click(".channel[data-track=kick] .peakdb")
-        page.wait_for_function("!meters.snare.line.offsetParent")
+        page.wait_for_function("!meters.perc.line.offsetParent")
         page.fill(".mixer input[data-track=kick]", "50")
         page.click(".boost[data-track=kick]")
         assert page.input_value(".mixer input[data-track=kick]") == "55"
         assert page.input_value(".mixer input[data-track=snare]") == "90"
         page.reload()
         assert page.input_value(".mixer input[data-track=snare]") == "90"
+        assert page.input_value(".mixer input[data-track=beat]") == "80"
+        assert page.is_visible(".mixer input[data-track=kick]")
         assert not errors
         browser.close()
