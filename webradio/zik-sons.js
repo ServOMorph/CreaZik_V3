@@ -9,6 +9,7 @@ const soloed = new Set();
 const audible = name => !muted.has(name) && (!soloed.size || soloed.has(name));
 const buses = {};
 const analysers = {};
+const HEADROOM = 0.75;
 const inputs = {}, shapers = {};
 
 function audio() {
@@ -16,8 +17,11 @@ function audio() {
     if (navigator.audioSession) navigator.audioSession.type = 'playback';
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     master = ctx.createDynamicsCompressor();
-    master.connect(ctx.destination);
-    analysers.total = analyser(master);
+    const output = ctx.createGain();
+    output.gain.value = HEADROOM;
+    master.connect(output);
+    output.connect(ctx.destination);
+    analysers.total = analyser(output);
     for (const name of NAMES) {
       buses[name] = ctx.createGain();
       buses[name].gain.value = audible(name) ? volumes[name] / 100 : 0;
