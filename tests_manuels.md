@@ -87,3 +87,5 @@
 58. iPhone, Zik : icônes couper (haut-parleur barré) et solo (casque), blocs de playlist sur une ligne, bouton à gauche de lecture qui déplie ou replie tout.
 
 59. iPhone, Zik mixeur : régler le volume de pistes sur un morceau, changer de morceau puis revenir ; les réglages du premier reviennent (aussi après rechargement de l'appli).
+
+60. iPhone, Zik notes de basse : déplier la Basse, toucher l'icône clavier, poser des notes sur les quatre pages ; juger la taille des cases au doigt et écouter la ligne avec et sans émotion.

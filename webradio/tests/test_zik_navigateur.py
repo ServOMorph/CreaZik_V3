@@ -492,3 +492,39 @@ def test_mixer_is_kept_with_each_song(url):
         assert page.input_value(kick) == "25"
         assert not errors
         browser.close()
+
+
+def test_bass_notes_are_written_in_the_piano_roll(url):
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
+        page = browser.new_page(viewport={"width": 320, "height": 667}, bypass_csp=True)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.add_init_script(
+            "window.pitches = []; const s = OscillatorNode.prototype.start;"
+            "OscillatorNode.prototype.start = function (t) { window.pitches.push(this.frequency.value); return s.call(this, t); };")
+        page.goto(url)
+        assert not page.is_visible(".head .keys")
+        page.click(".fold[data-track=bass]")
+        page.click(".head .keys")
+        assert page.is_visible(".roll") and not page.is_visible(".cell[data-track=bass] >> nth=0")
+        assert page.evaluate("document.documentElement.scrollWidth") <= 320
+        fifth = ".note[data-degree='5'][data-column='2']"
+        page.evaluate("window.pitches.length = 0")
+        page.click(fifth)
+        assert page.get_attribute(fifth, "aria-pressed") == "true"
+        assert page.get_attribute(".cell[data-track=bass] >> nth=2", "aria-pressed") == "true"
+        assert any(abs(f - 110) < 0.5 for f in page.evaluate("window.pitches"))
+        page.click(".pages button >> nth=1")
+        assert page.get_attribute(fifth, "aria-pressed") == "false"
+        page.click(".note[data-degree='1'][data-column='0']")
+        page.reload()
+        assert page.is_visible(".roll") and page.get_attribute(".note[data-degree='1'][data-column='0']", "aria-pressed") == "true"
+        page.click(".pages button >> nth=0")
+        assert page.get_attribute(fifth, "aria-pressed") == "true"
+        page.click(fifth)
+        assert page.get_attribute(".cell[data-track=bass] >> nth=2", "aria-pressed") == "false"
+        page.click(".head .keys")
+        assert page.is_visible(".cell[data-track=bass] >> nth=16")
+        assert not errors
+        browser.close()

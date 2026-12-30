@@ -69,6 +69,8 @@
   const NAMES = Object.keys(INSTRUMENTS);
   const settings = Object.fromEntries(NAMES.map(name => [name, {pitch: 1, length: 1, tone: 1, drive: 0}]));
   let current = 'snare';
+  const rollNotes = [], rollTabs = [];
+  let rollOpen = false, rollPage = 0, rollStep = -1;
   let armed = null;
   const $ = id => document.getElementById(id);
   let ctx = null, master = null, noise = null;
@@ -260,8 +262,12 @@
     return 440 * Math.pow(2, (midi - 69) / 12);
   }
 
-  function bass(t, chord) {
-    const freq = chord ? rootFrequency(chord, [28, 33, 40][Math.round(settings.bass.pitch)]) : value('bass', 'pitch');
+  function bass(t, chord, note) {
+    const degree = Number.isInteger(note) ? note : 1;
+    const third = chord ? chord.third : 3;
+    const semitones = [0, 2, third, 5, 7, 9, 10, 12][degree - 1];
+    const root = chord ? rootFrequency(chord, [28, 33, 40][Math.round(settings.bass.pitch)]) : value('bass', 'pitch');
+    const freq = root * Math.pow(2, semitones / 12);
     const length = value('bass', 'length');
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
@@ -341,10 +347,10 @@
 
   const VOICES = {snare, kick, hihat, cymbal, bass, perc, pad};
 
-  function hit(step = 0) {
+  function hit(step = 0, note) {
     audio();
     const harmony = selected >= 0 && playlist && playlist.harmony;
-    VOICES[current](ctx.currentTime, harmony ? chordAt(harmony, step) : null);
+    VOICES[current](ctx.currentTime, harmony ? chordAt(harmony, step) : null, note);
   }
 
   function showSettings() {
@@ -428,6 +434,7 @@
   const TRASH = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
   const MUTE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M16 9l5 6M21 9l-5 6"/></svg>';
   const SOLO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>';
+  const KEYS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v9M15 4v9M12 13v7"/></svg>';
   const CHEVRONS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5l6 6 6-6M6 13l6 6 6-6"/></svg>';
   const CHEVRON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   const FILLS = [
@@ -534,6 +541,7 @@
     });
     head.appendChild(fold);
     $('grid').append(head, line);
+    if (name === 'bass') buildRoll(head, line);
     cells[name] = Array.from({length: STEPS}, (_, i) => {
       const cell = document.createElement('button');
       cell.type = 'button';
@@ -545,6 +553,7 @@
         sync();
         select(name);
         if (tracks[name][i] && !timer) hit(i);
+        showRoll();
       });
       line.appendChild(cell);
       return cell;
@@ -568,11 +577,84 @@
   $('soundClose').addEventListener('click', () => $('soundDialog').close());
 
   function showSteps() {
-    for (const name of NAMES) cells[name].forEach((cell, i) => cell.setAttribute('aria-pressed', String(tracks[name][i])));
+    for (const name of NAMES) cells[name].forEach((cell, i) => cell.setAttribute('aria-pressed', String(Boolean(tracks[name][i]))));
+    showRoll();
   }
 
   function playhead(index) {
     for (const name of NAMES) cells[name].forEach((cell, i) => cell.classList.toggle('current', i === index));
+    rollStep = index;
+    if (rollOpen && index >= 0) rollPage = Math.floor(index / 16);
+    showRoll();
+  }
+
+  const degreeAt = step => tracks.bass[step] === true ? 1 : tracks.bass[step] || 0;
+
+  function showRoll() {
+    if (!rollNotes.length) return;
+    const pages = $('grid').classList.contains('short') ? 2 : 4;
+    if (rollPage >= pages) rollPage = 0;
+    for (const note of rollNotes) {
+      const step = rollPage * 16 + Number(note.dataset.column);
+      note.setAttribute('aria-pressed', String(degreeAt(step) === Number(note.dataset.degree)));
+      note.classList.toggle('current', step === rollStep);
+    }
+    rollTabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === rollPage)));
+  }
+
+  function buildRoll(head, line) {
+    const roll = document.createElement('div');
+    roll.className = 'roll';
+    const tabs = document.createElement('div');
+    tabs.className = 'pages';
+    for (let page = 0; page < 4; page++) {
+      const tab = document.createElement('button');
+      tab.type = 'button';
+      tab.textContent = page * 16 + 1 + ' – ' + (page * 16 + 16);
+      tab.addEventListener('click', () => { rollPage = page; showRoll(); });
+      tabs.appendChild(tab);
+      rollTabs.push(tab);
+    }
+    const notes = document.createElement('div');
+    notes.className = 'notes';
+    for (let degree = 8; degree >= 1; degree--) {
+      const label = document.createElement('span');
+      label.textContent = degree;
+      notes.appendChild(label);
+      for (let column = 0; column < 16; column++) {
+        const note = document.createElement('button');
+        note.type = 'button';
+        note.className = [1, 5, 8].includes(degree) ? 'note strong' : 'note';
+        note.dataset.degree = degree;
+        note.dataset.column = column;
+        note.setAttribute('aria-label', 'Pas ' + (column + 1) + ' de la page, note ' + degree);
+        note.addEventListener('click', () => {
+          const step = rollPage * 16 + column;
+          const same = degreeAt(step) === degree;
+          tracks.bass[step] = same ? false : degree === 1 ? true : degree;
+          sync();
+          select('bass');
+          if (!same && !timer) hit(step, degree);
+        });
+        notes.appendChild(note);
+        rollNotes.push(note);
+      }
+    }
+    roll.append(tabs, notes);
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'keys';
+    toggle.title = 'Grille de notes';
+    toggle.setAttribute('aria-label', 'Grille de notes : ' + INSTRUMENTS.bass.label);
+    toggle.setAttribute('aria-pressed', 'false');
+    toggle.innerHTML = KEYS;
+    toggle.addEventListener('click', () => {
+      rollOpen = line.classList.toggle('rolled');
+      toggle.setAttribute('aria-pressed', String(rollOpen));
+      showRoll();
+    });
+    head.appendChild(toggle);
+    line.after(roll);
   }
 
   function select(instrument) {
@@ -611,7 +693,7 @@
       const played = NAMES.filter(name => grid[name][step]);
       const harmony = (song || selected >= 0) && playlist && playlist.harmony;
       const chord = harmony ? chordAt(harmony, step) : null;
-      for (const name of played) VOICES[name](nextTime, chord);
+      for (const name of played) VOICES[name](nextTime, chord, grid[name][step]);
       pending.push(setTimeout(() => {
         if (bar && step === 0) {
           playing = index;
@@ -775,8 +857,14 @@
   const DRAFT = 'Brouillon';
   const SESSION_STORE = 'zik.session';
 
+  function stepValue(name, steps, i) {
+    const value = steps[i % (steps.length <= 16 ? 16 : steps.length <= 32 ? 32 : STEPS)];
+    if (name === 'bass' && Number.isInteger(value) && value >= 2 && value <= 8) return value;
+    return value === true;
+  }
+
   function copy(grid) {
-    return Object.fromEntries(NAMES.map(name => [name, Array.from({length: STEPS}, (_, i) => Boolean(grid[name]) && grid[name][i % (grid[name].length <= 16 ? 16 : grid[name].length <= 32 ? 32 : STEPS)] === true)]));
+    return Object.fromEntries(NAMES.map(name => [name, Array.from({length: STEPS}, (_, i) => Boolean(grid[name]) && stepValue(name, grid[name], i))]));
   }
 
   function toGrid(steps) {
@@ -916,6 +1004,7 @@
   function renderPlaylist() {
     const shown = playlist && playlist.blocks[song ? playing : selected];
     $('grid').classList.toggle('short', Boolean(shown) && shown.length === SHORT);
+    showRoll();
     $('playlist').hidden = !playlist;
     if (!playlist) return;
     const active = song ? playing : selected;
@@ -1309,7 +1398,7 @@
     e.preventDefault();
     const name = $('patternName').value.trim();
     if (!name) return say('Donnez un nom au pattern.');
-    if (!NAMES.some(name => tracks[name].includes(true))) return say('La grille est vide.');
+    if (!NAMES.some(name => tracks[name].some(Boolean))) return say('La grille est vide.');
     try {
       const patterns = readPatterns();
       const index = patterns.findIndex(p => p.name === name);
@@ -1352,6 +1441,8 @@
         closed: !playlist,
         selected,
         current,
+        roll: rollOpen,
+        rollPage,
         open: NAMES.filter(name => !cells[name][0].parentElement.classList.contains('folded')),
         gridFolded: $('grid').classList.contains('folded'),
         muted: [...muted],
@@ -1385,6 +1476,9 @@
       if (Array.isArray(session.open) && session.open.includes(fold.dataset.track)) fold.click();
     }
     if (session.gridFolded) $('foldBtn').click();
+    if (session.roll) document.querySelector('.head .keys').click();
+    if (session.rollPage > 0 && session.rollPage < 4) rollPage = Math.floor(session.rollPage);
+    showRoll();
     for (const [kind, names] of [['mute', session.muted], ['solo', session.soloed]]) {
       for (const name of Array.isArray(names) ? names : []) {
         const button = document.querySelector('.' + kind + '[data-track="' + name + '"]');
