@@ -7,7 +7,7 @@ function hit(step = 0, note) {
 }
 
 const slider = $('bpm');
-let timer = null, nextTime = 0, position = 0, bars = 0, pending = [], song = null, free = null;
+let timer = null, nextTime = 0, position = 0, bars = 0, pass = 0, pending = [], song = null, free = null;
 let playlist = null, selected = -1, playing = -1;
 
 function setBpm(value) {
@@ -58,7 +58,10 @@ function schedule() {
     position = step + 1;
     if (position >= length) {
       position = 0;
-      bars++;
+      if (!bar || ++pass >= (bar.repeat || 1)) {
+        pass = 0;
+        bars++;
+      }
     }
   }
 }
@@ -94,6 +97,7 @@ function start(next) {
   }
   position = 0;
   bars = 0;
+  pass = 0;
   nextTime = ctx.currentTime + 0.05;
   timer = setInterval(schedule, 25);
   schedule();

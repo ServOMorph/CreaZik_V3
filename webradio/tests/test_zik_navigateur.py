@@ -44,7 +44,7 @@ def test_pattern_is_programmed_played_saved_and_reloaded(url):
             "window.starts = []; const s = AudioBufferSourceNode.prototype.start;"
             "AudioBufferSourceNode.prototype.start = function (t) { window.starts.push(t); return s.call(this, t); };")
         page.goto(url)
-        assert not page.is_visible(".line >> nth=0") and page.locator(".line.folded").count() == 10
+        assert not page.is_visible(".line >> nth=0") and page.locator(".line.folded").count() == 11
         hidden = (".config[data-track=kick]", ".fill[data-track=kick] >> nth=0", ".clear[data-track=kick]")
         assert not any(page.is_visible(selector) for selector in hidden)
         page.click(".fold[data-track=kick]")
@@ -231,7 +231,7 @@ def test_added_instruments_have_their_own_tracks(url):
         assert page.locator(".cell[data-track=hihat][aria-pressed=true]").count() == 1
         page.locator(".cell[data-track=perc]").nth(2).click()
         page.click("#mixerBtn")
-        assert page.locator(".mixer input").count() == 11
+        assert page.locator(".mixer input").count() == 12
         assert page.evaluate("document.documentElement.scrollWidth") <= 320
         page.click("#filesBtn")
         page.fill("#patternName", "metal")
@@ -405,13 +405,13 @@ def test_bass_and_pad_follow_the_chords(url):
         page.click("#filesBtn")
         page.click("[data-folder=aiFolder]")
         page.click("#songs >> text=boom bap")
-        assert "Tristesse : La m, Fa, Ré m, Mi m." in page.inner_text("#songMessage")
+        assert page.locator("#chords button").all_inner_texts() == ["La m", "Fa", "Ré m", "Mi m"]
         page.wait_for_function("[55, 262, 87].every(f => window.saws.includes(f))", timeout=40000)
         page.click("#songPlay")
         assert page.locator(".cell[data-track=pad][aria-pressed=true]").count() == 4
         page.click("#songSave")
         page.reload()
-        assert "Tristesse" in page.inner_text("#songMessage")
+        assert page.input_value("#emotion") == "Tristesse"
         assert not errors
         browser.close()
 
@@ -432,11 +432,11 @@ def test_emotion_changes_the_chords_of_the_playlist(url):
         assert page.locator("#emotion option").count() == 11
         for emotion in page.locator("#emotion option").all_inner_texts()[1:]:
             page.select_option("#emotion", emotion)
-            message = page.inner_text("#songMessage")
-            assert message.startswith(emotion + " : ") and "undefined" not in message and "NaN" not in message
+            chords = page.locator("#chords button").all_inner_texts()
+            assert len(chords) == 4 and not any("undefined" in c or "NaN" in c for c in chords)
         assert page.evaluate(pads) == 4
         page.select_option("#emotion", "Joie")
-        assert "Joie : Do, Sol, La m, Fa." in page.inner_text("#songMessage")
+        assert page.locator("#chords button").all_inner_texts() == ["Do", "Sol", "La m", "Fa"]
         page.reload()
         assert page.input_value("#emotion") == "Joie"
         assert page.evaluate("document.documentElement.scrollWidth") <= 320
@@ -456,7 +456,7 @@ def test_folded_tracks_can_be_muted_or_soloed(url):
         assert page.evaluate(silent) == ["kick"]
         page.click(".mute[data-track=kick]")
         page.click(".solo[data-track=bass]")
-        assert page.evaluate(silent) == ["snare", "kick", "hihat", "cymbal", "perc", "clap", "shaker", "pad", "lead"]
+        assert page.evaluate(silent) == ["snare", "kick", "hihat", "cymbal", "perc", "clap", "shaker", "pad", "lead", "lead2"]
         assert page.evaluate("[...document.querySelectorAll('.head button')].every(b => b.getBoundingClientRect().right <= innerWidth)")
         assert 0 <= page.evaluate("document.querySelector('.fold[data-track=kick]').getBoundingClientRect().left - document.querySelector('.track[data-track=kick]').getBoundingClientRect().right") < 12
         page.click(".fold[data-track=bass]")
@@ -464,7 +464,7 @@ def test_folded_tracks_can_be_muted_or_soloed(url):
         page.wait_for_timeout(100)
         page.reload()
         assert page.get_attribute(".solo[data-track=bass]", "aria-pressed") == "true"
-        assert len(page.evaluate(silent)) == 9
+        assert len(page.evaluate(silent)) == 10
         assert not errors
         browser.close()
 
@@ -782,11 +782,11 @@ def test_mixer_meters_keep_peaks_and_push_a_full_track(url):
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(url)
         page.click("#mixerBtn")
-        assert page.locator(".mixer .channel").count() == 12 and page.locator(".mixer .boost").count() == 11
+        assert page.locator(".mixer .channel").count() == 13 and page.locator(".mixer .boost").count() == 12
         shown = "[...document.querySelectorAll('.mixer .channel')].filter(c => c.offsetParent).map(c => c.dataset.track)"
-        assert page.evaluate(shown) == ["beat", "bass", "pad", "lead", "total"]
+        assert page.evaluate(shown) == ["beat", "bass", "pad", "lead", "lead2", "total"]
         page.click(".unfold[data-group=beat]")
-        assert len(page.evaluate(shown)) == 12
+        assert len(page.evaluate(shown)) == 13
         assert page.evaluate("document.documentElement.scrollWidth") <= 320
         page.click(".boost[data-track=beat]")
         assert page.input_value(".mixer input[data-track=beat]") == "100"
@@ -913,3 +913,50 @@ def test_notes_have_a_strength_and_the_beat_can_swing(url):
         assert not errors
         browser.close()
 
+
+def test_chords_note_lengths_second_melody_and_repeated_blocks(url):
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
+        page = browser.new_page(viewport={"width": 320, "height": 667}, bypass_csp=True)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(url)
+        page.click("#blockAdd")
+        page.click("#partDialog [data-part=Intro]")
+        page.select_option("#emotion", "Joie")
+        page.click("#chords button >> nth=1")
+        page.click("#chordList >> text=Ré m")
+        chords = ["Do", "Ré m", "La m", "Fa"]
+        assert page.locator("#chords button").all_inner_texts() == chords
+
+        unfold(page)
+        page.click(".keys[data-track=lead2]")
+        roll = ".roll[data-track=lead2] "
+        page.click(roll + ".hold")
+        page.click(roll + ".hold")
+        assert page.inner_text(roll + ".hold") == "Durée : 4 pas"
+        page.click(roll + ".note[data-degree='5'][data-column='0']")
+        assert page.evaluate("tracks.lead2[0]") == 405
+        assert page.locator(roll + ".note[data-tail]").count() == 3
+        page.click(roll + ".note[data-degree='5'][data-column='0']", delay=600)
+        assert page.evaluate("tracks.lead2[0]") == 425
+
+        page.click("#blockRepeat")
+        assert page.inner_text("#blocks .block") == "1. Intro ×2"
+        page.click("#blockAdd")
+        page.click("#partDialog [data-part=Fin]")
+        page.click("#bpmBtn")
+        page.fill("#bpm", "240")
+        page.evaluate("window.seen = []; const r = renderPlaylist; renderPlaylist = () => { if (song) seen.push(playing); r(); };")
+        page.click("#songPlay")
+        page.wait_for_function("seen.includes(1)", timeout=20000)
+        assert [i for i in page.evaluate("seen") if i >= 0][:3] == [0, 0, 1]
+        page.click("#songPlay")
+
+        page.reload()
+        assert page.locator("#chords button").all_inner_texts() == chords
+        assert page.inner_text("#blocks .block >> nth=0") == "1. Intro ×2"
+        assert page.evaluate("playlist.blocks[0].grid.lead2[0]") == 425
+        assert page.evaluate("document.documentElement.scrollWidth") <= 320
+        assert not errors
+        browser.close()

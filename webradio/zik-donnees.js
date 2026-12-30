@@ -99,11 +99,18 @@ const INSTRUMENTS = {
     },
   },
 };
+INSTRUMENTS.lead2 = {...INSTRUMENTS.lead, label: 'Mélodie 2'};
 const NAMES = Object.keys(INSTRUMENTS);
 const GROUPS = {beat: 'Beat'};
 const CHANNELS = [...NAMES, ...Object.keys(GROUPS)];
 const members = group => NAMES.filter(name => INSTRUMENTS[name].group === group);
-const MELODIC = ['bass', 'lead'];
+const MELODIC = ['bass', 'lead', 'lead2'];
+const HOLDS = [0, 2, 4, 8, 16];
+const REPEATS = [1, 2, 3, 4, 8];
+const CHORD_CHOICES = {
+  major: ['I', 'ii', 'iii', 'IV', 'iv', 'V', 'vi', 'bIII', 'bVI', 'bVII'],
+  minor: ['i', 'bII', 'III', 'iv', 'IV', 'v', 'V', 'VI', 'VII'],
+};
 const $ = id => document.getElementById(id);
 const SCALES = {major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10]};
 const NUMERALS = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii'];
@@ -156,7 +163,7 @@ function interval(chord, note) {
 
 const STEPS = 64;
 const SHORT = 32;
-const blockOf = (label, grid, length) => length === SHORT ? {label, grid, length} : {label, grid};
+const blockOf = (label, grid, length, repeat) => ({label, grid, ...(length === SHORT && {length}), ...(repeat > 1 && REPEATS.includes(repeat) && {repeat})});
 const STORE = 'zik.patterns';
 const PRESETS = [
   {name: 'Techno', melody: ['..5...8...5...3.', '..5...8..7.5.3..'], bpm: 128, steps: {kick: [0, 4, 8, 12], snare: [4, 12], hihat: [2, 6, 10, 14], bass: [2, 6, 10, 14], perc: [3, 11]}, next: {kick: [0, 4, 8, 12, 14], snare: [4, 12, 14, 15], hihat: [2, 6, 7, 10, 14, 15], cymbal: [8], bass: [2, 3, 6, 10, 14, 15], perc: [3, 7, 11, 14]}},
@@ -196,17 +203,20 @@ const SESSION_STORE = 'zik.session';
 function stepValue(name, steps, i) {
   const value = steps[i % (steps.length <= 16 ? 16 : steps.length <= 32 ? 32 : STEPS)];
   if (Number.isInteger(value) && value > 10) {
-    const degree = value % 10;
-    return value < 30 && degree >= 1 && degree <= (MELODIC.includes(name) ? 8 : 1) ? value : false;
+    const melodic = MELODIC.includes(name);
+    const degree = degreeOf(value);
+    return degree >= 1 && degree <= (melodic ? 8 : 1) && levelOf(value) <= 2
+      && (melodic ? HOLDS : [0]).includes(holdOf(value)) ? value : false;
   }
   if (MELODIC.includes(name) && Number.isInteger(value) && value >= 2 && value <= 8) return value;
   return value === true;
 }
 
 const degreeOf = value => Number.isInteger(value) ? value % 10 : 1;
-const levelOf = value => Number.isInteger(value) && value > 10 ? Math.floor(value / 10) : 0;
-const noteValue = (degree, level) => level ? level * 10 + degree : degree > 1 ? degree : true;
-const nextLevel = value => noteValue(value ? degreeOf(value) : 1, value ? [2, 0, 1][levelOf(value)] : 2);
+const levelOf = value => Number.isInteger(value) ? Math.floor(value / 10) % 10 : 0;
+const holdOf = value => Number.isInteger(value) ? Math.floor(value / 100) : 0;
+const noteValue = (degree, level, hold = 0) => hold || level ? hold * 100 + level * 10 + degree : degree > 1 ? degree : true;
+const nextLevel = value => noteValue(value ? degreeOf(value) : 1, value ? [2, 0, 1][levelOf(value)] : 2, value ? holdOf(value) : 0);
 
 function copy(grid) {
   return Object.fromEntries(NAMES.map(name => [name, Array.from({length: STEPS}, (_, i) => Boolean(grid[name]) && stepValue(name, grid[name], i))]));
@@ -275,7 +285,7 @@ function snapshot(list) {
 
 function parsePlaylist(stored) {
   if (!stored || typeof stored.title !== 'string' || !Array.isArray(stored.blocks)) return null;
-  return {...stored, blocks: stored.blocks.filter(b => b && b.grid).map(b => blockOf(String(b.label), copy(b.grid), b.length))};
+  return {...stored, blocks: stored.blocks.filter(b => b && b.grid).map(b => blockOf(String(b.label), copy(b.grid), b.length, b.repeat))};
 }
 
 function readPlaylists() {
@@ -310,7 +320,7 @@ function blank() {
 function keepDraft(current) {
   if (!current || !current.blocks.length) return true;
   const content = JSON.stringify(current.blocks);
-  const mood = harmony => (harmony && harmony.emotion) || '';
+  const mood = harmony => harmony && harmony.emotion ? harmony.emotion + JSON.stringify(harmony.chords) : '';
   const preset = PRESETS.find(p => p.name === current.title);
   const silent = blocks => JSON.stringify(blocks.map(b => ({...b, grid: {...b.grid, lead: null}})));
   const noLead = current.blocks.every(b => !b.grid.lead.some(Boolean));

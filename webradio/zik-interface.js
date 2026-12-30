@@ -1,7 +1,7 @@
 'use strict';
 
 let current = 'snare';
-const rolls = Object.fromEntries(MELODIC.map(name => [name, {notes: [], tabs: [], open: false, page: 0, writing: false, cursor: 0}]));
+const rolls = Object.fromEntries(MELODIC.map(name => [name, {notes: [], tabs: [], open: false, page: 0, writing: false, cursor: 0, hold: 0}]));
 let rollStep = -1, stepAt = 0;
 let armed = null;
 function showSettings() {
@@ -397,10 +397,10 @@ function moveCursor(name, offset) {
 
 function writeNote(name, degree) {
   const step = targetStep(name);
-  tracks[name][step] = degree > 1 ? degree : degree === 1;
+  tracks[name][step] = degree ? noteValue(degree, 0, rolls[name].hold) : false;
   sync();
   select(name);
-  if (!timer) moveCursor(name, 1);
+  if (!timer) moveCursor(name, rolls[name].hold || 1);
   return step;
 }
 
@@ -408,7 +408,7 @@ function playKey(name, degree) {
   select(name);
   const roll = rolls[name];
   const step = roll.writing ? writeNote(name, degree) : timer && rollStep >= 0 ? rollStep : roll.page * 16;
-  hit(step, degree);
+  hit(step, noteValue(degree, 0, roll.hold));
 }
 
 function showRoll() {
@@ -420,6 +420,10 @@ function showRoll() {
       const on = degreeAt(name, step) === Number(note.dataset.degree);
       note.setAttribute('aria-pressed', String(on));
       note.dataset.level = on ? levelOf(tracks[name][step]) : 0;
+      let from = step;
+      while (from > 0 && !tracks[name][from]) from--;
+      note.toggleAttribute('data-tail', from < step && step - from < holdOf(tracks[name][from])
+        && degreeAt(name, from) === Number(note.dataset.degree));
       note.classList.toggle('current', step === (roll.writing && !timer ? roll.cursor % rollLength() : rollStep));
     }
     roll.tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === roll.page)));
@@ -458,15 +462,16 @@ function buildRoll(name, head, line) {
         const step = state.page * 16 + column;
         const same = degreeAt(name, step) === degree;
         state.cursor = step;
-        tracks[name][step] = same ? false : noteValue(degree, 0);
+        tracks[name][step] = same ? false : noteValue(degree, 0, state.hold);
         sync();
         select(name);
-        if (!same && !timer) hit(step, degree);
+        if (!same && !timer) hit(step, tracks[name][step]);
       }, () => {
         const step = state.page * 16 + column;
         const same = degreeAt(name, step) === degree;
         state.cursor = step;
-        tracks[name][step] = noteValue(degree, same ? [2, 0, 1][levelOf(tracks[name][step])] : 2);
+        const old = tracks[name][step];
+        tracks[name][step] = noteValue(degree, same ? [2, 0, 1][levelOf(old)] : 2, same ? holdOf(old) : state.hold);
         sync();
         select(name);
         if (!timer) hit(step, tracks[name][step]);
@@ -509,6 +514,10 @@ function buildRoll(name, head, line) {
   }).setAttribute('aria-pressed', 'false');
   add('previous', 'Reculer', 'Reculer d’un pas', () => moveCursor(name, -1));
   add('rest', 'Silence', 'Écrire un silence', () => writeNote(name, 0));
+  add('hold', 'Durée : auto', 'Durée des notes posées', button => {
+    state.hold = HOLDS[(HOLDS.indexOf(state.hold) + 1) % HOLDS.length];
+    button.textContent = 'Durée : ' + (state.hold ? state.hold + ' pas' : 'auto');
+  });
   roll.append(tabs, notes, keyboard, entry);
   const toggle = document.createElement('button');
   toggle.type = 'button';
@@ -797,7 +806,7 @@ function renderPlaylist() {
     button.type = 'button';
     button.className = 'block';
     button.setAttribute('aria-pressed', String(i === active));
-    button.textContent = (i + 1) + '. ' + block.label;
+    button.textContent = (i + 1) + '. ' + block.label + (block.repeat ? ' ×' + block.repeat : '');
     button.dataset.index = i;
     draggable(button, i);
     list.appendChild(button);
@@ -806,20 +815,71 @@ function renderPlaylist() {
   $('blockAdd').disabled = Boolean(song);
   $('blockCopy').disabled = $('blockRemove').disabled = Boolean(song) || selected < 0;
   $('blockLeft').disabled = Boolean(song) || selected <= 0;
+  $('blockRepeat').disabled = Boolean(song) || selected < 0;
+  $('blockRepeat').querySelector('.ico').textContent = '×' + ((selected >= 0 && playlist.blocks[selected].repeat) || 1);
   $('blockRight').disabled = Boolean(song) || selected < 0 || selected >= playlist.blocks.length - 1;
   $('songMessage').textContent = !song && selected >= 0
     ? 'La grille modifie le bloc ' + (selected + 1) + '. Touchez-le à nouveau pour le quitter.'
     : (playlist.blocks.length ? '' : 'Préparez la grille puis « + Ajouter ».');
-  const harmony = playlist.harmony;
-  if (harmony) {
-    const chords = harmony.chords.map(([step]) => {
-      const chord = chordAt(harmony, step);
-      const name = NOTE_NAMES[chord.root] + (chord.third === 3 ? ' m' : '');
-      return name.charAt(0).toUpperCase() + name.slice(1);
-    });
-    $('songMessage').textContent = harmony.emotion + ' : ' + chords.join(', ') + '. ' + $('songMessage').textContent;
-  }
+  renderChords();
 }
+
+function chordName(chord) {
+  const name = NOTE_NAMES[chord.root] + (chord.third === 3 ? ' m' : '');
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+function renderChords() {
+  const harmony = playlist.harmony;
+  $('chords').hidden = !harmony;
+  $('chords').replaceChildren(...(harmony ? harmony.chords : []).map(([step], i) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = chordName(chordAt(harmony, step));
+    button.setAttribute('aria-label', 'Accord ' + (i + 1) + ' : ' + button.textContent);
+    button.addEventListener('click', () => pickChord(i));
+    return button;
+  }));
+}
+
+function pickChord(index) {
+  disarm();
+  const harmony = playlist.harmony;
+  const step = harmony.chords[index][0];
+  const shown = chordName(chordAt(harmony, step));
+  $('chordTitle').textContent = 'Accord ' + (index + 1);
+  $('chordList').replaceChildren(...CHORD_CHOICES[harmony.mode].map(numeral => {
+    const chords = harmony.chords.map((chord, i) => i === index ? [step, numeral] : chord);
+    const chord = chordAt({...harmony, chords}, step);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = chordName(chord);
+    button.setAttribute('aria-pressed', String(button.textContent === shown));
+    button.addEventListener('click', () => {
+      playlist.harmony = {...harmony, chords};
+      $('chordDialog').close();
+      persist();
+      renderPlaylist();
+      if (!timer) {
+        audio();
+        VOICES.pad(ctx.currentTime, chord);
+      }
+    });
+    return button;
+  }));
+  $('chordDialog').showModal();
+}
+$('chordClose').addEventListener('click', () => $('chordDialog').close());
+
+$('blockRepeat').addEventListener('click', () => {
+  stop();
+  const block = playlist.blocks[selected];
+  const next = REPEATS[(REPEATS.indexOf(block.repeat || 1) + 1) % REPEATS.length];
+  if (next > 1) block.repeat = next;
+  else delete block.repeat;
+  persist();
+  renderPlaylist();
+});
 
 function draggable(button, from) {
   let origin = null, dragging = false, target = null, moved = false;
@@ -968,7 +1028,7 @@ $('blockRight').addEventListener('click', () => moveBlock(1));
 $('blockCopy').addEventListener('click', () => {
   stop();
   const block = playlist.blocks[selected];
-  playlist.blocks.splice(selected + 1, 0, blockOf(block.label, copy(block.grid), block.length));
+  playlist.blocks.splice(selected + 1, 0, blockOf(block.label, copy(block.grid), block.length, block.repeat));
   selected++;
   persist();
   renderPlaylist();

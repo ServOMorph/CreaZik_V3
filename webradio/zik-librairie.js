@@ -94,3 +94,4 @@ const SOUNDS = {
     {id: 'synth', label: 'Synthé', kind: 'synth'},
   ],
 };
+SOUNDS.lead2 = SOUNDS.lead;

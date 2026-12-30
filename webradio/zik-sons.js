@@ -69,11 +69,11 @@ function voice(name, t, chord, value) {
     accented.gain.value = ACCENTS[level];
     accented.connect(inputs[name]);
   }
-  VOICES[name](t, chord, degreeOf(value));
+  VOICES[name](t, chord, degreeOf(value), holdOf(value) * 15 / Number(slider.value));
   accented = null;
 }
 
-function envelope(instrument, t, peak, duration) {
+function envelope(instrument, t, peak, duration, held) {
   const gain = ctx.createGain();
   const rise = Math.min(settings[instrument].attack * 0.15, duration / 2);
   if (rise) {
@@ -82,6 +82,7 @@ function envelope(instrument, t, peak, duration) {
   } else {
     gain.gain.setValueAtTime(peak, t);
   }
+  if (held) gain.gain.setValueAtTime(peak, t + duration * 0.6);
   gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
   gain.connect(target(instrument));
   return gain;
@@ -293,18 +294,18 @@ function cymbal(t) {
   metal('cymbal', t, [1, 1.34, 1.72, 2.19, 2.83, 3.51, 4.27], 0.7);
 }
 
-function bass(t, chord, note) {
+function bass(t, chord, note, held) {
   const root = chord ? rootFrequency(chord, [28, 33, 40][Math.round(settings.bass.pitch)]) : value('bass', 'pitch');
   const freq = root * interval(chord, note);
-  const length = value('bass', 'length');
+  const length = held || value('bass', 'length');
   const sound = ready('bass');
-  if (sound) return tuned('bass', sound, t, freq, length * 1.5);
+  if (sound) return tuned('bass', sound, t, freq, held || length * 1.5);
   const filter = ctx.createBiquadFilter();
   filter.type = 'lowpass';
   filter.frequency.value = value('bass', 'tone');
-  filter.connect(envelope('bass', t, 0.5, length));
+  filter.connect(envelope('bass', t, 0.5, length, held));
 
-  for (const [type, target] of [['sawtooth', filter], ['sine', envelope('bass', t, 0.8, length)]]) {
+  for (const [type, target] of [['sawtooth', filter], ['sine', envelope('bass', t, 0.8, length, held)]]) {
     const osc = ctx.createOscillator();
     osc.type = type;
     osc.frequency.value = freq;
@@ -406,20 +407,21 @@ function pad(t, chord) {
   }
 }
 
-function lead(t, chord, note) {
-  const root = chord ? rootFrequency(chord, [50, 62, 74][Math.round(settings.lead.pitch)]) : value('lead', 'pitch');
+function lead(t, chord, note, held, name = 'lead') {
+  const root = chord ? rootFrequency(chord, [50, 62, 74][Math.round(settings[name].pitch)]) : value(name, 'pitch');
   const freq = root * interval(chord, note);
-  const length = value('lead', 'length');
-  const sound = ready('lead');
-  if (sound) return tuned('lead', sound, t, freq, length * 2.5);
+  const length = held || value(name, 'length');
+  const sound = ready(name);
+  if (sound) return tuned(name, sound, t, freq, held || length * 2.5);
   const level = ctx.createGain();
   level.gain.setValueAtTime(0.001, t);
-  level.gain.linearRampToValueAtTime(0.28, t + 0.01 + Math.min(settings.lead.attack * 0.15, length / 2));
+  level.gain.linearRampToValueAtTime(0.28, t + 0.01 + Math.min(settings[name].attack * 0.15, length / 2));
+  if (held) level.gain.setValueAtTime(0.28, t + length * 0.6);
   level.gain.exponentialRampToValueAtTime(0.001, t + length);
-  level.connect(target('lead'));
+  level.connect(target(name));
   const filter = ctx.createBiquadFilter();
   filter.type = 'lowpass';
-  filter.frequency.value = value('lead', 'tone');
+  filter.frequency.value = value(name, 'tone');
   filter.connect(level);
 
   for (const [type, detune] of [['square', -4], ['triangle', 4]]) {
@@ -433,4 +435,6 @@ function lead(t, chord, note) {
   }
 }
 
-const VOICES = {snare, kick, hihat, cymbal, bass, perc, clap, shaker, pad, lead};
+const lead2 = (t, chord, note, held) => lead(t, chord, note, held, 'lead2');
+
+const VOICES = {snare, kick, hihat, cymbal, bass, perc, clap, shaker, pad, lead, lead2};
