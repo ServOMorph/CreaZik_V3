@@ -58,6 +58,21 @@ function analyser(source) {
   return node;
 }
 
+let accented = null;
+const target = instrument => accented || inputs[instrument];
+const ACCENTS = [1, 0.45, 1.5];
+
+function voice(name, t, chord, value) {
+  const level = levelOf(value);
+  if (level) {
+    accented = ctx.createGain();
+    accented.gain.value = ACCENTS[level];
+    accented.connect(inputs[name]);
+  }
+  VOICES[name](t, chord, degreeOf(value));
+  accented = null;
+}
+
 function envelope(instrument, t, peak, duration) {
   const gain = ctx.createGain();
   const rise = Math.min(settings[instrument].attack * 0.15, duration / 2);
@@ -68,7 +83,7 @@ function envelope(instrument, t, peak, duration) {
     gain.gain.setValueAtTime(peak, t);
   }
   gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
-  gain.connect(inputs[instrument]);
+  gain.connect(target(instrument));
   return gain;
 }
 
@@ -167,10 +182,10 @@ function drum(instrument, sound, t) {
   const natural = samples[file].buffer.duration / rate;
   const filter = sound.kind === 'kick' ? shaping('lowshelf', 120, (punch - 1) * 9) : shaping('highshelf', 3000, (tone - 1) * 14);
   play(file, t, rate, open ? 0.4 + (length - 1.5) * 1.2 : natural * (0.35 + 0.325 * length), sound.gain,
-    filter, inputs[instrument], attack * 0.15);
+    filter, target(instrument), attack * 0.15);
 }
 
-function tuned(instrument, sound, t, freq, duration, output = inputs[instrument]) {
+function tuned(instrument, sound, t, freq, duration, output = target(instrument)) {
   const file = nearest(sound, freq);
   const {attack, vibrato} = settings[instrument];
   play(file, t, freq / sound.files[file], duration, sound.gain,
@@ -323,6 +338,30 @@ function perc(t) {
   source.stop(t + 0.05);
 }
 
+function burst(instrument, t, type, peak, duration) {
+  const source = ctx.createBufferSource();
+  source.buffer = noise;
+  const filter = shaping(type, value(instrument, 'pitch'));
+  filter.Q.value = value(instrument, 'tone');
+  source.connect(filter);
+  filter.connect(envelope(instrument, t, peak, duration));
+  source.start(t);
+  source.stop(t + duration);
+}
+
+function clap(t) {
+  const sound = ready('clap');
+  if (sound) return drum('clap', sound, t);
+  for (const delay of [0, 0.012, 0.024]) burst('clap', t + delay, 'bandpass', 0.9, 0.02);
+  burst('clap', t + 0.036, 'bandpass', 0.9, value('clap', 'length'));
+}
+
+function shaker(t) {
+  const sound = ready('shaker');
+  if (sound) return drum('shaker', sound, t);
+  burst('shaker', t, 'highpass', 0.4, value('shaker', 'length'));
+}
+
 let padGate = null;
 
 function releasePad(t) {
@@ -337,7 +376,7 @@ function pad(t, chord) {
 
   releasePad(t);
   padGate = ctx.createGain();
-  padGate.connect(inputs.pad);
+  padGate.connect(target('pad'));
   const sound = ready('pad');
   if (sound) {
     for (const ratio of [1, third, 1.498, 2]) tuned('pad', sound, t, freq * ratio, length, padGate);
@@ -377,7 +416,7 @@ function lead(t, chord, note) {
   level.gain.setValueAtTime(0.001, t);
   level.gain.linearRampToValueAtTime(0.28, t + 0.01 + Math.min(settings.lead.attack * 0.15, length / 2));
   level.gain.exponentialRampToValueAtTime(0.001, t + length);
-  level.connect(inputs.lead);
+  level.connect(target('lead'));
   const filter = ctx.createBiquadFilter();
   filter.type = 'lowpass';
   filter.frequency.value = value('lead', 'tone');
@@ -394,4 +433,4 @@ function lead(t, chord, note) {
   }
 }
 
-const VOICES = {snare, kick, hihat, cymbal, bass, perc, pad, lead};
+const VOICES = {snare, kick, hihat, cymbal, bass, perc, clap, shaker, pad, lead};

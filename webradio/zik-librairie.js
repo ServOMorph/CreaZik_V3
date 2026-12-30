@@ -57,6 +57,17 @@ const SOUNDS = {
     {id: 'bois', label: 'Bois', kind: 'drum', gain: 0.95, files: {'perc-bois': 0}},
     {id: 'synth', label: 'Synthé', kind: 'synth'},
   ],
+  clap: [
+    {id: 'reel', label: 'Claps', kind: 'drum', gain: 1.4, files: {'clap': 0}},
+    {id: 'solo', label: 'Clap seul', kind: 'drum', gain: 1.8, files: {'clap-solo': 0}},
+    {id: 'synth', label: 'Synthé', kind: 'synth'},
+  ],
+  shaker: [
+    {id: 'reel', label: 'Shaker', kind: 'drum', gain: 0.8, files: {'shaker': 0}},
+    {id: 'grand', label: 'Grand shaker', kind: 'drum', gain: 1, files: {'shaker-grand': 0}},
+    {id: 'tambourin', label: 'Tambourin', kind: 'drum', gain: 0.8, files: {'tambourin': 0}},
+    {id: 'synth', label: 'Synthé', kind: 'synth'},
+  ],
   bass: [
     {id: 'reel', label: 'Boisée', kind: 'bass', gain: 0.7, files: {'bass-c2': 65.4}},
     {id: 'dure', label: 'Dure', kind: 'bass', gain: 0.8, files: {'bass-hard': 32.7}},

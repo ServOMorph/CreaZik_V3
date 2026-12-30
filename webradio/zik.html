@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0b14">
 <title>Zik</title>
-<link rel="stylesheet" href="zik.css?v=68">
+<link rel="stylesheet" href="zik.css?v=69">
 </head>
 <body class="zik">
 <header>
@@ -27,6 +27,10 @@
       <output id="bpmValue" for="bpm"></output>
       <input id="bpm" type="range" min="40" max="240" value="90" aria-label="Tempo en BPM">
       <button id="bpmUp" type="button" aria-label="Accélérer">+</button>
+      <div class="swing">
+        <output id="swingValue" for="swing"></output>
+        <input id="swing" type="range" min="0" max="100" step="5" value="0" aria-label="Swing">
+      </div>
     </section>
     <section id="playlist" class="playlist" aria-label="Playlist" hidden>
       <div class="playlist-head">
@@ -109,10 +113,10 @@
   </div>
   <button id="filesClose" type="button" autofocus>Fermer</button>
 </dialog>
-<script src="zik-donnees.js?v=68"></script>
-<script src="zik-librairie.js?v=68"></script>
-<script src="zik-sons.js?v=68"></script>
-<script src="zik-sequenceur.js?v=68"></script>
-<script src="zik-interface.js?v=68"></script>
+<script src="zik-donnees.js?v=69"></script>
+<script src="zik-librairie.js?v=69"></script>
+<script src="zik-sons.js?v=69"></script>
+<script src="zik-sequenceur.js?v=69"></script>
+<script src="zik-interface.js?v=69"></script>
 </body>
 </html>

@@ -196,3 +196,7 @@ button:disabled{opacity:.4}
 .sound-list .mine{grid-column:1/-1;display:flex;gap:6px}
 .sound-list .mine button:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sound-list .forget{flex:none;min-width:48px;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 10px}
+.tempo{flex-wrap:wrap}
+.swing{flex:0 0 100%;display:flex;align-items:center;gap:8px}
+.cell[data-level="2"],.note[data-level="2"]{box-shadow:inset 0 -6px 0 #fff}
+.cell[data-level="1"],.note[data-level="1"]{opacity:.45}

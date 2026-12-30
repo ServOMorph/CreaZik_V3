@@ -85,3 +85,8 @@ Mêmes sources et licence CC0. Les noms sans « .wav » viennent de Sonic Pi (li
 | archet-e3.mp3 | Vibes_bowed_E3_rr1_Main.wav |
 | archet-d4.mp3 | Vibes_bowed_D4_rr1_Main.wav |
 | archet-a4.mp3 | Vibes_bowed_A4_rr1_Main.wav |
+| clap.mp3 | Clap_rr1.wav |
+| clap-solo.mp3 | SoloClap_vl3.wav |
+| shaker.mp3 | Mid_ShakerHighFaster_Down_rr1.wav |
+| shaker-grand.mp3 | LShaker_Hit_rr1_Mid.wav |
+| tambourin.mp3 | tamb2_rr1.wav |

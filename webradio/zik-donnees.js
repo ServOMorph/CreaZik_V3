@@ -60,6 +60,26 @@ const INSTRUMENTS = {
       drive: [['Nette', 0], ['Chaude', 4], ['Saturée', 16]],
     },
   },
+  clap: {
+    group: 'beat',
+    label: 'Clap',
+    params: {
+      pitch: [['Grave', 800], ['Médium', 1200], ['Aigu', 1800]],
+      length: [['Court', 0.08], ['Moyen', 0.18], ['Long', 0.35]],
+      tone: [['Large', 0.7], ['Net', 1.5], ['Serré', 3]],
+      drive: [['Nette', 0], ['Chaude', 4], ['Saturée', 16]],
+    },
+  },
+  shaker: {
+    group: 'beat',
+    label: 'Shaker',
+    params: {
+      pitch: [['Grave', 4000], ['Médium', 6000], ['Aigu', 8500]],
+      length: [['Court', 0.05], ['Moyen', 0.1], ['Long', 0.22]],
+      tone: [['Doux', 0.6], ['Clair', 1.2], ['Brillant', 2.5]],
+      drive: [['Nette', 0], ['Chaude', 4], ['Saturée', 16]],
+    },
+  },
   pad: {
     label: 'Nappe',
     params: {
@@ -108,7 +128,7 @@ function harmonyOf(emotion) {
 }
 
 function addPad(block) {
-  if (block.grid.pad.includes(true)) return;
+  if (block.grid.pad.some(Boolean)) return;
   for (let i = 0; i < (block.length || STEPS); i += 16) block.grid.pad[i] = true;
 }
 
@@ -175,9 +195,18 @@ const SESSION_STORE = 'zik.session';
 
 function stepValue(name, steps, i) {
   const value = steps[i % (steps.length <= 16 ? 16 : steps.length <= 32 ? 32 : STEPS)];
+  if (Number.isInteger(value) && value > 10) {
+    const degree = value % 10;
+    return value < 30 && degree >= 1 && degree <= (MELODIC.includes(name) ? 8 : 1) ? value : false;
+  }
   if (MELODIC.includes(name) && Number.isInteger(value) && value >= 2 && value <= 8) return value;
   return value === true;
 }
+
+const degreeOf = value => Number.isInteger(value) ? value % 10 : 1;
+const levelOf = value => Number.isInteger(value) && value > 10 ? Math.floor(value / 10) : 0;
+const noteValue = (degree, level) => level ? level * 10 + degree : degree > 1 ? degree : true;
+const nextLevel = value => noteValue(value ? degreeOf(value) : 1, value ? [2, 0, 1][levelOf(value)] : 2);
 
 function copy(grid) {
   return Object.fromEntries(NAMES.map(name => [name, Array.from({length: STEPS}, (_, i) => Boolean(grid[name]) && stepValue(name, grid[name], i))]));
@@ -241,7 +270,7 @@ function saveMix() {
 }
 
 function snapshot(list) {
-  return {...list, bpm: Number(slider.value), settings, volumes};
+  return {...list, bpm: Number(slider.value), swing: Number($('swing').value), settings, volumes};
 }
 
 function parsePlaylist(stored) {
@@ -312,6 +341,7 @@ function parseHarmony(harmony) {
 
 function addSounds(target, source, sounds) {
   if (Number.isFinite(source.bpm)) target.bpm = source.bpm;
+  if (Number.isFinite(source.swing)) target.swing = source.swing;
   if (isObject(sounds) && Object.values(sounds).every(value => value === undefined || isObject(value))) target.settings = sounds;
   if (isObject(source.volumes)) target.volumes = source.volumes;
   return target;

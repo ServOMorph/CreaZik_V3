@@ -183,6 +183,31 @@ for (const knob of document.querySelectorAll('.tweak')) {
 }
 
 const cells = {};
+
+function holdable(button, tap, hold) {
+  let press = null, held = false;
+  const act = () => {
+    clearTimeout(press);
+    if (held) return;
+    held = true;
+    hold();
+  };
+  button.addEventListener('pointerdown', e => {
+    clearTimeout(press);
+    held = false;
+    if (e.button === 0) press = setTimeout(act, 450);
+  });
+  for (const type of ['pointerup', 'pointerleave', 'pointercancel']) button.addEventListener(type, () => clearTimeout(press));
+  button.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    act();
+  });
+  button.addEventListener('click', e => {
+    if (held && e.detail !== 0) return;
+    tap();
+  });
+}
+
 const GEAR = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
 const TRASH = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
 const MUTE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M16 9l5 6M21 9l-5 6"/></svg>';
@@ -301,11 +326,17 @@ for (const name of NAMES) {
     cell.className = Math.floor(i / 4) % 2 ? 'cell odd' : 'cell';
     cell.dataset.track = name;
     cell.textContent = i + 1;
-    cell.addEventListener('click', () => {
+    holdable(cell, () => {
       tracks[name][i] = !tracks[name][i];
       sync();
       select(name);
       if (tracks[name][i] && !timer) hit(i);
+      showRoll();
+    }, () => {
+      tracks[name][i] = nextLevel(tracks[name][i]);
+      sync();
+      select(name);
+      if (!timer) hit(i, tracks[name][i]);
       showRoll();
     });
     line.appendChild(cell);
@@ -331,7 +362,10 @@ function openSound(name) {
 $('soundClose').addEventListener('click', () => $('soundDialog').close());
 
 function showSteps() {
-  for (const name of NAMES) cells[name].forEach((cell, i) => cell.setAttribute('aria-pressed', String(Boolean(tracks[name][i]))));
+  for (const name of NAMES) cells[name].forEach((cell, i) => {
+    cell.setAttribute('aria-pressed', String(Boolean(tracks[name][i])));
+    cell.dataset.level = levelOf(tracks[name][i]);
+  });
   showRoll();
 }
 
@@ -343,7 +377,7 @@ function playhead(index) {
   showRoll();
 }
 
-const degreeAt = (name, step) => tracks[name][step] === true ? 1 : tracks[name][step] || 0;
+const degreeAt = (name, step) => tracks[name][step] ? degreeOf(tracks[name][step]) : 0;
 
 const rollLength = () => $('grid').classList.contains('short') ? SHORT : STEPS;
 
@@ -383,7 +417,9 @@ function showRoll() {
     if (roll.page >= pages) roll.page = 0;
     for (const note of roll.notes) {
       const step = roll.page * 16 + Number(note.dataset.column);
-      note.setAttribute('aria-pressed', String(degreeAt(name, step) === Number(note.dataset.degree)));
+      const on = degreeAt(name, step) === Number(note.dataset.degree);
+      note.setAttribute('aria-pressed', String(on));
+      note.dataset.level = on ? levelOf(tracks[name][step]) : 0;
       note.classList.toggle('current', step === (roll.writing && !timer ? roll.cursor % rollLength() : rollStep));
     }
     roll.tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === roll.page)));
@@ -418,14 +454,22 @@ function buildRoll(name, head, line) {
       note.dataset.degree = degree;
       note.dataset.column = column;
       note.setAttribute('aria-label', 'Pas ' + (column + 1) + ' de la page, note ' + degree);
-      note.addEventListener('click', () => {
+      holdable(note, () => {
         const step = state.page * 16 + column;
         const same = degreeAt(name, step) === degree;
         state.cursor = step;
-        tracks[name][step] = same ? false : degree === 1 ? true : degree;
+        tracks[name][step] = same ? false : noteValue(degree, 0);
         sync();
         select(name);
         if (!same && !timer) hit(step, degree);
+      }, () => {
+        const step = state.page * 16 + column;
+        const same = degreeAt(name, step) === degree;
+        state.cursor = step;
+        tracks[name][step] = noteValue(degree, same ? [2, 0, 1][levelOf(tracks[name][step])] : 2);
+        sync();
+        select(name);
+        if (!timer) hit(step, tracks[name][step]);
       });
       notes.appendChild(note);
       state.notes.push(note);
@@ -899,6 +943,7 @@ function openPlaylist(next, bpm) {
   applySounds(null, readMixes()[next.title]);
   persist();
   if (bpm) setBpm(bpm);
+  setSwing(0);
   $('filesDialog').close();
   if (playlist.blocks.length) {
     free = copy(tracks);
@@ -1056,6 +1101,7 @@ function loadPattern(pattern) {
   showSettings();
   showSteps();
   if (pattern.bpm) setBpm(pattern.bpm);
+  setSwing(pattern.swing || 0);
   $('patternName').value = pattern.name;
   $('filesDialog').close();
 }
@@ -1081,6 +1127,7 @@ function renderPlaylists() {
       if (entry.title !== DRAFT) next.saved = entry.title;
       if (entry.harmony) next.harmony = entry.harmony;
       openPlaylist(next, entry.bpm);
+      setSwing(entry.swing || 0);
       applySounds(entry.settings, entry.volumes);
       showSettings();
       persist();
@@ -1218,7 +1265,7 @@ $('saveForm').addEventListener('submit', e => {
     const index = patterns.findIndex(p => p.name === name);
     if (index >= 0 && !confirmTwice($('recBtn'), 'Remplacer ?')) return;
     disarm();
-    const pattern = {name, tracks, bpm: Number(slider.value), settings, volumes};
+    const pattern = {name, tracks, bpm: Number(slider.value), swing: Number(swingSlider.value), settings, volumes};
     if (index >= 0) patterns[index] = pattern;
     else patterns.push(pattern);
     writePatterns(patterns);
@@ -1286,6 +1333,7 @@ renderPatterns();
 $('playBtn').addEventListener('click', () => timer ? stop() : start());
 $('playBtn').addEventListener('click', resetPeaks);
 slider.addEventListener('input', () => setBpm(slider.value));
+swingSlider.addEventListener('input', () => setSwing(swingSlider.value));
 $('bpmDown').addEventListener('click', () => setBpm(Number(slider.value) - 5));
 $('bpmUp').addEventListener('click', () => setBpm(Number(slider.value) + 5));
 document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
@@ -1307,6 +1355,7 @@ function saveSession() {
       tempo: !$('tempo').hidden,
       patternName: $('patternName').value,
       bpm: Number(slider.value),
+      swing: Number(swingSlider.value),
       settings,
       volumes,
       scroll: window.scrollY,
@@ -1320,6 +1369,7 @@ function restoreSession() {
   if (!session || !session.grid) return;
   applySounds(session.settings, session.volumes);
   if (session.bpm) setBpm(session.bpm);
+  setSwing(session.swing || 0);
   const grid = copy(session.grid);
   if (playlist && playlist.blocks[session.selected]) {
     selected = session.selected;
@@ -1358,6 +1408,7 @@ function restoreSession() {
 
 history.scrollRestoration = 'manual';
 setBpm(slider.value);
+setSwing(swingSlider.value);
 restoreSession();
 for (const type of ['click', 'input', 'change', 'pointerup']) document.addEventListener(type, () => setTimeout(saveSession));
 window.addEventListener('scroll', saveSession, {passive: true});

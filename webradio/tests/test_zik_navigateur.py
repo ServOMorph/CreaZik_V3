@@ -44,7 +44,7 @@ def test_pattern_is_programmed_played_saved_and_reloaded(url):
             "window.starts = []; const s = AudioBufferSourceNode.prototype.start;"
             "AudioBufferSourceNode.prototype.start = function (t) { window.starts.push(t); return s.call(this, t); };")
         page.goto(url)
-        assert not page.is_visible(".line >> nth=0") and page.locator(".line.folded").count() == 8
+        assert not page.is_visible(".line >> nth=0") and page.locator(".line.folded").count() == 10
         hidden = (".config[data-track=kick]", ".fill[data-track=kick] >> nth=0", ".clear[data-track=kick]")
         assert not any(page.is_visible(selector) for selector in hidden)
         page.click(".fold[data-track=kick]")
@@ -231,7 +231,7 @@ def test_added_instruments_have_their_own_tracks(url):
         assert page.locator(".cell[data-track=hihat][aria-pressed=true]").count() == 1
         page.locator(".cell[data-track=perc]").nth(2).click()
         page.click("#mixerBtn")
-        assert page.locator(".mixer input").count() == 9
+        assert page.locator(".mixer input").count() == 11
         assert page.evaluate("document.documentElement.scrollWidth") <= 320
         page.click("#filesBtn")
         page.fill("#patternName", "metal")
@@ -456,7 +456,7 @@ def test_folded_tracks_can_be_muted_or_soloed(url):
         assert page.evaluate(silent) == ["kick"]
         page.click(".mute[data-track=kick]")
         page.click(".solo[data-track=bass]")
-        assert page.evaluate(silent) == ["snare", "kick", "hihat", "cymbal", "perc", "pad", "lead"]
+        assert page.evaluate(silent) == ["snare", "kick", "hihat", "cymbal", "perc", "clap", "shaker", "pad", "lead"]
         assert page.evaluate("[...document.querySelectorAll('.head button')].every(b => b.getBoundingClientRect().right <= innerWidth)")
         assert 0 <= page.evaluate("document.querySelector('.fold[data-track=kick]').getBoundingClientRect().left - document.querySelector('.track[data-track=kick]').getBoundingClientRect().right") < 12
         page.click(".fold[data-track=bass]")
@@ -464,7 +464,7 @@ def test_folded_tracks_can_be_muted_or_soloed(url):
         page.wait_for_timeout(100)
         page.reload()
         assert page.get_attribute(".solo[data-track=bass]", "aria-pressed") == "true"
-        assert len(page.evaluate(silent)) == 7
+        assert len(page.evaluate(silent)) == 9
         assert not errors
         browser.close()
 
@@ -729,7 +729,7 @@ def test_instruments_play_the_chosen_sound(real_url):
         page.goto(real_url)
         loaded = "NAMES.every(name => !soundOf(name).files || ready(name))"
         page.wait_for_function(loaded)
-        for name in ("snare", "kick", "hihat", "cymbal", "bass", "perc", "pad", "lead"):
+        for name in ("snare", "kick", "hihat", "cymbal", "bass", "perc", "clap", "shaker", "pad", "lead"):
             page.evaluate("window.tones = 0; window.played = []")
             page.click(f".track[data-track={name}]")
             assert page.evaluate("window.tones") == 0, name
@@ -782,11 +782,11 @@ def test_mixer_meters_keep_peaks_and_push_a_full_track(url):
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(url)
         page.click("#mixerBtn")
-        assert page.locator(".mixer .channel").count() == 10 and page.locator(".mixer .boost").count() == 9
+        assert page.locator(".mixer .channel").count() == 12 and page.locator(".mixer .boost").count() == 11
         shown = "[...document.querySelectorAll('.mixer .channel')].filter(c => c.offsetParent).map(c => c.dataset.track)"
         assert page.evaluate(shown) == ["beat", "bass", "pad", "lead", "total"]
         page.click(".unfold[data-group=beat]")
-        assert len(page.evaluate(shown)) == 10
+        assert len(page.evaluate(shown)) == 12
         assert page.evaluate("document.documentElement.scrollWidth") <= 320
         page.click(".boost[data-track=beat]")
         assert page.input_value(".mixer input[data-track=beat]") == "100"
@@ -869,3 +869,47 @@ def test_sounds_and_kits_are_saved_under_a_name(url, tmp_path):
         assert page.locator("#soundList .mine").count() == 0
         assert not errors
         browser.close()
+
+
+def test_notes_have_a_strength_and_the_beat_can_swing(url):
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
+        page = browser.new_page(viewport={"width": 320, "height": 667}, bypass_csp=True)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(url)
+        unfold(page)
+        cell = ".cell[data-track=clap] >> nth=1"
+        page.click(cell)
+        assert page.evaluate("tracks.clap[1]") is True
+        for expected, level in ((21, "2"), (11, "1"), (True, "0")):
+            page.click(cell, delay=600)
+            assert page.evaluate("tracks.clap[1]") == expected
+            assert page.get_attribute(cell, "data-level") == level
+        page.click(cell, button="right")
+        assert page.evaluate("tracks.clap[1]") == 21
+        page.click(cell)
+        assert page.evaluate("tracks.clap[1]") is False
+        page.click(".cell[data-track=shaker] >> nth=3", delay=600)
+        page.click(".keys[data-track=bass]")
+        note = ".roll[data-track=bass] .note[data-degree='5'][data-column='0']"
+        page.click(note, delay=600)
+        assert page.evaluate("tracks.bass[0]") == 25
+        page.click("#bpmBtn")
+        page.fill("#swing", "60")
+        assert page.inner_text("#swingValue") == "Swing 60 %"
+        page.evaluate("window.times = []; const v = voice; voice = (n, t, c, x) => { window.times.push([n, t]); v(n, t, c, x); };"
+                      "tracks.kick[0] = tracks.kick[1] = tracks.kick[2] = true")
+        page.click("#playBtn")
+        page.wait_for_function("times.filter(x => x[0] === 'kick').length >= 3")
+        page.click("#playBtn")
+        a, b, c = page.evaluate("times.filter(x => x[0] === 'kick').slice(0, 3).map(x => x[1])")
+        step = 15 / page.evaluate("Number(slider.value)")
+        assert math.isclose(b - a, step * 1.3, abs_tol=0.002) and math.isclose(c - a, step * 2, abs_tol=0.002)
+        page.reload()
+        assert page.input_value("#swing") == "60"
+        assert page.evaluate("[tracks.shaker[3], tracks.bass[0]]") == [21, 25]
+        assert page.evaluate("document.documentElement.scrollWidth") <= 320
+        assert not errors
+        browser.close()
+

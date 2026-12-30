@@ -3,7 +3,7 @@
 function hit(step = 0, note) {
   audio();
   const harmony = (song || selected >= 0) && playlist && playlist.harmony;
-  VOICES[current](ctx.currentTime, harmony ? chordAt(harmony, step) : null, note);
+  voice(current, ctx.currentTime, harmony ? chordAt(harmony, step) : null, note);
 }
 
 const slider = $('bpm');
@@ -14,6 +14,13 @@ function setBpm(value) {
   slider.value = value;
   $('bpmValue').textContent = slider.value + ' BPM';
   $('bpmBtn').querySelector('small').textContent = slider.value;
+  if (playlist) persist();
+}
+
+const swingSlider = $('swing');
+function setSwing(value) {
+  swingSlider.value = value;
+  $('swingValue').textContent = 'Swing ' + swingSlider.value + ' %';
   if (playlist) persist();
 }
 
@@ -35,7 +42,8 @@ function schedule() {
     const played = NAMES.filter(name => grid[name][step]);
     const harmony = (song || selected >= 0) && playlist && playlist.harmony;
     const chord = harmony ? chordAt(harmony, step) : null;
-    for (const name of played) VOICES[name](nextTime, chord, grid[name][step]);
+    const late = step % 2 ? 15 / Number(slider.value) * Number(swingSlider.value) / 200 : 0;
+    for (const name of played) voice(name, nextTime + late, chord, grid[name][step]);
     pending.push(setTimeout(() => {
       if (bar && step === 0) {
         playing = index;
@@ -44,7 +52,7 @@ function schedule() {
       }
       playhead(step);
       played.filter(audible).forEach(flash);
-    }, delay));
+    }, delay + late * 1000));
     if (pending.length > 8) pending.shift();
     nextTime += 15 / Number(slider.value);
     position = step + 1;
