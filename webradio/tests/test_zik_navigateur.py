@@ -1,3 +1,4 @@
+import math
 import threading
 from http.server import ThreadingHTTPServer
 
@@ -118,16 +119,24 @@ def test_kick_has_its_own_track_and_old_patterns_still_load(url):
             assert wave in page.evaluate("window.tones")
         page.click(".track[data-track=snare]", button="right")
         assert page.is_visible("#soundDialog") and page.inner_text("#soundTitle") == "Caisse claire"
-        page.click("#soundDialog [data-param=pitch]")
+        assert page.locator("#soundDialog .tweak").count() == 4
+        page.press("#soundDialog [data-param=pitch]", "End")
         assert "Aiguë" in page.inner_text("#soundDialog")
         box = page.locator("#soundDialog [data-param=tone] .knob").bounding_box()
         x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
-        for dx, dy, expected in ((-40, 0, "Mate"), (0, -40, "Claire"), (40, 0, "Brillante")):
-            page.mouse.move(x, y)
+        def turn(start, end):
+            points = [(x + 30 * math.sin(math.radians(a)), y - 30 * math.cos(math.radians(a)))
+                      for a in range(start, end + (1 if end > start else -1), 5 if end > start else -5)]
+            page.mouse.move(*points[0])
             page.mouse.down()
-            page.mouse.move(x + dx, y + dy, steps=4)
+            for point in points[1:]:
+                page.mouse.move(*point)
             page.mouse.up()
-            assert expected in page.inner_text("#soundDialog [data-param=tone]")
+            return int(page.get_attribute("#soundDialog [data-param=tone]", "aria-valuenow"))
+
+        assert 66 <= turn(0, 50) <= 72
+        assert turn(0, -250) == 0
+        assert turn(0, 280) == 100
         page.click("#soundClose")
         assert not page.is_visible("#soundDialog")
         page.click(".track[data-track=kick]", delay=700)

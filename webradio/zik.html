@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0b14">
 <title>Zik</title>
-<link rel="stylesheet" href="zik.css?v=52">
+<link rel="stylesheet" href="zik.css?v=54">
 </head>
 <body class="zik">
 <header>
@@ -54,9 +54,10 @@
 <dialog id="soundDialog" class="sound-dialog" aria-labelledby="soundTitle">
   <h2 id="soundTitle"></h2>
   <div class="tweaks" role="group" aria-label="Réglages du son">
-    <button class="tweak" type="button" data-param="pitch"><span>Hauteur</span><i class="dial" aria-hidden="true"><i class="knob"></i></i><strong></strong></button>
-    <button class="tweak" type="button" data-param="length"><span>Durée</span><i class="dial" aria-hidden="true"><i class="knob"></i></i><strong></strong></button>
-    <button class="tweak" type="button" data-param="tone"><span>Timbre</span><i class="dial" aria-hidden="true"><i class="knob"></i></i><strong></strong></button>
+    <button class="tweak" type="button" data-param="pitch" role="slider" aria-label="Hauteur" aria-valuemin="0" aria-valuemax="100"><span>Hauteur</span><i class="dial" aria-hidden="true"><i class="knob"></i></i><strong></strong><small></small></button>
+    <button class="tweak" type="button" data-param="length" role="slider" aria-label="Durée" aria-valuemin="0" aria-valuemax="100"><span>Durée</span><i class="dial" aria-hidden="true"><i class="knob"></i></i><strong></strong><small></small></button>
+    <button class="tweak" type="button" data-param="tone" role="slider" aria-label="Timbre" aria-valuemin="0" aria-valuemax="100"><span>Timbre</span><i class="dial" aria-hidden="true"><i class="knob"></i></i><strong></strong><small></small></button>
+    <button class="tweak" type="button" data-param="drive" role="slider" aria-label="Saturation" aria-valuemin="0" aria-valuemax="100"><span>Saturation</span><i class="dial" aria-hidden="true"><i class="knob"></i></i><strong></strong><small></small></button>
   </div>
   <button id="soundClose" type="button">Fermer</button>
 </dialog>
@@ -81,6 +82,6 @@
   </div>
   <button id="filesClose" type="button" autofocus>Fermer</button>
 </dialog>
-<script src="zik.js?v=52"></script>
+<script src="zik.js?v=54"></script>
 </body>
 </html>

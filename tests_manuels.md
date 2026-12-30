@@ -81,3 +81,7 @@
 55. iPhone, Zik : écouter la percussion des 15 rythmes (recharger chaque rythme depuis « Créations IA »).
 
 56. iPhone, Zik : pistes repliées, M coupe et S met en solo pendant la lecture ; le chevron à côté du nom déplie.
+
+57. iPhone, Zik réglages : tourner les quatre boutons au doigt (dont Saturation) et juger à l'oreille la précision et le niveau de la saturation.
+
+58. iPhone, Zik : icônes couper (haut-parleur barré) et solo (casque), blocs de playlist sur une ligne, bouton à gauche de lecture qui déplie ou replie tout.

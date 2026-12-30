@@ -20,14 +20,16 @@ button:active{background:#2c2c46}
 header{position:relative;min-height:44px;display:flex;align-items:center;justify-content:center}
 .back{position:absolute;left:0;top:0;min-height:44px;display:flex;align-items:center;padding-right:12px;color:#9db8ff}
 main{flex:1;display:flex;flex-direction:column;gap:14px;width:100%;max-width:440px;margin:0 auto}
-.tweaks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tweaks{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
 .tweak{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:8px 2px;border:0;background:none;touch-action:none}
 .tweak:active{background:none}
-.dial{position:relative;width:76px;max-width:100%;aspect-ratio:1;display:flex;align-items:center;justify-content:center}
-.dial::before{content:"";position:absolute;top:0;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#ffffff80;box-shadow:-36px 36px 0 #ffffff80,36px 36px 0 #ffffff80}
+.dial{position:relative;width:68px;max-width:100%;aspect-ratio:1;display:flex;align-items:center;justify-content:center}
+.dial::before{content:"";position:absolute;top:0;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#ffffff80;box-shadow:-26px 56px 0 #ffffff80,26px 56px 0 #ffffff80}
 .knob{position:relative;width:74%;aspect-ratio:1;border-radius:50%;border:2px solid #c9c9d6;background:radial-gradient(circle,#3a3a55,#1c1c2e);box-shadow:0 4px 10px #0008;transition:transform .12s}
 .knob::after{content:"";position:absolute;top:5px;left:50%;width:4px;height:35%;margin-left:-2px;border-radius:2px;background:#ff6b9d}
-.tweak span{font-size:.75rem;opacity:.7}
+.tweak span{font-size:.7rem;opacity:.7}
+.tweak strong{font-size:.75rem}
+.tweak small{font-size:.7rem;opacity:.7;font-variant-numeric:tabular-nums}
 .view{display:flex;flex-direction:column;gap:14px}
 .row{display:flex;gap:8px}
 .grid{display:flex;flex-direction:column;gap:4px}
@@ -106,8 +108,8 @@ button:disabled{opacity:.4}
 .playlist[hidden]{display:none}
 .playlist-head{display:flex;align-items:center;gap:8px}
 .playlist-head strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.9rem}
-.blocks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-.blocks button{min-height:38px;padding:2px;border-radius:8px;font-size:.72rem;overflow:hidden;overflow-wrap:anywhere}
+.blocks{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(44px,1fr);gap:4px;overflow-x:auto}
+.blocks button{min-height:38px;padding:2px 0;border-radius:8px;font-size:.65rem;overflow:hidden;overflow-wrap:anywhere}
 .blocks .block{touch-action:none}
 .blocks .block.dragged{position:relative;z-index:1;opacity:.85;pointer-events:none}
 .blocks .block.drop{outline:2px dashed #fff}

@@ -8,6 +8,7 @@
         pitch: [['Grave', 140], ['Médium', 185], ['Aiguë', 260]],
         length: [['Courte', 0.11], ['Moyenne', 0.22], ['Longue', 0.45]],
         tone: [['Mate', 900], ['Claire', 1800], ['Brillante', 3800]],
+        drive: [['Nette', 0], ['Chaude', 4], ['Saturée', 16]],
       },
     },
     kick: {
@@ -16,6 +17,7 @@
         pitch: [['Grave', 45], ['Médium', 58], ['Aigu', 75]],
         length: [['Court', 0.18], ['Moyen', 0.35], ['Long', 0.7]],
         tone: [['Rond', 0], ['Net', 0.25], ['Claquant', 0.6]],
+        drive: [['Nette', 0], ['Chaude', 4], ['Saturée', 16]],
       },
     },
     hihat: {
@@ -24,6 +26,7 @@
         pitch: [['Grave', 300], ['Médium', 400], ['Aigu', 540]],
         length: [['Court', 0.04], ['Moyen', 0.09], ['Ouvert', 0.3]],
         tone: [['Mat', 5000], ['Clair', 7000], ['Brillant', 9500]],
+        drive: [['Nette', 0], ['Chaude', 4], ['Saturée', 16]],
       },
     },
     cymbal: {
@@ -32,6 +35,7 @@
         pitch: [['Grave', 210], ['Médium', 300], ['Aiguë', 420]],
         length: [['Courte', 0.8], ['Moyenne', 1.5], ['Longue', 2.8]],
         tone: [['Mate', 2500], ['Claire', 4500], ['Brillante', 7000]],
+        drive: [['Nette', 0], ['Chaude', 4], ['Saturée', 16]],
       },
     },
     bass: {
@@ -40,6 +44,7 @@
         pitch: [['Grave', 55], ['Médium', 73.4], ['Aiguë', 98]],
         length: [['Courte', 0.15], ['Moyenne', 0.3], ['Longue', 0.6]],
         tone: [['Ronde', 250], ['Chaude', 700], ['Mordante', 1800]],
+        drive: [['Nette', 0], ['Chaude', 4], ['Saturée', 16]],
       },
     },
     perc: {
@@ -48,6 +53,7 @@
         pitch: [['Grave', 180], ['Médium', 260], ['Aiguë', 370]],
         length: [['Courte', 0.1], ['Moyenne', 0.2], ['Longue', 0.38]],
         tone: [['Douce', 0.05], ['Sèche', 0.25], ['Claquée', 0.7]],
+        drive: [['Nette', 0], ['Chaude', 4], ['Saturée', 16]],
       },
     },
     pad: {
@@ -56,11 +62,12 @@
         pitch: [['Grave', 110], ['Médium', 146.8], ['Aiguë', 196]],
         length: [['Courte', 1.2], ['Moyenne', 2.5], ['Longue', 5]],
         tone: [['Douce', 600], ['Chaude', 1200], ['Brillante', 2800]],
+        drive: [['Nette', 0], ['Chaude', 4], ['Saturée', 16]],
       },
     },
   };
   const NAMES = Object.keys(INSTRUMENTS);
-  const settings = Object.fromEntries(NAMES.map(name => [name, {pitch: 1, length: 1, tone: 1}]));
+  const settings = Object.fromEntries(NAMES.map(name => [name, {pitch: 1, length: 1, tone: 1, drive: 0}]));
   let current = 'snare';
   let armed = null;
   const $ = id => document.getElementById(id);
@@ -70,6 +77,7 @@
   const soloed = new Set();
   const audible = name => !muted.has(name) && (!soloed.size || soloed.has(name));
   const buses = {};
+  const inputs = {}, shapers = {};
 
   function audio() {
     if (!ctx) {
@@ -81,6 +89,11 @@
         buses[name] = ctx.createGain();
         buses[name].gain.value = audible(name) ? volumes[name] / 100 : 0;
         buses[name].connect(master);
+        inputs[name] = ctx.createGain();
+        shapers[name] = ctx.createWaveShaper();
+        inputs[name].connect(shapers[name]);
+        shapers[name].connect(buses[name]);
+        applyDrive(name);
       }
       noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
       const data = noise.getChannelData(0);
@@ -94,12 +107,22 @@
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(peak, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
-    gain.connect(buses[instrument]);
+    gain.connect(inputs[instrument]);
     return gain;
   }
 
   function value(instrument, param) {
-    return INSTRUMENTS[instrument].params[param][settings[instrument][param]][1];
+    const points = INSTRUMENTS[instrument].params[param];
+    const position = settings[instrument][param];
+    const low = Math.min(Math.floor(position), points.length - 2);
+    return points[low][1] + (points[low + 1][1] - points[low][1]) * (position - low);
+  }
+
+  function applyDrive(name) {
+    if (!shapers[name]) return;
+    const amount = value(name, 'drive');
+    shapers[name].curve = amount ? Float32Array.from({length: 1025}, (_, i) =>
+      Math.tanh((i / 512 - 1) * amount) / Math.tanh(amount) / (1 + amount / 16)) : null;
   }
 
   function kick(t) {
@@ -238,7 +261,7 @@
   }
 
   function bass(t, chord) {
-    const freq = chord ? rootFrequency(chord, [28, 33, 40][settings.bass.pitch]) : value('bass', 'pitch');
+    const freq = chord ? rootFrequency(chord, [28, 33, 40][Math.round(settings.bass.pitch)]) : value('bass', 'pitch');
     const length = value('bass', 'length');
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
@@ -285,13 +308,13 @@
   }
 
   function pad(t, chord) {
-    const freq = chord ? rootFrequency(chord, [45, 50, 57][settings.pad.pitch]) : value('pad', 'pitch');
+    const freq = chord ? rootFrequency(chord, [45, 50, 57][Math.round(settings.pad.pitch)]) : value('pad', 'pitch');
     const third = Math.pow(2, (chord ? chord.third : 3) / 12);
     const length = value('pad', 'length');
 
     releasePad(t);
     padGate = ctx.createGain();
-    padGate.connect(buses.pad);
+    padGate.connect(inputs.pad);
     const level = ctx.createGain();
     level.gain.setValueAtTime(0.001, t);
     level.gain.linearRampToValueAtTime(0.12, t + length * 0.25);
@@ -327,38 +350,60 @@
   function showSettings() {
     for (const knob of document.querySelectorAll('.tweak')) {
       const name = knob.dataset.param;
-      const index = settings[current][name];
-      knob.querySelector('strong').textContent = INSTRUMENTS[current].params[name][index][0];
-      knob.querySelector('.knob').style.transform = 'rotate(' + (index - 1) * 90 + 'deg)';
+      const position = settings[current][name];
+      const word = INSTRUMENTS[current].params[name][Math.round(position)][0];
+      const percent = Math.round(position * 50);
+      knob.querySelector('strong').textContent = word;
+      knob.querySelector('small').textContent = percent + ' %';
+      knob.setAttribute('aria-valuenow', String(percent));
+      knob.setAttribute('aria-valuetext', word + ', ' + percent + ' %');
+      knob.querySelector('.knob').style.transform = 'rotate(' + (position - 1) * 135 + 'deg)';
     }
   }
 
-  function setParam(name, index) {
-    if (settings[current][name] === index) return;
-    settings[current][name] = index;
+  function setParam(name, position) {
+    const next = Math.round(Math.min(2, Math.max(0, position)) * 100) / 100;
+    if (settings[current][name] === next) return false;
+    settings[current][name] = next;
+    if (name === 'drive') applyDrive(current);
     showSettings();
-    if (!timer) hit();
+    return true;
   }
 
   for (const knob of document.querySelectorAll('.tweak')) {
     const name = knob.dataset.param;
-    let from = null, turned = false;
+    let last = null, changed = false;
+    const angleOf = e => {
+      const box = knob.querySelector('.dial').getBoundingClientRect();
+      const x = e.clientX - box.left - box.width / 2;
+      const y = box.top + box.height / 2 - e.clientY;
+      return Math.hypot(x, y) < 10 ? null : Math.atan2(x, y) * 180 / Math.PI;
+    };
+    const release = () => {
+      if (changed && !timer) hit();
+      last = null;
+      changed = false;
+    };
     knob.addEventListener('pointerdown', e => {
-      from = {x: e.clientX, y: e.clientY};
-      turned = false;
+      last = angleOf(e);
+      changed = false;
       knob.setPointerCapture(e.pointerId);
     });
     knob.addEventListener('pointermove', e => {
-      if (!from || (!turned && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 8)) return;
-      turned = true;
-      const box = knob.querySelector('.knob').getBoundingClientRect();
-      const angle = Math.atan2(e.clientX - box.left - box.width / 2, box.top + box.height / 2 - e.clientY) * 180 / Math.PI;
-      setParam(name, angle < -45 ? 0 : angle > 45 ? 2 : 1);
+      if (!knob.hasPointerCapture(e.pointerId)) return;
+      const angle = angleOf(e);
+      if (angle !== null && last !== null) {
+        const turn = (angle - last + 540) % 360 - 180;
+        if (setParam(name, settings[current][name] + turn / 135)) changed = true;
+      }
+      last = angle;
     });
-    for (const type of ['pointerup', 'pointercancel']) knob.addEventListener(type, () => { from = null; });
-    knob.addEventListener('click', e => {
-      if (turned && e.detail !== 0) return;
-      setParam(name, (settings[current][name] + 1) % INSTRUMENTS[current].params[name].length);
+    for (const type of ['pointerup', 'pointercancel']) knob.addEventListener(type, release);
+    knob.addEventListener('keydown', e => {
+      const step = {ArrowUp: 0.1, ArrowRight: 0.1, ArrowDown: -0.1, ArrowLeft: -0.1, Home: -2, End: 2}[e.key];
+      if (!step) return;
+      e.preventDefault();
+      if (setParam(name, settings[current][name] + step) && !timer) hit();
     });
   }
 
@@ -381,6 +426,8 @@
   const cells = {};
   const GEAR = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
   const TRASH = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
+  const MUTE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M16 9l5 6M21 9l-5 6"/></svg>';
+  const SOLO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>';
   const CHEVRONS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5l6 6 6-6M6 13l6 6 6-6"/></svg>';
   const CHEVRON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   const FILLS = [
@@ -424,12 +471,12 @@
     const head = document.createElement('div');
     head.className = 'head folded';
     head.append(label, config);
-    for (const [kind, set, text, title] of [['mute', muted, 'M', 'Couper'], ['solo', soloed, 'S', 'Solo']]) {
+    for (const [kind, set, icon, title] of [['mute', muted, MUTE, 'Couper'], ['solo', soloed, SOLO, 'Solo']]) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = kind;
       button.dataset.track = name;
-      button.textContent = text;
+      button.innerHTML = icon;
       button.title = title;
       button.setAttribute('aria-label', title + ' : ' + INSTRUMENTS[name].label);
       button.setAttribute('aria-pressed', 'false');
@@ -1124,9 +1171,12 @@
   function applySounds(sounds, levels) {
     for (const name of NAMES) {
       for (const param of Object.keys(settings[name])) {
-        const index = sounds && sounds[name] && sounds[name][param];
-        if (INSTRUMENTS[name].params[param][index]) settings[name][param] = index;
+        const stored = sounds && sounds[name];
+        if (!stored) continue;
+        const position = param in stored ? stored[param] : param === 'drive' ? 0 : settings[name][param];
+        if (Number.isFinite(position)) settings[name][param] = Math.min(2, Math.max(0, position));
       }
+      applyDrive(name);
     }
     for (const name of NAMES) {
       const volume = levels && levels[name];
