@@ -65,13 +65,22 @@
         drive: [['Nette', 0], ['Chaude', 4], ['Saturée', 16]],
       },
     },
+    lead: {
+      label: 'Mélodie',
+      params: {
+        pitch: [['Grave', 146.8], ['Médium', 293.7], ['Aiguë', 587.3]],
+        length: [['Courte', 0.12], ['Moyenne', 0.28], ['Longue', 0.7]],
+        tone: [['Douce', 900], ['Claire', 2200], ['Brillante', 5000]],
+        drive: [['Nette', 0], ['Chaude', 4], ['Saturée', 16]],
+      },
+    },
   };
   const NAMES = Object.keys(INSTRUMENTS);
+  const MELODIC = ['bass', 'lead'];
   const settings = Object.fromEntries(NAMES.map(name => [name, {pitch: 1, length: 1, tone: 1, drive: 0}]));
   let current = 'snare';
-  const rollNotes = [], rollTabs = [];
-  let rollOpen = false, rollPage = 0, rollStep = -1;
-  let writing = false, cursor = 0, stepAt = 0;
+  const rolls = Object.fromEntries(MELODIC.map(name => [name, {notes: [], tabs: [], open: false, page: 0, writing: false, cursor: 0}]));
+  let rollStep = -1, stepAt = 0;
   let armed = null;
   const $ = id => document.getElementById(id);
   let ctx = null, master = null, noise = null;
@@ -263,12 +272,15 @@
     return 440 * Math.pow(2, (midi - 69) / 12);
   }
 
-  function bass(t, chord, note) {
+  function interval(chord, note) {
     const degree = Number.isInteger(note) ? note : 1;
-    const third = chord ? chord.third : 3;
-    const semitones = [0, 2, third, 5, 7, 9, 10, 12][degree - 1];
+    const semitones = [0, 2, chord ? chord.third : 3, 5, 7, 9, 10, 12][degree - 1];
+    return Math.pow(2, semitones / 12);
+  }
+
+  function bass(t, chord, note) {
     const root = chord ? rootFrequency(chord, [28, 33, 40][Math.round(settings.bass.pitch)]) : value('bass', 'pitch');
-    const freq = root * Math.pow(2, semitones / 12);
+    const freq = root * interval(chord, note);
     const length = value('bass', 'length');
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
@@ -346,7 +358,32 @@
     }
   }
 
-  const VOICES = {snare, kick, hihat, cymbal, bass, perc, pad};
+  function lead(t, chord, note) {
+    const root = chord ? rootFrequency(chord, [50, 62, 74][Math.round(settings.lead.pitch)]) : value('lead', 'pitch');
+    const freq = root * interval(chord, note);
+    const length = value('lead', 'length');
+    const level = ctx.createGain();
+    level.gain.setValueAtTime(0.001, t);
+    level.gain.linearRampToValueAtTime(0.28, t + 0.01);
+    level.gain.exponentialRampToValueAtTime(0.001, t + length);
+    level.connect(inputs.lead);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = value('lead', 'tone');
+    filter.connect(level);
+
+    for (const [type, detune] of [['square', -4], ['triangle', 4]]) {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.value = freq;
+      osc.detune.value = detune;
+      osc.connect(filter);
+      osc.start(t);
+      osc.stop(t + length);
+    }
+  }
+
+  const VOICES = {snare, kick, hihat, cymbal, bass, perc, pad, lead};
 
   function hit(step = 0, note) {
     audio();
@@ -542,7 +579,7 @@
     });
     head.appendChild(fold);
     $('grid').append(head, line);
-    if (name === 'bass') buildRoll(head, line);
+    if (MELODIC.includes(name)) buildRoll(name, head, line);
     cells[name] = Array.from({length: STEPS}, (_, i) => {
       const cell = document.createElement('button');
       cell.type = 'button';
@@ -586,67 +623,71 @@
     for (const name of NAMES) cells[name].forEach((cell, i) => cell.classList.toggle('current', i === index));
     rollStep = index;
     stepAt = performance.now();
-    if (rollOpen && index >= 0) rollPage = Math.floor(index / 16);
+    for (const roll of Object.values(rolls)) if (roll.open && index >= 0) roll.page = Math.floor(index / 16);
     showRoll();
   }
 
-  const degreeAt = step => tracks.bass[step] === true ? 1 : tracks.bass[step] || 0;
+  const degreeAt = (name, step) => tracks[name][step] === true ? 1 : tracks[name][step] || 0;
 
   const rollLength = () => $('grid').classList.contains('short') ? SHORT : STEPS;
 
-  function targetStep() {
+  function targetStep(name) {
     const length = rollLength();
-    if (!timer || rollStep < 0) return cursor % length;
+    if (!timer || rollStep < 0) return rolls[name].cursor % length;
     const late = performance.now() - stepAt > 7500 / Number(slider.value);
     return (rollStep + (late ? 1 : 0)) % length;
   }
 
-  function moveCursor(offset) {
-    const length = rollLength();
-    cursor = (cursor % length + offset + length) % length;
-    rollPage = Math.floor(cursor / 16);
+  function moveCursor(name, offset) {
+    const length = rollLength(), roll = rolls[name];
+    roll.cursor = (roll.cursor % length + offset + length) % length;
+    roll.page = Math.floor(roll.cursor / 16);
     showRoll();
   }
 
-  function writeNote(degree) {
-    const step = targetStep();
-    tracks.bass[step] = degree > 1 ? degree : degree === 1;
+  function writeNote(name, degree) {
+    const step = targetStep(name);
+    tracks[name][step] = degree > 1 ? degree : degree === 1;
     sync();
-    select('bass');
-    if (!timer) moveCursor(1);
+    select(name);
+    if (!timer) moveCursor(name, 1);
     return step;
   }
 
-  function playKey(degree) {
-    select('bass');
-    const step = writing ? writeNote(degree) : timer && rollStep >= 0 ? rollStep : rollPage * 16;
+  function playKey(name, degree) {
+    select(name);
+    const roll = rolls[name];
+    const step = roll.writing ? writeNote(name, degree) : timer && rollStep >= 0 ? rollStep : roll.page * 16;
     hit(step, degree);
   }
 
   function showRoll() {
-    if (!rollNotes.length) return;
     const pages = $('grid').classList.contains('short') ? 2 : 4;
-    if (rollPage >= pages) rollPage = 0;
-    for (const note of rollNotes) {
-      const step = rollPage * 16 + Number(note.dataset.column);
-      note.setAttribute('aria-pressed', String(degreeAt(step) === Number(note.dataset.degree)));
-      note.classList.toggle('current', step === (writing && !timer ? cursor % rollLength() : rollStep));
+    for (const [name, roll] of Object.entries(rolls)) {
+      if (roll.page >= pages) roll.page = 0;
+      for (const note of roll.notes) {
+        const step = roll.page * 16 + Number(note.dataset.column);
+        note.setAttribute('aria-pressed', String(degreeAt(name, step) === Number(note.dataset.degree)));
+        note.classList.toggle('current', step === (roll.writing && !timer ? roll.cursor % rollLength() : rollStep));
+      }
+      roll.tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === roll.page)));
     }
-    rollTabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === rollPage)));
   }
 
-  function buildRoll(head, line) {
+  function buildRoll(name, head, line) {
+    const state = rolls[name];
     const roll = document.createElement('div');
     roll.className = 'roll';
+    roll.dataset.track = name;
     const tabs = document.createElement('div');
     tabs.className = 'pages';
     for (let page = 0; page < 4; page++) {
       const tab = document.createElement('button');
       tab.type = 'button';
       tab.textContent = page * 16 + 1 + ' – ' + (page * 16 + 16);
-      tab.addEventListener('click', () => { rollPage = page; cursor = page * 16; showRoll(); });
+      tab.addEventListener('click', () => { state.page = page; state.cursor = page * 16; showRoll(); });
       tabs.appendChild(tab);
-      rollTabs.push(tab);
+      state.tabs.push(tab);
     }
     const notes = document.createElement('div');
     notes.className = 'notes';
@@ -662,16 +703,16 @@
         note.dataset.column = column;
         note.setAttribute('aria-label', 'Pas ' + (column + 1) + ' de la page, note ' + degree);
         note.addEventListener('click', () => {
-          const step = rollPage * 16 + column;
-          const same = degreeAt(step) === degree;
-          cursor = step;
-          tracks.bass[step] = same ? false : degree === 1 ? true : degree;
+          const step = state.page * 16 + column;
+          const same = degreeAt(name, step) === degree;
+          state.cursor = step;
+          tracks[name][step] = same ? false : degree === 1 ? true : degree;
           sync();
-          select('bass');
+          select(name);
           if (!same && !timer) hit(step, degree);
         });
         notes.appendChild(note);
-        rollNotes.push(note);
+        state.notes.push(note);
       }
     }
     const keyboard = document.createElement('div');
@@ -683,17 +724,17 @@
       key.dataset.degree = degree;
       key.textContent = degree;
       key.setAttribute('aria-label', 'Jouer la note ' + degree);
-      key.addEventListener('pointerdown', () => playKey(degree));
+      key.addEventListener('pointerdown', () => playKey(name, degree));
       key.addEventListener('pointerup', () => audio());
-      key.addEventListener('click', event => { if (!event.detail) playKey(degree); });
+      key.addEventListener('click', event => { if (!event.detail) playKey(name, degree); });
       keyboard.appendChild(key);
     }
     const entry = document.createElement('div');
     entry.className = 'entry';
-    const add = (name, text, label, action) => {
+    const add = (kind, text, label, action) => {
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = name;
+      button.className = kind;
       button.textContent = text;
       button.setAttribute('aria-label', label);
       button.addEventListener('click', () => action(button));
@@ -701,24 +742,25 @@
       return button;
     };
     add('write', 'Écrire', 'Écrire les notes jouées dans la grille', button => {
-      writing = entry.classList.toggle('writing');
-      button.setAttribute('aria-pressed', String(writing));
-      cursor = rollPage * 16;
+      state.writing = entry.classList.toggle('writing');
+      button.setAttribute('aria-pressed', String(state.writing));
+      state.cursor = state.page * 16;
       showRoll();
     }).setAttribute('aria-pressed', 'false');
-    add('previous', 'Reculer', 'Reculer d’un pas', () => moveCursor(-1));
-    add('rest', 'Silence', 'Écrire un silence', () => writeNote(0));
+    add('previous', 'Reculer', 'Reculer d’un pas', () => moveCursor(name, -1));
+    add('rest', 'Silence', 'Écrire un silence', () => writeNote(name, 0));
     roll.append(tabs, notes, keyboard, entry);
     const toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = 'keys';
+    toggle.dataset.track = name;
     toggle.title = 'Grille de notes';
-    toggle.setAttribute('aria-label', 'Grille de notes : ' + INSTRUMENTS.bass.label);
+    toggle.setAttribute('aria-label', 'Grille de notes : ' + INSTRUMENTS[name].label);
     toggle.setAttribute('aria-pressed', 'false');
     toggle.innerHTML = KEYS;
     toggle.addEventListener('click', () => {
-      rollOpen = line.classList.toggle('rolled');
-      toggle.setAttribute('aria-pressed', String(rollOpen));
+      state.open = line.classList.toggle('rolled');
+      toggle.setAttribute('aria-pressed', String(state.open));
       showRoll();
     });
     head.appendChild(toggle);
@@ -891,21 +933,21 @@
   $('filesDialog').addEventListener('close', disarm);
 
   const PRESETS = [
-    {name: 'Techno', bpm: 128, steps: {kick: [0, 4, 8, 12], snare: [4, 12], hihat: [2, 6, 10, 14], bass: [2, 6, 10, 14], perc: [3, 11]}, next: {kick: [0, 4, 8, 12, 14], snare: [4, 12, 14, 15], hihat: [2, 6, 7, 10, 14, 15], cymbal: [8], bass: [2, 3, 6, 10, 14, 15], perc: [3, 7, 11, 14]}},
-    {name: 'Funk', bpm: 100, steps: {kick: [0, 6, 8, 11], snare: [4, 7, 12, 15], hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], cymbal: [0], bass: [0, 3, 6, 10, 11, 14], perc: [2, 5, 10, 13]}, next: {kick: [0, 3, 6, 10, 11], snare: [4, 7, 9, 12, 13, 15], hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14], cymbal: [14], bass: [0, 2, 6, 10, 13, 14], perc: [2, 5, 9, 10, 13, 14]}},
-    {name: 'Cuba : clave son', bpm: 100, steps: {kick: [3, 11], snare: [0, 3, 6, 10, 12], hihat: [0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15], bass: [3, 6, 12], perc: [6, 7, 14, 15]}, next: {kick: [3, 7, 11, 14], hihat: [0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 13, 14, 15], bass: [3, 6, 11, 12], perc: [6, 7, 11, 14, 15]}},
-    {name: 'Brésil : samba', bpm: 105, steps: {kick: [0, 3, 4, 7, 8, 11, 12, 15], snare: [2, 4, 7, 9, 11, 14], hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], bass: [0, 4, 6, 8, 12, 14], perc: [0, 3, 6, 8, 11, 14]}, next: {kick: [0, 3, 4, 8, 11, 12, 14, 15], snare: [2, 4, 7, 9, 11, 13, 14, 15], bass: [0, 3, 4, 8, 11, 12, 14], perc: [0, 2, 3, 6, 8, 10, 11, 14]}},
-    {name: 'Jamaïque : one drop', bpm: 75, steps: {kick: [8], snare: [8], hihat: [0, 2, 4, 6, 8, 10, 12, 14], bass: [0, 3, 4, 10, 12], perc: [3, 11]}, next: {kick: [8, 11], snare: [8, 13, 14], hihat: [0, 2, 4, 6, 7, 8, 10, 12, 15], bass: [0, 3, 6, 10, 12, 14], perc: [3, 11, 13, 14]}},
-    {name: 'Rock', bpm: 115, steps: {kick: [0, 8, 10], snare: [4, 12], hihat: [0, 2, 4, 6, 8, 10, 12, 14], cymbal: [0], bass: [0, 2, 4, 6, 8, 10, 12, 14], perc: [6, 14]}, next: {kick: [0, 3, 8, 10, 11], snare: [4, 12, 14, 15], cymbal: [], bass: [0, 2, 3, 6, 8, 10, 11, 14], perc: [6, 14, 15]}},
-    {name: 'Disco', bpm: 118, steps: {kick: [0, 4, 8, 12], snare: [4, 12], hihat: [2, 3, 6, 7, 10, 11, 14, 15], bass: [0, 2, 4, 6, 7, 8, 10, 12, 14, 15], perc: [3, 6, 11, 14]}, next: {kick: [0, 4, 8, 12, 15], snare: [4, 12, 13, 15], cymbal: [14], bass: [0, 2, 4, 6, 7, 8, 10, 11, 12, 14], perc: [3, 6, 9, 11, 14]}},
-    {name: 'Hip-hop : boom bap', bpm: 90, harmony: {tonic: 9, mode: 'minor', emotion: 'Tristesse', chords: [[0, 'i'], [16, 'VI'], [32, 'iv'], [48, 'v']]}, steps: {kick: [0, 7, 8, 10], snare: [4, 12], hihat: [0, 2, 4, 6, 8, 10, 12, 14], bass: [0, 7, 10, 11], pad: [0], perc: [3, 14]}, next: {kick: [0, 3, 7, 10, 11], snare: [4, 12, 15], hihat: [0, 2, 4, 6, 8, 10, 11, 12, 14], bass: [0, 3, 7, 10, 14], perc: [3, 11, 14]}},
-    {name: 'Trap', bpm: 140, steps: {kick: [0, 3, 10, 11], snare: [8], hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], bass: [0, 3, 10], perc: [6, 13]}, next: {kick: [0, 3, 6, 11, 14], snare: [8, 14], hihat: [0, 2, 4, 5, 6, 8, 10, 11, 12, 13, 14, 15], bass: [0, 3, 6, 11, 14], perc: [6, 13, 15]}},
-    {name: 'Drum and bass', bpm: 170, steps: {kick: [0, 10], snare: [4, 12], hihat: [0, 2, 4, 6, 8, 10, 12, 14], bass: [0, 6, 10], perc: [3, 7, 11]}, next: {kick: [0, 2, 10, 11], snare: [4, 7, 9, 12, 15], hihat: [0, 2, 4, 6, 8, 10, 12, 13, 14, 15], bass: [0, 2, 7, 10, 14], perc: [3, 7, 11, 14]}},
-    {name: 'Porto Rico : reggaeton', bpm: 95, steps: {kick: [0, 4, 8, 12], snare: [3, 6, 11, 14], hihat: [0, 2, 4, 6, 8, 10, 12, 14], bass: [0, 3, 6, 8, 11, 14], perc: [2, 7, 10, 15]}, next: {kick: [0, 4, 8, 12, 14], snare: [3, 6, 11, 13, 14, 15], cymbal: [0], bass: [0, 3, 6, 8, 11, 12, 14], perc: [2, 7, 10, 13, 15]}},
-    {name: 'Nigeria : afrobeat', bpm: 108, steps: {kick: [0, 6, 10], snare: [3, 7, 12, 14], hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], bass: [0, 2, 5, 8, 10, 13], perc: [2, 5, 8, 11, 13]}, next: {kick: [0, 3, 6, 10, 13], snare: [3, 7, 10, 12, 14], cymbal: [15], bass: [0, 2, 5, 8, 11, 13, 14], perc: [2, 5, 8, 11, 13, 15]}},
-    {name: 'Colombie : cumbia', bpm: 92, steps: {kick: [0, 8], snare: [4, 12], hihat: [0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15], bass: [0, 4, 6, 8, 12, 14], perc: [2, 3, 6, 7, 10, 11, 14, 15]}, next: {kick: [0, 6, 8, 14], snare: [4, 10, 12, 14, 15], bass: [0, 4, 6, 8, 10, 12, 14], perc: [2, 3, 6, 7, 10, 11, 13, 14, 15]}},
-    {name: 'Brésil : bossa nova', bpm: 125, steps: {kick: [0, 3, 4, 7, 8, 11, 12, 15], snare: [0, 3, 6, 10, 13], hihat: [0, 2, 4, 6, 8, 10, 12, 14], bass: [0, 6, 8, 14], perc: [2, 5, 9, 12]}, next: {snare: [2, 5, 8, 11, 14], hihat: [0, 2, 4, 6, 8, 10, 12, 14, 15], bass: [0, 6, 8, 12, 14], perc: [2, 5, 9, 12, 14]}},
-    {name: 'Nouvelle-Orléans : second line', bpm: 96, steps: {kick: [0, 3, 6, 10, 12], snare: [2, 4, 7, 9, 11, 14, 15], hihat: [4, 12], cymbal: [0], bass: [0, 4, 6, 8, 10, 12], perc: [3, 6, 10, 13]}, next: {kick: [0, 3, 6, 8, 10, 14], snare: [2, 4, 7, 9, 10, 11, 13, 14, 15], hihat: [4, 12, 14], cymbal: [], bass: [0, 3, 4, 8, 10, 12, 14], perc: [3, 6, 10, 12, 13, 15]}},
+    {name: 'Techno', melody: ['..5...8...5...3.', '..5...8..7.5.3..'], bpm: 128, steps: {kick: [0, 4, 8, 12], snare: [4, 12], hihat: [2, 6, 10, 14], bass: [2, 6, 10, 14], perc: [3, 11]}, next: {kick: [0, 4, 8, 12, 14], snare: [4, 12, 14, 15], hihat: [2, 6, 7, 10, 14, 15], cymbal: [8], bass: [2, 3, 6, 10, 14, 15], perc: [3, 7, 11, 14]}},
+    {name: 'Funk', melody: ['1..3.5....7.8...', '8..7.5..3..5.1..'], bpm: 100, steps: {kick: [0, 6, 8, 11], snare: [4, 7, 12, 15], hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], cymbal: [0], bass: [0, 3, 6, 10, 11, 14], perc: [2, 5, 10, 13]}, next: {kick: [0, 3, 6, 10, 11], snare: [4, 7, 9, 12, 13, 15], hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14], cymbal: [14], bass: [0, 2, 6, 10, 13, 14], perc: [2, 5, 9, 10, 13, 14]}},
+    {name: 'Cuba : clave son', melody: ['8..5..3...5.8...', '7..5..4...3.1...'], bpm: 100, steps: {kick: [3, 11], snare: [0, 3, 6, 10, 12], hihat: [0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15], bass: [3, 6, 12], perc: [6, 7, 14, 15]}, next: {kick: [3, 7, 11, 14], hihat: [0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 13, 14, 15], bass: [3, 6, 11, 12], perc: [6, 7, 11, 14, 15]}},
+    {name: 'Brésil : samba', melody: ['5.6.8..5..6.5.3.', '3.5.6..8..7.5...'], bpm: 105, steps: {kick: [0, 3, 4, 7, 8, 11, 12, 15], snare: [2, 4, 7, 9, 11, 14], hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], bass: [0, 4, 6, 8, 12, 14], perc: [0, 3, 6, 8, 11, 14]}, next: {kick: [0, 3, 4, 8, 11, 12, 14, 15], snare: [2, 4, 7, 9, 11, 13, 14, 15], bass: [0, 3, 4, 8, 11, 12, 14], perc: [0, 2, 3, 6, 8, 10, 11, 14]}},
+    {name: 'Jamaïque : one drop', melody: ['....5...3.5.....', '....8...7.5...3.'], bpm: 75, steps: {kick: [8], snare: [8], hihat: [0, 2, 4, 6, 8, 10, 12, 14], bass: [0, 3, 4, 10, 12], perc: [3, 11]}, next: {kick: [8, 11], snare: [8, 13, 14], hihat: [0, 2, 4, 6, 7, 8, 10, 12, 15], bass: [0, 3, 6, 10, 12, 14], perc: [3, 11, 13, 14]}},
+    {name: 'Rock', melody: ['1...3...5.5.4...', '5...7...8.7.5...'], bpm: 115, steps: {kick: [0, 8, 10], snare: [4, 12], hihat: [0, 2, 4, 6, 8, 10, 12, 14], cymbal: [0], bass: [0, 2, 4, 6, 8, 10, 12, 14], perc: [6, 14]}, next: {kick: [0, 3, 8, 10, 11], snare: [4, 12, 14, 15], cymbal: [], bass: [0, 2, 3, 6, 8, 10, 11, 14], perc: [6, 14, 15]}},
+    {name: 'Disco', melody: ['..8.8...7...5...', '..8.8...7.5.3.5.'], bpm: 118, steps: {kick: [0, 4, 8, 12], snare: [4, 12], hihat: [2, 3, 6, 7, 10, 11, 14, 15], bass: [0, 2, 4, 6, 7, 8, 10, 12, 14, 15], perc: [3, 6, 11, 14]}, next: {kick: [0, 4, 8, 12, 15], snare: [4, 12, 13, 15], cymbal: [14], bass: [0, 2, 4, 6, 7, 8, 10, 11, 12, 14], perc: [3, 6, 9, 11, 14]}},
+    {name: 'Hip-hop : boom bap', melody: ['5.....3.1.......', '5.....7.8...5.3.'], bpm: 90, harmony: {tonic: 9, mode: 'minor', emotion: 'Tristesse', chords: [[0, 'i'], [16, 'VI'], [32, 'iv'], [48, 'v']]}, steps: {kick: [0, 7, 8, 10], snare: [4, 12], hihat: [0, 2, 4, 6, 8, 10, 12, 14], bass: [0, 7, 10, 11], pad: [0], perc: [3, 14]}, next: {kick: [0, 3, 7, 10, 11], snare: [4, 12, 15], hihat: [0, 2, 4, 6, 8, 10, 11, 12, 14], bass: [0, 3, 7, 10, 14], perc: [3, 11, 14]}},
+    {name: 'Trap', melody: ['8..........7.5..', '8.......3..5....'], bpm: 140, steps: {kick: [0, 3, 10, 11], snare: [8], hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], bass: [0, 3, 10], perc: [6, 13]}, next: {kick: [0, 3, 6, 11, 14], snare: [8, 14], hihat: [0, 2, 4, 5, 6, 8, 10, 11, 12, 13, 14, 15], bass: [0, 3, 6, 11, 14], perc: [6, 13, 15]}},
+    {name: 'Drum and bass', melody: ['5.......8...7...', '5.......3...4...'], bpm: 170, steps: {kick: [0, 10], snare: [4, 12], hihat: [0, 2, 4, 6, 8, 10, 12, 14], bass: [0, 6, 10], perc: [3, 7, 11]}, next: {kick: [0, 2, 10, 11], snare: [4, 7, 9, 12, 15], hihat: [0, 2, 4, 6, 8, 10, 12, 13, 14, 15], bass: [0, 2, 7, 10, 14], perc: [3, 7, 11, 14]}},
+    {name: 'Porto Rico : reggaeton', melody: ['5..5..3.5..8....', '5..5..3.7..5....'], bpm: 95, steps: {kick: [0, 4, 8, 12], snare: [3, 6, 11, 14], hihat: [0, 2, 4, 6, 8, 10, 12, 14], bass: [0, 3, 6, 8, 11, 14], perc: [2, 7, 10, 15]}, next: {kick: [0, 4, 8, 12, 14], snare: [3, 6, 11, 13, 14, 15], cymbal: [0], bass: [0, 3, 6, 8, 11, 12, 14], perc: [2, 7, 10, 13, 15]}},
+    {name: 'Nigeria : afrobeat', melody: ['.5.7..8..7.5..3.', '.5.7..8..5.3..1.'], bpm: 108, steps: {kick: [0, 6, 10], snare: [3, 7, 12, 14], hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], bass: [0, 2, 5, 8, 10, 13], perc: [2, 5, 8, 11, 13]}, next: {kick: [0, 3, 6, 10, 13], snare: [3, 7, 10, 12, 14], cymbal: [15], bass: [0, 2, 5, 8, 11, 13, 14], perc: [2, 5, 8, 11, 13, 15]}},
+    {name: 'Colombie : cumbia', melody: ['1.3.5.3.6.5.3.1.', '5.6.8.6.5.3.2.1.'], bpm: 92, steps: {kick: [0, 8], snare: [4, 12], hihat: [0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15], bass: [0, 4, 6, 8, 12, 14], perc: [2, 3, 6, 7, 10, 11, 14, 15]}, next: {kick: [0, 6, 8, 14], snare: [4, 10, 12, 14, 15], bass: [0, 4, 6, 8, 10, 12, 14], perc: [2, 3, 6, 7, 10, 11, 13, 14, 15]}},
+    {name: 'Brésil : bossa nova', melody: ['5..7..6...5..3..', '4..6..5...3..2..'], bpm: 125, steps: {kick: [0, 3, 4, 7, 8, 11, 12, 15], snare: [0, 3, 6, 10, 13], hihat: [0, 2, 4, 6, 8, 10, 12, 14], bass: [0, 6, 8, 14], perc: [2, 5, 9, 12]}, next: {snare: [2, 5, 8, 11, 14], hihat: [0, 2, 4, 6, 8, 10, 12, 14, 15], bass: [0, 6, 8, 12, 14], perc: [2, 5, 9, 12, 14]}},
+    {name: 'Nouvelle-Orléans : second line', melody: ['1.3.4.5...8..6..', '8.7.6.5...3..1..'], bpm: 96, steps: {kick: [0, 3, 6, 10, 12], snare: [2, 4, 7, 9, 11, 14, 15], hihat: [4, 12], cymbal: [0], bass: [0, 4, 6, 8, 10, 12], perc: [3, 6, 10, 13]}, next: {kick: [0, 3, 6, 8, 10, 14], snare: [2, 4, 7, 9, 10, 11, 13, 14, 15], hihat: [4, 12, 14], cymbal: [], bass: [0, 3, 4, 8, 10, 12, 14], perc: [3, 6, 10, 12, 13, 15]}},
   ];
 
   function fullSteps(preset) {
@@ -927,7 +969,7 @@
 
   function stepValue(name, steps, i) {
     const value = steps[i % (steps.length <= 16 ? 16 : steps.length <= 32 ? 32 : STEPS)];
-    if (name === 'bass' && Number.isInteger(value) && value >= 2 && value <= 8) return value;
+    if (MELODIC.includes(name) && Number.isInteger(value) && value >= 2 && value <= 8) return value;
     return value === true;
   }
 
@@ -936,18 +978,24 @@
   }
 
   function toGrid(steps) {
-    return Object.fromEntries(NAMES.map(name => [name, Array.from({length: STEPS}, (_, i) => (steps[name] || []).includes(i))]));
+    return Object.fromEntries(NAMES.map(name => [name, Array.from({length: STEPS}, (_, i) =>
+      name === 'lead' ? (steps.lead && steps.lead[i]) || false : (steps[name] || []).includes(i))]));
   }
 
   function presetSong(preset) {
-    const base = fullSteps(preset);
+    const tune = preset.melody.join('');
+    const lead = Array.from({length: STEPS}, (_, i) => {
+      const degree = Number(tune[i % tune.length]);
+      return degree > 1 ? degree : degree === 1;
+    });
+    const base = {...fullSteps(preset), lead};
     const {kick, snare, hihat, cymbal, bass, pad, perc} = base;
     const first = list => list.filter(i => i < 16);
     const short = list => list.filter(i => i < SHORT);
     const beats = every => Array.from({length: SHORT / every}, (_, i) => i * every);
     const intro = {perc: short(perc), pad: short(pad), kick: beats(8), hihat: hihat.length ? short(hihat) : beats(4)};
-    const variation = {perc: short(perc), pad: short(pad), kick: [...short(kick), 30], snare: [...short(snare), 26, 29, 31], hihat: short(hihat), cymbal: [...short(cymbal), 16], bass: [...short(bass), 30]};
-    const end = {perc: first(perc), pad: first(pad), kick: [...first(kick), 16], snare: first(snare), hihat: first(hihat), cymbal: [16], bass: [...first(bass), 16]};
+    const variation = {lead: lead.slice(0, SHORT), perc: short(perc), pad: short(pad), kick: [...short(kick), 30], snare: [...short(snare), 26, 29, 31], hihat: short(hihat), cymbal: [...short(cymbal), 16], bass: [...short(bass), 30]};
+    const end = {lead: lead.slice(0, 16), perc: first(perc), pad: first(pad), kick: [...first(kick), 16], snare: first(snare), hihat: first(hihat), cymbal: [16], bass: [...first(bass), 16]};
     const parts = [['Intro', intro], ['Rythme', base], ['Variation', variation], ['Rythme', base], ['Fin', end]];
     const song = {title: preset.name, blocks: parts.map(([label, steps]) => blockOf(label, toGrid(steps), label === 'Rythme' ? STEPS : SHORT))};
     if (preset.harmony) song.harmony = preset.harmony;
@@ -1029,7 +1077,12 @@
     const content = JSON.stringify(current.blocks);
     const mood = harmony => (harmony && harmony.emotion) || '';
     const preset = PRESETS.find(p => p.name === current.title);
-    if (preset && mood(preset.harmony) === mood(current.harmony) && JSON.stringify(presetSong(preset).blocks) === content) return true;
+    const silent = blocks => JSON.stringify(blocks.map(b => ({...b, grid: {...b.grid, lead: null}})));
+    const noLead = current.blocks.every(b => !b.grid.lead.some(Boolean));
+    if (preset && mood(preset.harmony) === mood(current.harmony)) {
+      const blocks = presetSong(preset).blocks;
+      if (JSON.stringify(blocks) === content || (noLead && silent(blocks) === silent(current.blocks))) return true;
+    }
     try {
       const saved = readPlaylists().find(p => p.title === current.saved);
       if (saved && mood(saved.harmony) === mood(current.harmony) && JSON.stringify(saved.blocks) === content) return true;
@@ -1509,8 +1562,7 @@
         closed: !playlist,
         selected,
         current,
-        roll: rollOpen,
-        rollPage,
+        rolls: Object.fromEntries(MELODIC.map(name => [name, {open: rolls[name].open, page: rolls[name].page}])),
         open: NAMES.filter(name => !cells[name][0].parentElement.classList.contains('folded')),
         gridFolded: $('grid').classList.contains('folded'),
         muted: [...muted],
@@ -1544,8 +1596,12 @@
       if (Array.isArray(session.open) && session.open.includes(fold.dataset.track)) fold.click();
     }
     if (session.gridFolded) $('foldBtn').click();
-    if (session.roll) document.querySelector('.head .keys').click();
-    if (session.rollPage > 0 && session.rollPage < 4) rollPage = Math.floor(session.rollPage);
+    const stored = session.rolls || {bass: {open: session.roll, page: session.rollPage}};
+    for (const name of MELODIC) {
+      const saved = stored[name] || {};
+      if (saved.open) document.querySelector('.keys[data-track=' + name + ']').click();
+      if (saved.page > 0 && saved.page < 4) rolls[name].page = Math.floor(saved.page);
+    }
     showRoll();
     for (const [kind, names] of [['mute', session.muted], ['solo', session.soloed]]) {
       for (const name of Array.isArray(names) ? names : []) {

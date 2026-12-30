@@ -33,7 +33,7 @@ def test_pattern_is_programmed_played_saved_and_reloaded(url):
             "window.starts = []; const s = AudioBufferSourceNode.prototype.start;"
             "AudioBufferSourceNode.prototype.start = function (t) { window.starts.push(t); return s.call(this, t); };")
         page.goto(url)
-        assert not page.is_visible(".line >> nth=0") and page.locator(".line.folded").count() == 7
+        assert not page.is_visible(".line >> nth=0") and page.locator(".line.folded").count() == 8
         hidden = (".config[data-track=kick]", ".fill[data-track=kick] >> nth=0", ".clear[data-track=kick]")
         assert not any(page.is_visible(selector) for selector in hidden)
         page.click(".fold[data-track=kick]")
@@ -219,7 +219,7 @@ def test_added_instruments_have_their_own_tracks(url):
         assert page.locator(".cell[data-track=hihat][aria-pressed=true]").count() == 1
         page.locator(".cell[data-track=perc]").nth(2).click()
         page.click("#mixerBtn")
-        assert page.locator(".mixer input").count() == 7
+        assert page.locator(".mixer input").count() == 8
         assert page.evaluate("document.documentElement.scrollWidth") <= 320
         page.click("#filesBtn")
         page.fill("#patternName", "metal")
@@ -441,7 +441,7 @@ def test_folded_tracks_can_be_muted_or_soloed(url):
         assert page.evaluate(silent) == ["kick"]
         page.click(".mute[data-track=kick]")
         page.click(".solo[data-track=bass]")
-        assert page.evaluate(silent) == ["snare", "kick", "hihat", "cymbal", "perc", "pad"]
+        assert page.evaluate(silent) == ["snare", "kick", "hihat", "cymbal", "perc", "pad", "lead"]
         assert page.evaluate("[...document.querySelectorAll('.head button')].every(b => b.getBoundingClientRect().right <= innerWidth)")
         assert 0 <= page.evaluate("document.querySelector('.fold[data-track=kick]').getBoundingClientRect().left - document.querySelector('.track[data-track=kick]').getBoundingClientRect().right") < 12
         page.click(".fold[data-track=bass]")
@@ -449,7 +449,7 @@ def test_folded_tracks_can_be_muted_or_soloed(url):
         page.wait_for_timeout(100)
         page.reload()
         assert page.get_attribute(".solo[data-track=bass]", "aria-pressed") == "true"
-        assert len(page.evaluate(silent)) == 6
+        assert len(page.evaluate(silent)) == 7
         assert not errors
         browser.close()
 
@@ -571,3 +571,40 @@ def test_bass_keys_play_and_write_notes(url):
         page.click("#playBtn")
         assert not errors
         browser.close()
+
+
+def test_melody_track_has_its_grid_keys_and_tunes(url):
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
+        page = browser.new_page(viewport={"width": 320, "height": 667}, bypass_csp=True)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.add_init_script(
+            "window.squares = []; const s = OscillatorNode.prototype.start;"
+            "OscillatorNode.prototype.start = function (t) {"
+            " if (this.type === 'square') window.squares.push(Math.round(this.frequency.value)); return s.call(this, t); };")
+        page.goto(url)
+        page.click(".fold[data-track=lead]")
+        page.click(".keys[data-track=lead]")
+        roll = ".roll[data-track=lead] "
+        assert page.is_visible(roll) and not page.is_visible(".roll[data-track=bass]")
+        page.click(roll + ".key[data-degree='5']")
+        assert page.evaluate("window.squares") == [440]
+        page.click(roll + ".write")
+        page.click(roll + ".key[data-degree='8']")
+        note = roll + ".note[data-degree='8'][data-column='0']"
+        assert page.get_attribute(note, "aria-pressed") == "true"
+        assert page.get_attribute(".cell[data-track=bass] >> nth=0", "aria-pressed") == "false"
+        page.reload()
+        assert page.is_visible(roll) and page.get_attribute(note, "aria-pressed") == "true"
+
+        page.click("#filesBtn")
+        page.click("button[data-folder=aiFolder]")
+        page.click("#songs >> text=Techno")
+        lead = page.locator(".cell[data-track=lead][aria-pressed=true]")
+        assert lead.count() == 18
+        page.click(".block >> nth=0")
+        assert lead.count() == 0
+        assert not errors
+        browser.close()
+
