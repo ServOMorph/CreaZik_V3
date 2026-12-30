@@ -57,6 +57,7 @@ STATIC_FILES = {"/user.html", "/silence.wav", "/listen.css", "/listen.js", "/mas
                 "/zik-donnees.js", "/zik-sons.js", "/zik-sequenceur.js", "/zik-interface.js"}
 STATIC_PATTERNS = [
     re.compile(r"^/plugins/[\w\-]+\.(?:js|css)$"),
+    re.compile(r"^/samples/[\w\-]+\.mp3$"),
     re.compile(r"^/(?:playlists|jingles)/[\w\-]+/outputs/playlist_results\.json$"),
     re.compile(r"^/(?:playlists|jingles)/[\w\-]+/outputs/[^/]+\.cover\.png$"),
     re.compile(r"^/(?:playlists|jingles)/[\w\-]+/outputs/[^/]+\.(?:wav|mp3|flac|ogg)$"),
@@ -1252,7 +1253,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     def end_headers(self):
         self.send_header("Accept-Ranges", "bytes")
-        self.send_header("Cache-Control", "no-store")
+        cached = getattr(self, "path", "").startswith("/samples/")
+        self.send_header("Cache-Control", "public, max-age=86400" if cached else "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         csp = CSP
         if DEV_UNIFIED:

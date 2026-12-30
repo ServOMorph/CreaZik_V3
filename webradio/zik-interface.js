@@ -5,6 +5,9 @@ const rolls = Object.fromEntries(MELODIC.map(name => [name, {notes: [], tabs: []
 let rollStep = -1, stepAt = 0;
 let armed = null;
 function showSettings() {
+  for (const button of document.querySelectorAll('[data-synth]')) {
+    button.setAttribute('aria-pressed', String(Number(button.dataset.synth) === settings[current].synth));
+  }
   for (const knob of document.querySelectorAll('.tweak')) {
     const name = knob.dataset.param;
     const position = settings[current][name];
@@ -61,6 +64,14 @@ for (const knob of document.querySelectorAll('.tweak')) {
     if (!step) return;
     e.preventDefault();
     if (setParam(name, settings[current][name] + step) && !timer) hit();
+  });
+}
+
+for (const button of document.querySelectorAll('[data-synth]')) {
+  button.addEventListener('click', () => {
+    settings[current].synth = Number(button.dataset.synth);
+    showSettings();
+    if (!timer) hit();
   });
 }
 
@@ -745,10 +756,10 @@ persist();
 window.addEventListener('pagehide', persist);
 renderPlaylist();
 
-for (const folder of document.querySelectorAll('.folders button')) {
+for (const folder of document.querySelectorAll('[data-folder]')) {
   folder.addEventListener('click', () => {
     disarm();
-    for (const other of document.querySelectorAll('.folders button')) {
+    for (const other of document.querySelectorAll('[data-folder]')) {
       other.setAttribute('aria-pressed', String(other === folder));
       $(other.dataset.folder).hidden = other !== folder;
     }
@@ -787,7 +798,7 @@ function applySounds(sounds, levels) {
     for (const param of Object.keys(settings[name])) {
       const stored = sounds && sounds[name];
       if (!stored) continue;
-      const position = param in stored ? stored[param] : param === 'drive' ? 0 : settings[name][param];
+      const position = param in stored ? stored[param] : param === 'drive' || param === 'synth' ? 0 : settings[name][param];
       if (Number.isFinite(position)) settings[name][param] = Math.min(2, Math.max(0, position));
     }
     applyDrive(name);

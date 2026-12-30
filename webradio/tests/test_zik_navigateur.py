@@ -11,7 +11,17 @@ sync_api = pytest.importorskip("playwright.sync_api")
 
 
 @pytest.fixture
-def url():
+def url(monkeypatch):
+    monkeypatch.setattr(server, "STATIC_PATTERNS", [p for p in server.STATIC_PATTERNS if "samples" not in p.pattern])
+    yield from serve_zik()
+
+
+@pytest.fixture
+def real_url():
+    yield from serve_zik()
+
+
+def serve_zik():
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
     httpd.interface = "user"
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
@@ -699,4 +709,41 @@ def test_songs_and_patterns_are_exported_and_imported(url, tmp_path):
         page.wait_for_selector("#message:has-text('pas un export Zik')")
         assert page.evaluate("document.documentElement.scrollWidth") <= 320
         assert not errors
+        browser.close()
+
+
+def test_instruments_play_real_samples_or_synthesis(real_url):
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
+        page = browser.new_page(viewport={"width": 320, "height": 667}, bypass_csp=True)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.add_init_script(
+            "window.tones = 0; window.played = []; const o = OscillatorNode.prototype.start;"
+            "OscillatorNode.prototype.start = function (t) { window.tones++; return o.call(this, t); };"
+            "const s = AudioBufferSourceNode.prototype.start;"
+            "AudioBufferSourceNode.prototype.start = function (...a) {"
+            " window.played.push(this.buffer.duration); return s.apply(this, a); };")
+        page.goto(real_url)
+        page.wait_for_function("Object.keys(samples).length === 14")
+        for name in ("snare", "kick", "hihat", "cymbal", "bass", "perc", "pad", "lead"):
+            page.evaluate("window.tones = 0; window.played = []")
+            page.click(f".track[data-track={name}]")
+            assert page.evaluate("window.tones") == 0, name
+            assert page.evaluate("window.played.length") == (4 if name == "pad" else 1), name
+        unfold(page)
+        page.click(".config[data-track=hihat]")
+        assert page.get_attribute("#soundDialog [data-synth='0']", "aria-pressed") == "true"
+        page.evaluate("window.played = []")
+        page.press("#soundDialog [data-param=length]", "End")
+        assert page.evaluate("window.played.at(-1) === samples['hihat-open'].buffer.duration")
+        page.evaluate("window.tones = 0")
+        page.click("#soundDialog [data-synth='1']")
+        assert page.evaluate("window.tones") > 0
+        assert page.evaluate("document.documentElement.scrollWidth") <= 320
+        page.click("#soundClose")
+        page.reload()
+        page.wait_for_function("Object.keys(samples).length === 14")
+        assert page.evaluate("settings.hihat.synth") == 1 and page.evaluate("settings.kick.synth") == 0
+        assert errors == []
         browser.close()

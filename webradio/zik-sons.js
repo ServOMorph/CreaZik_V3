@@ -1,6 +1,6 @@
 'use strict';
 
-const settings = Object.fromEntries(NAMES.map(name => [name, {pitch: 1, length: 1, tone: 1, drive: 0}]));
+const settings = Object.fromEntries(NAMES.map(name => [name, {pitch: 1, length: 1, tone: 1, drive: 0, synth: 0}]));
 let ctx = null, master = null, noise = null;
 const volumes = {};
 const muted = new Set();
@@ -55,7 +55,82 @@ function applyDrive(name) {
     Math.tanh((i / 512 - 1) * amount) / Math.tanh(amount) / (1 + amount / 16)) : null;
 }
 
+const SAMPLES = {
+  kick: {kick: 0},
+  snare: {snare: 0},
+  hihat: {hihat: 0, 'hihat-open': 0},
+  cymbal: {cymbal: 0},
+  bass: {'bass-c2': 65.4},
+  perc: {perc: 0},
+  pad: {'organ-c3': 130.8, 'organ-c4': 261.6},
+  lead: {'piano-c4': 261.6, 'piano-g4': 392, 'piano-d5': 587.3, 'piano-a5': 880, 'piano-c6': 1046.5},
+};
+const samples = {};
+
+function loadSamples() {
+  const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  if (!Offline) return;
+  const decoder = new Offline(1, 1, 44100);
+  for (const file of NAMES.flatMap(name => Object.keys(SAMPLES[name]))) {
+    fetch('samples/' + file + '.mp3')
+      .then(response => response.ok ? response.arrayBuffer() : Promise.reject(new Error(file)))
+      .then(data => decoder.decodeAudioData(data))
+      .then(buffer => {
+        const first = buffer.getChannelData(0).findIndex(x => Math.abs(x) > 0.005);
+        samples[file] = {buffer, offset: Math.max(0, first / buffer.sampleRate - 0.001)};
+      })
+      .catch(() => {});
+  }
+}
+loadSamples();
+
+const real = name => !settings[name].synth && Object.keys(SAMPLES[name]).every(file => samples[file]);
+
+function nearest(instrument, freq) {
+  const distance = file => Math.abs(Math.log(freq / SAMPLES[instrument][file]));
+  return Object.keys(SAMPLES[instrument]).reduce((best, file) => distance(file) < distance(best) ? file : best);
+}
+
+function play(file, t, rate, duration, peak, filter, output) {
+  const {buffer, offset} = samples[file];
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.playbackRate.value = rate;
+  const length = Math.min(duration, (buffer.duration - offset) / rate);
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(peak, t);
+  gain.gain.setValueAtTime(peak, t + length * 0.6);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + length);
+  source.connect(filter);
+  filter.connect(gain);
+  gain.connect(output);
+  source.start(t, offset);
+  source.stop(t + length);
+}
+
+function shaping(type, frequency, level = 0) {
+  const filter = ctx.createBiquadFilter();
+  filter.type = type;
+  filter.frequency.value = frequency;
+  filter.gain.value = level;
+  return filter;
+}
+
+function drum(instrument, t, peak, file = instrument, duration) {
+  const rate = value(instrument, 'pitch') / INSTRUMENTS[instrument].params.pitch[1][1];
+  const natural = samples[file].buffer.duration / rate;
+  play(file, t, rate, duration || natural * (0.35 + 0.325 * settings[instrument].length), peak,
+    shaping('highshelf', 3000, (settings[instrument].tone - 1) * 14), inputs[instrument]);
+}
+
+function tuned(instrument, t, freq, duration, peak, output = inputs[instrument]) {
+  const file = nearest(instrument, freq);
+  play(file, t, freq / SAMPLES[instrument][file], duration, peak,
+    shaping('lowpass', value(instrument, 'tone') * 4), output);
+}
+
 function kick(t) {
+  if (real('kick')) return drum('kick', t, 0.6);
   const freq = value('kick', 'pitch');
   const length = value('kick', 'length');
   const click = value('kick', 'tone');
@@ -83,6 +158,7 @@ function kick(t) {
 }
 
 function snare(t) {
+  if (real('snare')) return drum('snare', t, 0.7);
   const freq = value('snare', 'pitch');
   const length = value('snare', 'length');
   const cutoff = value('snare', 'tone');
@@ -140,10 +216,15 @@ function metal(instrument, t, ratios, noisePeak) {
 }
 
 function hihat(t) {
+  if (real('hihat')) {
+    const open = settings.hihat.length - 1.5;
+    return open > 0 ? drum('hihat', t, 0.7, 'hihat-open', 0.4 + open * 1.2) : drum('hihat', t, 0.7);
+  }
   metal('hihat', t, [1, 1.48, 1.8, 2.55, 2.63, 3.9], 0.4);
 }
 
 function cymbal(t) {
+  if (real('cymbal')) return drum('cymbal', t, 1);
   metal('cymbal', t, [1, 1.34, 1.72, 2.19, 2.83, 3.51, 4.27], 0.7);
 }
 
@@ -151,6 +232,7 @@ function bass(t, chord, note) {
   const root = chord ? rootFrequency(chord, [28, 33, 40][Math.round(settings.bass.pitch)]) : value('bass', 'pitch');
   const freq = root * interval(chord, note);
   const length = value('bass', 'length');
+  if (real('bass')) return tuned('bass', t, freq, length * 1.5, 0.7);
   const filter = ctx.createBiquadFilter();
   filter.type = 'lowpass';
   filter.frequency.value = value('bass', 'tone');
@@ -167,6 +249,7 @@ function bass(t, chord, note) {
 }
 
 function perc(t) {
+  if (real('perc')) return drum('perc', t, 0.5);
   const freq = value('perc', 'pitch');
   const length = value('perc', 'length');
 
@@ -203,6 +286,10 @@ function pad(t, chord) {
   releasePad(t);
   padGate = ctx.createGain();
   padGate.connect(inputs.pad);
+  if (real('pad')) {
+    for (const ratio of [1, third, 1.498, 2]) tuned('pad', t, freq * ratio, length, 0.1, padGate);
+    return;
+  }
   const level = ctx.createGain();
   level.gain.setValueAtTime(0.001, t);
   level.gain.linearRampToValueAtTime(0.12, t + length * 0.25);
@@ -231,6 +318,7 @@ function lead(t, chord, note) {
   const root = chord ? rootFrequency(chord, [50, 62, 74][Math.round(settings.lead.pitch)]) : value('lead', 'pitch');
   const freq = root * interval(chord, note);
   const length = value('lead', 'length');
+  if (real('lead')) return tuned('lead', t, freq, length * 2.5, 0.45);
   const level = ctx.createGain();
   level.gain.setValueAtTime(0.001, t);
   level.gain.linearRampToValueAtTime(0.28, t + 0.01);
