@@ -1089,6 +1089,15 @@ function openPlaylist(next, bpm) {
   renderPlaylist();
 }
 
+function openSong(entry) {
+  const mix = readMixes()[entry.title] || aiMix(entry);
+  openPlaylist(aiPlaylist(entry), entry.bpm);
+  setSwing(entry.swing);
+  applySounds(aiSounds(entry), mix);
+  showSettings();
+  persist();
+}
+
 $('blockAdd').addEventListener('click', choosePart);
 for (const button of document.querySelectorAll('#partDialog [data-part]')) {
   button.addEventListener('click', () => {
@@ -1155,6 +1164,16 @@ for (const preset of PRESETS) {
   button.addEventListener('click', () => openPlaylist(presetSong(preset), preset.bpm));
   item.appendChild(button);
   $('songs').appendChild(item);
+}
+
+for (const entry of AI_SONGS) {
+  const item = document.createElement('li');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = entry.title;
+  button.addEventListener('click', () => openSong(entry));
+  item.appendChild(button);
+  $('aiSongs').appendChild(item);
 }
 
 let previous = null;

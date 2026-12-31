@@ -54,7 +54,8 @@ STATIC_FILES = {"/user.html", "/silence.wav", "/listen.css", "/listen.js", "/mas
                 "/traveling-sound.png", "/pub-robot.jpg", "/scenes.js", "/transitions.js", "/motion.js", "/scenes_spec.json", "/radio_content.json",
                 "/playlists.json", "/favorites.json", "/radio_settings.json", "/fonts/Sora-latin.woff2",
                 "/plugins/index.json", "/accueil.html", "/zik.html", "/zik.css",
-                "/zik-donnees.js", "/zik-librairie.js", "/zik-sons.js", "/zik-sequenceur.js", "/zik-interface.js"}
+                "/zik-donnees.js", "/zik-librairie.js", "/zik-sons.js", "/zik-sequenceur.js", "/zik-interface.js",
+                "/zik-morceaux.js"}
 STATIC_PATTERNS = [
     re.compile(r"^/plugins/[\w\-]+\.(?:js|css)$"),
     re.compile(r"^/samples/[\w\-]+\.mp3$"),

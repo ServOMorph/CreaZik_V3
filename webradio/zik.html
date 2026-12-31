@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0b14">
 <title>Zik</title>
-<link rel="stylesheet" href="zik.css?v=71">
+<link rel="stylesheet" href="zik.css?v=72">
 </head>
 <body class="zik">
 <header>
@@ -129,14 +129,20 @@
     </div>
   </div>
   <div id="aiFolder" class="folder" hidden>
-    <ul id="songs" class="rhythms songs" aria-label="Rythmes créés par l'IA"></ul>
+    <div class="rhythms">
+      <h3>Morceaux</h3>
+      <ul id="aiSongs" class="songs" aria-label="Morceaux créés par l'IA"></ul>
+      <h3>Rythmes</h3>
+      <ul id="songs" class="songs" aria-label="Rythmes créés par l'IA"></ul>
+    </div>
   </div>
   <button id="filesClose" type="button" autofocus>Fermer</button>
 </dialog>
-<script src="zik-donnees.js?v=71"></script>
-<script src="zik-librairie.js?v=71"></script>
-<script src="zik-sons.js?v=71"></script>
-<script src="zik-sequenceur.js?v=71"></script>
-<script src="zik-interface.js?v=71"></script>
+<script src="zik-donnees.js?v=72"></script>
+<script src="zik-librairie.js?v=72"></script>
+<script src="zik-sons.js?v=72"></script>
+<script src="zik-morceaux.js?v=72"></script>
+<script src="zik-sequenceur.js?v=72"></script>
+<script src="zik-interface.js?v=72"></script>
 </body>
 </html>

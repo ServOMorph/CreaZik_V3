@@ -1002,3 +1002,35 @@ def test_effects_pan_and_master_volume_are_kept_with_the_song(url):
         assert page.evaluate("document.documentElement.scrollWidth") <= 320
         assert not errors
         browser.close()
+
+
+def test_ai_songs_load_with_structure_sounds_and_mix_and_stay_editable(url):
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
+        page = browser.new_page(viewport={"width": 320, "height": 667}, bypass_csp=True)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(url)
+        lines = page.evaluate(
+            "AI_SONGS.flatMap(s => Object.values(s.parts).flatMap(part => Object.values(part).flatMap(l => [].concat(l))))")
+        assert all(len(line) == 16 and set(line) <= set(".-xXo12345678") for line in lines)
+        assert page.evaluate(
+            "AI_SONGS.every(s => Object.entries(s.sounds).every(([n, [id]]) => SOUNDS[n].some(o => o.id === id)))")
+        count = page.evaluate("AI_SONGS.length")
+        for i in range(count):
+            page.click("#filesBtn")
+            page.click("[data-folder=aiFolder]")
+            page.locator("#aiSongs button").nth(i).click()
+            assert page.evaluate(
+                "i => playlist.title === AI_SONGS[i].title && playlist.blocks.length === AI_SONGS[i].structure.length"
+                " && Number(slider.value) === AI_SONGS[i].bpm"
+                " && NAMES.every(n => settings[n].sound === aiSounds(AI_SONGS[i])[n].sound)"
+                " && playlist.blocks.every(b => NAMES.every(n => b.grid[n].length === STEPS))", i)
+        assert page.evaluate("effects.pad.reverb") == 70
+        assert page.evaluate("readPlaylists().length") == 0
+        unfold(page)
+        page.locator(".cell[data-track=clap]").first.click()
+        page.click("#songSave")
+        assert page.evaluate("readPlaylists()[0].blocks.some(b => b.grid.clap.some(Boolean))")
+        assert not errors
+        browser.close()

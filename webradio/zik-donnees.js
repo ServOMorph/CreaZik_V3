@@ -271,7 +271,7 @@ function saveMix() {
     if (playlist.saved) {
       const entry = readPlaylists().find(p => p.title === playlist.saved);
       if (entry) upsertPlaylist({...entry, volumes: {...volumes}});
-    } else if (PRESETS.some(p => p.name === playlist.title)) {
+    } else if ([...PRESETS.map(p => p.name), ...AI_SONGS.map(s => s.title)].includes(playlist.title)) {
       localStorage.setItem(MIX_STORE, JSON.stringify({...readMixes(), [playlist.title]: volumes}));
     }
   } catch (e) {
@@ -322,6 +322,8 @@ function keepDraft(current) {
   const content = JSON.stringify(current.blocks);
   const mood = harmony => harmony && harmony.emotion ? harmony.emotion + JSON.stringify(harmony.chords) : '';
   const preset = PRESETS.find(p => p.name === current.title);
+  const written = AI_SONGS.find(s => s.title === current.title);
+  if (written && JSON.stringify(aiPlaylist(written).blocks) === content) return true;
   const silent = blocks => JSON.stringify(blocks.map(b => ({...b, grid: {...b.grid, lead: null}})));
   const noLead = current.blocks.every(b => !b.grid.lead.some(Boolean));
   if (preset && mood(preset.harmony) === mood(current.harmony)) {

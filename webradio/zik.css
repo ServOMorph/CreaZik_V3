@@ -138,7 +138,9 @@ input[type=range]{width:100%;height:36px;accent-color:#ff6b9d}
 @media (max-width:350px){.head{gap:2px}.head .track{min-width:0;width:6.1em;padding:0 1px;font-size:.72rem}.head .config,.head .fill,.head .clear,.head .fold{width:24px}.head .clear{margin-left:2px}.head .play,.head #foldAll{width:24px}}
 .head .fill{font-size:.65rem;font-weight:700}
 .rhythms{list-style:none;margin:0;padding:0;max-height:55vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
-.rhythms li{flex:none}
+.rhythms>*,.rhythms li{flex:none}
+.songs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.rhythms h3{margin:0;font-size:.9rem}
 .rhythms button{width:100%}
 .sound-dialog{max-height:90vh;overflow-y:auto}
 .sound-dialog>*{flex:none}

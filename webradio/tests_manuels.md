@@ -16,3 +16,5 @@
 69. iPhone, Zik groove : recharger la page ; déplier une piste, toucher une case puis la maintenir (fort : trait blanc ; encore : doux, case pâle ; encore : normal) et entendre la différence ; même geste dans la grille de notes ; bouton tempo, régler « Swing » pendant la lecture ; écouter les pistes Clap et Shaker et leurs sons (Clap seul, Grand shaker, Tambourin).
 
 70. iPhone, Zik mixage : recharger la page ; lancer un morceau, ouvrir le mixeur ; « FX » sur une piste : Panoramique (au casque), Réverbération, Écho ; baisser « Total » ; changer de morceau puis revenir : réglages conservés ; vérifier que le son ne grésille pas.
+
+71. iPhone, Zik morceaux IA : recharger la page ; « Charger / Sav » puis « Créations IA » : écouter en entier « Lumière de fin de jour », « Soleil au balcon » et « La porte entrouverte » ; dire ce qui sonne mal (notes, sons, équilibre) ; modifier une case puis sauver.
