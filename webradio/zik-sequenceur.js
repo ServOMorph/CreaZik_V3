@@ -12,6 +12,7 @@ let playlist = null, selected = -1, playing = -1;
 
 function setBpm(value) {
   slider.value = value;
+  tuneEcho();
   $('bpmValue').textContent = slider.value + ' BPM';
   $('bpmBtn').querySelector('small').textContent = slider.value;
   if (playlist) persist();

@@ -11,14 +11,74 @@ const buses = {};
 const analysers = {};
 const HEADROOM = 0.75;
 const inputs = {}, shapers = {}, filters = {};
+const effects = {};
+const routes = {}, panners = {}, sends = {};
+const FX = {pan: [-100, 100], reverb: [0, 100], echo: [0, 100]};
+let output = null, reverb = null, echo = null;
+
+const fxOf = name => effects[name] || (effects[name] = {pan: 0, reverb: 0, echo: 0});
+const destination = name => buses[INSTRUMENTS[name].group] || master;
+
+function impulse() {
+  const buffer = ctx.createBuffer(2, ctx.sampleRate * 1.8, ctx.sampleRate);
+  for (let channel = 0; channel < 2; channel++) {
+    const data = buffer.getChannelData(channel);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 3);
+  }
+  return buffer;
+}
+
+function buildEffects() {
+  reverb = ctx.createConvolver();
+  reverb.buffer = impulse();
+  reverb.connect(master);
+  echo = ctx.createDelay(2);
+  const damp = ctx.createBiquadFilter();
+  damp.type = 'lowpass';
+  damp.frequency.value = 3000;
+  const feedback = ctx.createGain();
+  feedback.gain.value = 0.35;
+  echo.connect(damp);
+  damp.connect(master);
+  damp.connect(feedback);
+  feedback.connect(echo);
+  tuneEcho();
+}
+
+function tuneEcho() {
+  if (echo) echo.delayTime.value = 45 / Number($('bpm').value);
+}
+
+function applySends(name) {
+  if (!sends[name]) return;
+  const group = INSTRUMENTS[name].group;
+  const level = (group ? volumes[group] / 100 : 1) / 100;
+  sends[name].reverb.gain.value = fxOf(name).reverb * level;
+  sends[name].echo.gain.value = fxOf(name).echo * level * 0.7;
+}
+
+function applyPan(name) {
+  const route = routes[name];
+  if (!route) return;
+  const pan = fxOf(name).pan / 100;
+  route.disconnect();
+  if (pan && panners[name]) {
+    panners[name].pan.value = pan;
+    route.gain.value = Math.SQRT2;
+    route.connect(panners[name]);
+  } else {
+    route.gain.value = 1;
+    route.connect(destination(name));
+  }
+}
 
 function audio() {
   if (!ctx) {
     if (navigator.audioSession) navigator.audioSession.type = 'playback';
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     master = ctx.createDynamicsCompressor();
-    const output = ctx.createGain();
-    output.gain.value = HEADROOM;
+    output = ctx.createGain();
+    output.gain.value = HEADROOM * volumes.total / 100;
     master.connect(output);
     output.connect(ctx.destination);
     analysers.total = analyser(output);
@@ -28,10 +88,23 @@ function audio() {
       buses[group].connect(master);
       analysers[group] = analyser(buses[group]);
     }
+    buildEffects();
     for (const name of NAMES) {
       buses[name] = ctx.createGain();
       buses[name].gain.value = audible(name) ? volumes[name] / 100 : 0;
-      buses[name].connect(buses[INSTRUMENTS[name].group] || master);
+      routes[name] = ctx.createGain();
+      buses[name].connect(routes[name]);
+      if (ctx.createStereoPanner) {
+        panners[name] = ctx.createStereoPanner();
+        panners[name].connect(destination(name));
+      }
+      sends[name] = {reverb: ctx.createGain(), echo: ctx.createGain()};
+      buses[name].connect(sends[name].reverb);
+      buses[name].connect(sends[name].echo);
+      sends[name].reverb.connect(reverb);
+      sends[name].echo.connect(echo);
+      applySends(name);
+      applyPan(name);
       analysers[name] = analyser(buses[name]);
       inputs[name] = ctx.createGain();
       shapers[name] = ctx.createWaveShaper();

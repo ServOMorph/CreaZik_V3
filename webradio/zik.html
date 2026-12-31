@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0b14">
 <title>Zik</title>
-<link rel="stylesheet" href="zik.css?v=70">
+<link rel="stylesheet" href="zik.css?v=71">
 </head>
 <body class="zik">
 <header>
@@ -89,6 +89,19 @@
   <div id="chordList" class="chord-list" role="group" aria-label="Accords possibles"></div>
   <button id="chordClose" type="button">Annuler</button>
 </dialog>
+<dialog id="fxDialog" class="sound-dialog" aria-labelledby="fxTitle">
+  <h2 id="fxTitle"></h2>
+  <label class="fx-row">Panoramique<output id="panValue"></output>
+    <input type="range" data-fx="pan" min="-100" max="100" step="5" value="0" aria-label="Panoramique">
+  </label>
+  <label class="fx-row">Réverbération<output id="reverbValue"></output>
+    <input type="range" data-fx="reverb" min="0" max="100" step="5" value="0" aria-label="Réverbération">
+  </label>
+  <label class="fx-row">Écho<output id="echoValue"></output>
+    <input type="range" data-fx="echo" min="0" max="100" step="5" value="0" aria-label="Écho">
+  </label>
+  <button id="fxClose" type="button">Fermer</button>
+</dialog>
 <dialog id="filesDialog" class="sound-dialog" aria-labelledby="filesTitle">
   <h2 id="filesTitle">Charger / Sav</h2>
   <div class="row folders" role="group" aria-label="Choisir un dossier">
@@ -120,10 +133,10 @@
   </div>
   <button id="filesClose" type="button" autofocus>Fermer</button>
 </dialog>
-<script src="zik-donnees.js?v=70"></script>
-<script src="zik-librairie.js?v=70"></script>
-<script src="zik-sons.js?v=70"></script>
-<script src="zik-sequenceur.js?v=70"></script>
-<script src="zik-interface.js?v=70"></script>
+<script src="zik-donnees.js?v=71"></script>
+<script src="zik-librairie.js?v=71"></script>
+<script src="zik-sons.js?v=71"></script>
+<script src="zik-sequenceur.js?v=71"></script>
+<script src="zik-interface.js?v=71"></script>
 </body>
 </html>

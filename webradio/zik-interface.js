@@ -567,7 +567,12 @@ function setVolume(name, value) {
   volumes[name] = value;
   sliders[name].value = value;
   outputs[name].textContent = value + ' %';
+  if (name === 'total') {
+    if (output) output.gain.value = HEADROOM * value / 100;
+    return;
+  }
   if (buses[name]) buses[name].gain.value = GROUPS[name] || audible(name) ? value / 100 : 0;
+  if (GROUPS[name]) members(name).forEach(applySends);
 }
 
 function boost(name) {
@@ -715,7 +720,76 @@ for (const [group, label] of Object.entries(GROUPS)) {
   panels[group] = panel;
 }
 for (const name of NAMES) strip(name, INSTRUMENTS[name].label, panels[INSTRUMENTS[name].group]);
-channel('total', 'Total');
+{
+  volumes.total = 100;
+  const {box, fader} = channel('total', 'Total');
+  const input = document.createElement('input');
+  input.type = 'range';
+  input.min = 0;
+  input.max = 100;
+  input.step = 1;
+  input.dataset.track = 'total';
+  input.setAttribute('aria-label', 'Volume général');
+  input.addEventListener('input', () => {
+    setVolume('total', Number(input.value));
+    resetPeaks();
+    saveMix();
+  });
+  fader.appendChild(input);
+  const output = document.createElement('output');
+  box.appendChild(output);
+  sliders.total = input;
+  outputs.total = output;
+  setVolume('total', volumes.total);
+}
+
+const panLabel = value => value ? (value < 0 ? 'Gauche ' : 'Droite ') + Math.abs(value) + ' %' : 'Centre';
+let edited = null;
+
+function setEffect(name, param, value) {
+  const [low, high] = FX[param];
+  fxOf(name)[param] = Number.isFinite(value) ? Math.min(high, Math.max(low, Math.round(value))) : 0;
+  if (param === 'pan') applyPan(name);
+  else applySends(name);
+  volumes.fx = effects;
+  const button = document.querySelector('.fx[data-track=' + name + ']');
+  button.classList.toggle('on', Object.values(fxOf(name)).some(Boolean));
+}
+
+function showEffects() {
+  for (const input of document.querySelectorAll('#fxDialog input')) {
+    const param = input.dataset.fx;
+    const value = fxOf(edited)[param];
+    input.value = value;
+    $(param + 'Value').textContent = param === 'pan' ? panLabel(value) : value + ' %';
+  }
+}
+
+for (const name of NAMES) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'fx';
+  button.dataset.track = name;
+  button.textContent = 'FX';
+  button.title = 'Effets de la piste';
+  button.setAttribute('aria-label', 'Effets de la piste : ' + INSTRUMENTS[name].label);
+  button.addEventListener('click', () => {
+    edited = name;
+    $('fxTitle').textContent = INSTRUMENTS[name].label;
+    showEffects();
+    $('fxDialog').showModal();
+  });
+  sliders[name].closest('.channel').appendChild(button);
+}
+for (const input of document.querySelectorAll('#fxDialog input')) {
+  input.addEventListener('input', () => {
+    setEffect(edited, input.dataset.fx, Number(input.value));
+    showEffects();
+    saveMix();
+  });
+  input.addEventListener('change', () => preview(edited));
+}
+$('fxClose').addEventListener('click', () => $('fxDialog').close());
 $('mixer').append(...Object.values(panels));
 
 const foldAll = document.createElement('button');
@@ -1146,9 +1220,13 @@ function applySounds(sounds, levels) {
     }
     applyChain(name);
   }
-  for (const name of CHANNELS) {
+  for (const name of [...CHANNELS, 'total']) {
     const volume = levels && levels[name];
     setVolume(name, Number.isFinite(volume) ? Math.min(100, Math.max(0, volume)) : 100);
+  }
+  for (const name of NAMES) {
+    const stored = levels && levels.fx && levels.fx[name];
+    for (const param of Object.keys(FX)) setEffect(name, param, stored ? stored[param] : 0);
   }
 }
 

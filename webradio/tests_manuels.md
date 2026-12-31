@@ -14,3 +14,5 @@
 68. iPhone, Zik groupe « Beat » : ouvrir le mixeur, régler le volume du groupe, le déplier et replier, régler un instrument à l’intérieur, « + » sur Beat à 100 % (la basse, la nappe et la mélodie baissent) ; recharger : réglages et pli conservés.
 
 69. iPhone, Zik groove : recharger la page ; déplier une piste, toucher une case puis la maintenir (fort : trait blanc ; encore : doux, case pâle ; encore : normal) et entendre la différence ; même geste dans la grille de notes ; bouton tempo, régler « Swing » pendant la lecture ; écouter les pistes Clap et Shaker et leurs sons (Clap seul, Grand shaker, Tambourin).
+
+70. iPhone, Zik mixage : recharger la page ; lancer un morceau, ouvrir le mixeur ; « FX » sur une piste : Panoramique (au casque), Réverbération, Écho ; baisser « Total » ; changer de morceau puis revenir : réglages conservés ; vérifier que le son ne grésille pas.

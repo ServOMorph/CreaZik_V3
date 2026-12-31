@@ -231,7 +231,7 @@ def test_added_instruments_have_their_own_tracks(url):
         assert page.locator(".cell[data-track=hihat][aria-pressed=true]").count() == 1
         page.locator(".cell[data-track=perc]").nth(2).click()
         page.click("#mixerBtn")
-        assert page.locator(".mixer input").count() == 12
+        assert page.locator(".mixer input").count() == 13
         assert page.evaluate("document.documentElement.scrollWidth") <= 320
         page.click("#filesBtn")
         page.fill("#patternName", "metal")
@@ -957,6 +957,48 @@ def test_chords_note_lengths_second_melody_and_repeated_blocks(url):
         assert page.locator("#chords button").all_inner_texts() == chords
         assert page.inner_text("#blocks .block >> nth=0") == "1. Intro ×2"
         assert page.evaluate("playlist.blocks[0].grid.lead2[0]") == 425
+        assert page.evaluate("document.documentElement.scrollWidth") <= 320
+        assert not errors
+        browser.close()
+
+
+def test_effects_pan_and_master_volume_are_kept_with_the_song(url):
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
+        page = browser.new_page(viewport={"width": 320, "height": 667}, bypass_csp=True)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(url)
+
+        def preset(index):
+            page.click("#filesBtn")
+            page.click("button[data-folder=aiFolder]")
+            page.locator("#songs button").nth(index).click()
+
+        preset(0)
+        page.click("#mixerBtn")
+        page.click(".unfold[data-group=beat]")
+        page.click(".fx[data-track=snare]")
+        page.fill("#fxDialog [data-fx=pan]", "-50")
+        page.fill("#fxDialog [data-fx=reverb]", "60")
+        page.fill("#fxDialog [data-fx=echo]", "40")
+        assert page.inner_text("#panValue") == "Gauche 50 %"
+        page.click("#fxClose")
+        page.fill(".mixer input[data-track=total]", "80")
+        page.fill(".mixer input[data-track=beat]", "50")
+        page.wait_for_function("meters.total.peak > 0")
+        wet = "[panners.snare.pan.value, sends.snare.reverb.gain.value, sends.snare.echo.gain.value, output.gain.value]"
+        assert page.evaluate(wet) == pytest.approx([-0.5, 0.3, 0.14, 0.6])
+        assert page.evaluate("echo.delayTime.value") == pytest.approx(45 / page.evaluate("Number(slider.value)"))
+
+        preset(1)
+        assert page.evaluate("[effects.snare.reverb, volumes.total]") == [0, 100]
+        preset(0)
+        kept = "[effects.snare.pan, effects.snare.reverb, effects.snare.echo, volumes.total]"
+        assert page.evaluate(kept) == [-50, 60, 40, 80]
+        page.reload()
+        assert page.evaluate(kept) == [-50, 60, 40, 80]
+        assert "on" in page.get_attribute(".fx[data-track=snare]", "class")
         assert page.evaluate("document.documentElement.scrollWidth") <= 320
         assert not errors
         browser.close()
