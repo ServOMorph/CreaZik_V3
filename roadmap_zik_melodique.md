@@ -1,6 +1,6 @@
 # Roadmap : Zik mélodique
 
-## Phase 1 — Grille de notes de la basse [EN COURS]
+## Phase 1 — Grille de notes de la basse [FAIT]
 
 - Huit notes par pas (fondamentale à octave), relatives à l'accord : elles suivent l'harmonie.
 - Bouton dans la piste Basse pour passer des pas à la grille de notes, par pages de 16 pas.
@@ -10,7 +10,7 @@
 **⏸ Checkpoint** — Demander à l'utilisateur de faire `/compact` avant de continuer.
 Attendre sa réponse écrite. Ne pas commencer la phase suivante sans confirmation.
 
-## Phase 2 — Clavier jouable [TODO]
+## Phase 2 — Clavier jouable [FAIT]
 
 - Touches jouables au doigt pour la basse, avec les mêmes notes que la grille.
 - Saisie des notes dans la grille depuis le clavier.
@@ -18,7 +18,7 @@ Attendre sa réponse écrite. Ne pas commencer la phase suivante sans confirmati
 **⏸ Checkpoint** — Demander à l'utilisateur de faire `/compact` avant de continuer.
 Attendre sa réponse écrite. Ne pas commencer la phase suivante sans confirmation.
 
-## Phase 3 — Piste mélodie [TODO]
+## Phase 3 — Piste mélodie [FAIT]
 
 - Nouvelle piste mélodique avec grille de notes et clavier, qui suit les accords.
 - Mélodies des rythmes existants.

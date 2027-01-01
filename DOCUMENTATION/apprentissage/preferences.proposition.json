@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "calcule_le": "2026-12-26T17:04:59+01:00",
+  "calcule_le": "2027-01-01T14:33:02+01:00",
   "sources": {
     "votes": "webradio/votes.json + DOCUMENTATION/apprentissage/votes_archive",
     "morceaux_votes": 866

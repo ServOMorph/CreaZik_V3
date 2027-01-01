@@ -320,3 +320,27 @@ Après le redémarrage de Windows : relancer la radio (contexte chaud), puis voi
 
 ## Question bloquante pour la session suivante
 Commiter les fichiers de clôture ?
+
+---
+# Session du 2026-12-26
+
+## Décisions prises
+- « Favoris uniquement » sans favori : la programmation normale continue.
+- Route publique `/api/skip` supprimée ; pause GPU maintenue.
+- Administration locale sur 5012 (24/12).
+
+## Livrables produits ou modifiés
+- `493d09a` : correctif OrguIA (15 défauts). `49854e2` : `/api/skip` supprimée.
+- `7e2fb23` : verrou des résultats de Tests, `tools/learning_report.py`, dossiers par texte source.
+- `7df211f` : octet NUL de `listen.js`, agent `ui-design`, `AMELIORATIONS.md`.
+
+## Hypothèses validées / invalidées
+- VALIDE : 228 tests passés au dernier passage.
+- INVALIDE : lots de tests lancés ensemble -> un test de délai a échoué une fois, réussi seul.
+- EN ATTENTE : contrôles iPhone ; verrou et dossiers non actifs avant redémarrage ; préférences (866 votes sur 884).
+
+## Prochaine étape exacte
+Décider du complément OrguIA (non installé), redémarrer le serveur, puis faire les contrôles iPhone.
+
+## Question bloquante pour la session suivante
+Poser le complément et redémarrer le serveur et les annonces ?

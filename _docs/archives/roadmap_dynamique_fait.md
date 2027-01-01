@@ -8,3 +8,4 @@
 - 2026-12-24 · Test de `prepare_audio` et `task_type` (sans GPU ; l'écoute d'un cover reste à faire) · 3 tests.
 - 2026-12-24 · Tri proposé des fichiers non commités (`_docs/tri_non_commites.md`), rien d'appliqué.
 - 2026-12-24 · Écarts descriptions / morceaux (`_docs/descriptions_playlists.md`, 48 écarts), `playlists.json` inchangé.
+- 2027-01-01 · Zik studio (`roadmap_zik_studio.md`, 8 phases) · 28 tests Zik et passerelle passés ; contrôles iPhone n°62 à 70 restants.

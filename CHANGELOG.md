@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.19 — 2027-01-01
+
+### Ajouté
+- Zik, studio de création sur téléphone derrière la passerelle : patterns, playlist, notes et accords, mixeur avec effets, librairie de sons CC0, trois morceaux écrits par l'IA, export WAV.
+- Documentation `DOCUMENTATION/zik/`.
+
 ## v1.18 — 2026-12-26
 
 ### Ajouté

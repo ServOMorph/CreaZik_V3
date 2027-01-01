@@ -1,6 +1,6 @@
 # Roadmap dynamique — CreaZik_V3
 
-Dernière mise à jour : 2026-12-26
+Dernière mise à jour : 2027-01-01
 
 Seule source des tâches. Les tâches finies partent dans `_docs/archives/roadmap_dynamique_fait.md`
 (seuil : garder ce fichier sous 150 lignes).
@@ -32,7 +32,7 @@ Chaque ligne : tâche · critère de fin · tests.
 
 ## En attente de moi
 Décisions :
-- Complément OrguIA de la webradio (non installé) et redémarrage du serveur.
+- Archiver les roadmaps Zik (toutes les phases faites).
 - Préférences : 395 différences et règles des morceaux négatifs (`DOCUMENTATION/apprentissage/propositions/`).
 - 5 questions de la webradio de validation musicale (côté OrguIA).
 - Lever la pause GPU, puis essai réel de « Créer un morceau » et d'une pochette « À refaire ».
@@ -50,6 +50,7 @@ Décisions :
 Essais / validations :
 - `_docs/tri_non_commites.md` : appliquer ou corriger le tri proposé.
 - `_docs/descriptions_playlists.md` : 48 descriptions à corriger ou non.
+- `webradio/tests_manuels.md` : Zik n°62 à 70 (iPhone).
 - `tests_manuels.md`, dont n°26, n°28 et n°29 à 36 (iPhone).
 - Écoutes : 19 versions Funky Yogi (roadmap écriture humaine, phase 6), grille voix de femme, jingles « IA » et SérénIA, pochettes, tests 45 et 46.
 

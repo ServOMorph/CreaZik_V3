@@ -1,10 +1,16 @@
-# Signals — CreaZik_V3   (MAJ 2026-12-26, fin de session)
+# Signals — CreaZik_V3   (MAJ 2027-01-01, fin de session)
 
 ## Actions ouvertes
-- [P1|ouvert] Poser ou refuser le complément OrguIA de la webradio (5 défauts, dont un réglage perdu affiché « Enregistré ») : prêt et non installé, applicable au 2026-12-26 sur `7df211f`
-  - fait quand: complément posé, suite complète passée, serveur puis annonces redémarrés avec `-Only` et commit local ; ou complément refusé
+- [P1|ouvert] Contrôles iPhone de Zik (n°62 à 70 : socle, sons, librairie, mixeur, groupes, groove, mixage) ; les n°71 (morceaux IA puis export WAV) sont validés
+  - fait quand: `webradio/tests_manuels.md` vidé, défauts corrigés ou consignés
+  - réf: `webradio/tests_manuels.md`, `webradio/zik.html`
+- [P2|ouvert] Enregistrer dans le dépôt Roberto le renommage de l'application en « CreaZik » (`PASSERELLE\routes.json`, non commité)
+  - fait quand: commit fait dans Roberto ou changement annulé
+  - réf: `D:\ServOMorph\Roberto\PASSERELLE\routes.json`
+- [P2|ouvert] Complément OrguIA installé (`7a2fc9c`), serveur redémarré le 2026-12-29 : confirmer la suite complète et la relance des annonces, puis retirer
+  - fait quand: suite `webradio/tests` complète passée et service `annonces` relancé constatés
   - réf: `D:\ServOMorph\Ateliers\revues_1226\creazik_complement.patch`, `D:\ServOMorph\Ateliers\revues_1226\creazik_contre_relecture.md`
-- [P1|ouvert] Redémarrer le serveur radio pour activer le verrou des Tests et les dossiers par texte source (`7e2fb23`)
+- [P1|ouvert] Verrou des Tests et dossiers par texte source (`7e2fb23`) : serveur redémarré depuis, affichage des dossiers à constater
   - fait quand: serveur redémarré avec accord, dossiers « Funky Yogi · <texte> » visibles
   - réf: `webradio/server.py`, `webradio/storage.py`
 - [P1|ouvert] Faire les contrôles iPhone des corrections du 26 (coupure réseau, verrouillage, premier appui, cadenas, pochettes, appel, Gestion, jingles)
@@ -113,7 +119,11 @@
   - fait quand: annonce diffusée ou écartée
   - réf: `webradio/tools/annonce.py`, `webradio/REGLES_GENERATION_DEV.md` section 3.11
 
+- Backlog : 4 entrées (dette 2, amélioration 1, piste 1) — `_contexte/backlog.md`
+
 ## Contexte chaud
+- Zik : fichiers `webradio/zik*`, lus à chaque requête (incrémenter `?v=N` dans `zik.html`, v=74) ; un nouveau fichier demande `STATIC_FILES` et un redémarrage `-Only serveur`. Aucun son écouté par Claude : tout jugement sonore vient de l'utilisateur.
+- Tests manuels Zik rangés dans `webradio/tests_manuels.md`, distinct de `tests_manuels.md` à la racine.
 - Source des tâches : `roadmap_dynamique.md` (les `roadmap_*.md` en phases restent) ; les branchements (CLAUDE.md, `on_start.md`, `close.md`) ne sont pas faits.
 - Relance de la radio après redémarrage (démarrage automatique non constaté), depuis PowerShell dans `webradio/` : `.\services.ps1 start -Only serveur` puis `.\services.ps1 start -Only annonces`. Ne pas lancer `start` sans `-Only` : il démarre aussi la génération.
 - Port 5000 : passerelle (autre projet, ne pas arrêter). Radio en marche : 127.0.0.1:5010 (public, préfixe `/creazik`) et 5012 (admin local ; 5001 est pris par `stt_server.py`, autre projet) ; annonces 5011. Coordination avec la session OrguIA.
@@ -123,27 +133,27 @@
 - Délégation : Codex via `_codex/run_codex.ps1`, OpenCode gratuit via `_codex/run_opencode.ps1` (briefs autonomes) ; jamais de génération d'image ou de musique par un service cloud.
 - Commandes `/tel` et `/pc` (mode téléphone), `/jingle` (annonce) ; annonce radio uniquement pour un changement visible dans l'UI auditeur (règles 3.11).
 - Avant une génération GPU, vérifier la VRAM libre (environ 1 Go pris par Windows) et que ComfyUI est arrêté.
-- Commits du 26 : `493d09a`, `49854e2`, `7e2fb23`, `7df211f`, sans push. `listen.js` : commiter avec `git -c core.autocrlf=false` pour garder ses fins de ligne.
+- `listen.js` : commiter avec `git -c core.autocrlf=false` pour garder ses fins de ligne.
 
-# Session du 2026-12-26
+# Session du 2027-01-01
 
 ## Décisions prises
-- « Favoris uniquement » sans favori : la programmation normale continue.
-- Route publique `/api/skip` supprimée ; pause GPU maintenue.
-- Administration locale sur 5012 (24/12).
+- Zik : deuxième interface derrière la passerelle (boîte à rythmes puis studio), pensée pour le téléphone.
+- Harmonie par règles, sans LLM ; samples CC0 hébergés avec l'appli.
+- Pas d'envoi de morceaux Zik vers la web radio : la roadmap Zik studio s'arrête au fichier WAV.
 
 ## Livrables produits ou modifiés
-- `493d09a` : correctif OrguIA (15 défauts). `49854e2` : `/api/skip` supprimée.
-- `7e2fb23` : verrou des résultats de Tests, `tools/learning_report.py`, dossiers par texte source.
-- `7df211f` : octet NUL de `listen.js`, agent `ui-design`, `AMELIORATIONS.md`.
+- `webradio/zik*` : patterns, playlist, mixeur et effets, notes et accords, librairie de sons : faits.
+- `webradio/zik-morceaux.js` : trois morceaux écrits par l'IA, dans « Créations IA ».
+- Export WAV (bouton dans la barre d'outils) ; `webradio/samples/`, `DOCUMENTATION/zik/`.
+- `roadmap_zik_melodique.md`, `roadmap_zik_studio.md` : toutes les phases faites.
 
 ## Hypothèses validées / invalidées
-- VALIDE : 228 tests passés au dernier passage.
-- INVALIDE : lots de tests lancés ensemble -> un test de délai a échoué une fois, réussi seul.
-- EN ATTENTE : contrôles iPhone ; verrou et dossiers non actifs avant redémarrage ; préférences (866 votes sur 884).
+- VALIDE : 28 tests Zik et passerelle passés ; morceaux IA et export WAV validés par l'utilisateur.
+- EN ATTENTE : contrôles iPhone n°62 à 70 ; préférences (866 votes sur 884, 395 différences, non appliquées).
 
 ## Prochaine étape exacte
-Décider du complément OrguIA (non installé), redémarrer le serveur, puis faire les contrôles iPhone.
+Faire les contrôles iPhone Zik restants, puis décider de l'archivage des deux roadmaps Zik.
 
 ## Question bloquante pour la session suivante
-Poser le complément et redémarrer le serveur et les annonces ?
+Appliquer la proposition de préférences (`diff_preferences.py --appliquer`) ?

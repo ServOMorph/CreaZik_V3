@@ -194,6 +194,12 @@ La création d'image par les auditeurs et l'admin est supprimée (décision du 2
 - Ne pas présenter l'usage d'un nom ou pseudonyme célèbre dans un titre de playlist comme garanti sans risque. Le contexte peut créer une impression d'affiliation ou d'association ; des droits de la personnalité et des droits de marque peuvent entrer en jeu.
 - Pour les titres publics, préférer une formulation descriptive des genres, instruments ou périodes musicales, sans nom, photographie ni logo d'artiste. Si un nom d'artiste doit être conservé pour un usage public ou commercial, faire vérifier le cas précis par un conseil en propriété intellectuelle ; la mention « esprit de » ou « inspiré par » ne constitue pas à elle seule une garantie juridique.
 
+## Zik
+
+- Fichiers `webradio/zik*` lus à chaque requête : incrémenter `?v=N` dans `zik.html`, sans redémarrage. Un nouveau fichier s'ajoute à `STATIC_FILES` (`server.py`) et demande `restart -Only serveur`.
+- Sons : samples CC0 hébergés avec l'appli, licences dans `samples/LICENCES.md` ; aucun CDN (CSP).
+- Morceaux écrits par l'IA : `zik-morceaux.js`. Aucun envoi de Zik vers la web radio (décision du 2027-01-01).
+
 ## 6. Points non tranchés ou à valider
 
 - Validation à l'écoute de la prononciation de « IA » dans les jingles 1 à 5 de la catégorie WebRadio (Whisper entend « il y a ») ; si validée, régénérer les 14 autres ; textes des jingles SérénIA Tech non validés.
