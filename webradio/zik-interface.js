@@ -834,15 +834,17 @@ async function makeWav() {
   disarm();
   stop();
   clearWav();
-  if (!playlist || !playlist.blocks.length) {
-    $('wavMessage').textContent = 'Ouvrez d’abord un morceau.';
+  const written = Boolean(playlist && playlist.blocks.length);
+  if (!written && !NAMES.some(name => tracks[name].some(Boolean))) {
+    $('wavMessage').textContent = 'Rien à exporter : ouvrez un morceau ou remplissez la grille.';
     return;
   }
+  const blocks = written ? playlist.blocks : [blockOf('Rythme', copy(tracks), STEPS)];
   $('wavBtn').disabled = true;
   $('wavMessage').textContent = 'Création du fichier…';
-  const title = playlist.title;
+  const title = written ? playlist.title : 'Pattern';
   try {
-    const buffer = await renderSong(playlist.blocks, playlist.harmony, Number(slider.value), Number($('swing').value));
+    const buffer = await renderSong(blocks, written ? playlist.harmony : null, Number(slider.value), Number($('swing').value));
     const name = (title.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Zik') + '.wav';
     wav = new File([wavOf(buffer)], name, {type: 'audio/wav'});
     $('wavLink').href = URL.createObjectURL(wav);
@@ -857,6 +859,13 @@ async function makeWav() {
 }
 
 $('wavBtn').addEventListener('click', makeWav);
+$('wavQuick').addEventListener('click', () => {
+  if ($('wavBtn').disabled) return;
+  $('filesBtn').click();
+  document.querySelector('[data-folder=myFolder]').click();
+  makeWav();
+  $('wavMessage').scrollIntoView({block: 'nearest'});
+});
 $('wavShare').addEventListener('click', () => {
   navigator.share({files: [wav]}).catch(e => {
     if (e.name !== 'AbortError') $('wavMessage').textContent = 'Partage impossible : utilisez « Télécharger ».';
