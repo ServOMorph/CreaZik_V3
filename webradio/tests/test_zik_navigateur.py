@@ -1,6 +1,8 @@
+import array
 import json
 import math
 import threading
+import wave
 from http.server import ThreadingHTTPServer
 
 import pytest
@@ -1032,5 +1034,42 @@ def test_ai_songs_load_with_structure_sounds_and_mix_and_stay_editable(url):
         page.locator(".cell[data-track=clap]").first.click()
         page.click("#songSave")
         assert page.evaluate("readPlaylists()[0].blocks.some(b => b.grid.clap.some(Boolean))")
+        assert not errors
+        browser.close()
+
+
+def test_song_is_exported_as_a_wav_file_without_breaking_playback(real_url, tmp_path):
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
+        page = browser.new_page(viewport={"width": 320, "height": 667}, bypass_csp=True)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(real_url)
+        page.click("#filesBtn")
+        page.click("#wavBtn")
+        assert "morceau" in page.inner_text("#wavMessage")
+        page.click("[data-folder=aiFolder]")
+        page.locator("#aiSongs button").first.click()
+        page.click("#filesBtn")
+        page.click("[data-folder=myFolder]")
+        page.click("#wavBtn")
+        page.wait_for_selector("#wavLink", state="visible", timeout=90000)
+        with page.expect_download() as download:
+            page.click("#wavLink")
+        target = tmp_path / "song.wav"
+        download.value.save_as(target)
+        with wave.open(str(target)) as audio:
+            assert (audio.getnchannels(), audio.getframerate(), audio.getsampwidth()) == (2, 44100, 2)
+            seconds = audio.getnframes() / audio.getframerate()
+            frames = array.array("h", audio.readframes(audio.getnframes()))
+        expected = page.evaluate(
+            "playlist.blocks.reduce((s, b) => s + (b.length || STEPS) * (b.repeat || 1), 0) * 15 / Number(slider.value) + TAIL")
+        assert abs(seconds - expected) < 0.01
+        assert 8000 < max(frames) < 32767
+        assert page.evaluate("ctx instanceof AudioContext && buses.pad.context === ctx")
+        page.click("#filesClose")
+        page.click("#songPlay")
+        page.wait_for_timeout(500)
+        assert page.evaluate("Boolean(timer)")
         assert not errors
         browser.close()

@@ -821,7 +821,50 @@ $('mixerBtn').addEventListener('click', () => {
   if (open && metering === null) measure();
 });
 
+let wav = null;
+
+function clearWav() {
+  if (wav) URL.revokeObjectURL($('wavLink').href);
+  wav = null;
+  $('wavReady').hidden = true;
+  $('wavMessage').textContent = '';
+}
+
+async function makeWav() {
+  disarm();
+  stop();
+  clearWav();
+  if (!playlist || !playlist.blocks.length) {
+    $('wavMessage').textContent = 'Ouvrez d’abord un morceau.';
+    return;
+  }
+  $('wavBtn').disabled = true;
+  $('wavMessage').textContent = 'Création du fichier…';
+  const title = playlist.title;
+  try {
+    const buffer = await renderSong(playlist.blocks, playlist.harmony, Number(slider.value), Number($('swing').value));
+    const name = (title.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Zik') + '.wav';
+    wav = new File([wavOf(buffer)], name, {type: 'audio/wav'});
+    $('wavLink').href = URL.createObjectURL(wav);
+    $('wavLink').download = name;
+    $('wavShare').hidden = !(navigator.canShare && navigator.canShare({files: [wav]}));
+    $('wavReady').hidden = false;
+    $('wavMessage').textContent = name + ', ' + (wav.size / 1048576).toFixed(1) + ' Mo';
+  } catch (e) {
+    $('wavMessage').textContent = 'Fichier audio impossible sur ce téléphone.';
+  }
+  $('wavBtn').disabled = false;
+}
+
+$('wavBtn').addEventListener('click', makeWav);
+$('wavShare').addEventListener('click', () => {
+  navigator.share({files: [wav]}).catch(e => {
+    if (e.name !== 'AbortError') $('wavMessage').textContent = 'Partage impossible : utilisez « Télécharger ».';
+  });
+});
+
 $('filesBtn').addEventListener('click', () => {
+  clearWav();
   if (song) stop();
   say('');
   renderPatterns();

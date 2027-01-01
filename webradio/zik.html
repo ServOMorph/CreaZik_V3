@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0b14">
 <title>Zik</title>
-<link rel="stylesheet" href="zik.css?v=72">
+<link rel="stylesheet" href="zik.css?v=73">
 </head>
 <body class="zik">
 <header>
@@ -123,6 +123,14 @@
     </form>
     <button id="songNew" type="button">Nouvelle playlist vide</button>
     <div class="row transfer">
+      <button id="wavBtn" type="button">Créer le fichier audio (WAV)</button>
+    </div>
+    <div id="wavReady" class="row transfer" hidden>
+      <button id="wavShare" type="button">Partager</button>
+      <a id="wavLink">Télécharger</a>
+    </div>
+    <p id="wavMessage" class="message" role="status" aria-live="polite"></p>
+    <div class="row transfer">
       <button id="exportBtn" type="button">Exporter</button>
       <button id="importBtn" type="button">Importer</button>
       <input id="importFile" type="file" accept=".json,application/json" hidden>
@@ -138,11 +146,11 @@
   </div>
   <button id="filesClose" type="button" autofocus>Fermer</button>
 </dialog>
-<script src="zik-donnees.js?v=72"></script>
-<script src="zik-librairie.js?v=72"></script>
-<script src="zik-sons.js?v=72"></script>
-<script src="zik-morceaux.js?v=72"></script>
-<script src="zik-sequenceur.js?v=72"></script>
-<script src="zik-interface.js?v=72"></script>
+<script src="zik-donnees.js?v=73"></script>
+<script src="zik-librairie.js?v=73"></script>
+<script src="zik-sons.js?v=73"></script>
+<script src="zik-morceaux.js?v=73"></script>
+<script src="zik-sequenceur.js?v=73"></script>
+<script src="zik-interface.js?v=73"></script>
 </body>
 </html>

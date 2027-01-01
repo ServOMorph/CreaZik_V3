@@ -76,52 +76,56 @@ function audio() {
   if (!ctx) {
     if (navigator.audioSession) navigator.audioSession.type = 'playback';
     ctx = new (window.AudioContext || window.webkitAudioContext)();
-    master = ctx.createDynamicsCompressor();
-    output = ctx.createGain();
-    output.gain.value = HEADROOM * volumes.total / 100;
-    master.connect(output);
-    output.connect(ctx.destination);
-    analysers.total = analyser(output);
-    for (const group of Object.keys(GROUPS)) {
-      buses[group] = ctx.createGain();
-      buses[group].gain.value = volumes[group] / 100;
-      buses[group].connect(master);
-      analysers[group] = analyser(buses[group]);
-    }
-    buildEffects();
-    for (const name of NAMES) {
-      buses[name] = ctx.createGain();
-      buses[name].gain.value = audible(name) ? volumes[name] / 100 : 0;
-      routes[name] = ctx.createGain();
-      buses[name].connect(routes[name]);
-      if (ctx.createStereoPanner) {
-        panners[name] = ctx.createStereoPanner();
-        panners[name].connect(destination(name));
-      }
-      sends[name] = {reverb: ctx.createGain(), echo: ctx.createGain()};
-      buses[name].connect(sends[name].reverb);
-      buses[name].connect(sends[name].echo);
-      sends[name].reverb.connect(reverb);
-      sends[name].echo.connect(echo);
-      applySends(name);
-      applyPan(name);
-      analysers[name] = analyser(buses[name]);
-      inputs[name] = ctx.createGain();
-      shapers[name] = ctx.createWaveShaper();
-      filters[name] = ctx.createBiquadFilter();
-      filters[name].type = 'lowpass';
-      filters[name].Q.value = 0;
-      inputs[name].connect(shapers[name]);
-      shapers[name].connect(filters[name]);
-      filters[name].connect(buses[name]);
-      applyChain(name);
-    }
-    noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-    const data = noise.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    buildGraph();
   }
   if (ctx.state !== 'running') ctx.resume();
   return ctx;
+}
+
+function buildGraph() {
+  master = ctx.createDynamicsCompressor();
+  output = ctx.createGain();
+  output.gain.value = HEADROOM * volumes.total / 100;
+  master.connect(output);
+  output.connect(ctx.destination);
+  analysers.total = analyser(output);
+  for (const group of Object.keys(GROUPS)) {
+    buses[group] = ctx.createGain();
+    buses[group].gain.value = volumes[group] / 100;
+    buses[group].connect(master);
+    analysers[group] = analyser(buses[group]);
+  }
+  buildEffects();
+  for (const name of NAMES) {
+    buses[name] = ctx.createGain();
+    buses[name].gain.value = audible(name) ? volumes[name] / 100 : 0;
+    routes[name] = ctx.createGain();
+    buses[name].connect(routes[name]);
+    if (ctx.createStereoPanner) {
+      panners[name] = ctx.createStereoPanner();
+      panners[name].connect(destination(name));
+    }
+    sends[name] = {reverb: ctx.createGain(), echo: ctx.createGain()};
+    buses[name].connect(sends[name].reverb);
+    buses[name].connect(sends[name].echo);
+    sends[name].reverb.connect(reverb);
+    sends[name].echo.connect(echo);
+    applySends(name);
+    applyPan(name);
+    analysers[name] = analyser(buses[name]);
+    inputs[name] = ctx.createGain();
+    shapers[name] = ctx.createWaveShaper();
+    filters[name] = ctx.createBiquadFilter();
+    filters[name].type = 'lowpass';
+    filters[name].Q.value = 0;
+    inputs[name].connect(shapers[name]);
+    shapers[name].connect(filters[name]);
+    filters[name].connect(buses[name]);
+    applyChain(name);
+  }
+  noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const data = noise.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
 }
 
 function analyser(source) {
@@ -511,3 +515,67 @@ function lead(t, chord, note, held, name = 'lead') {
 const lead2 = (t, chord, note, held) => lead(t, chord, note, held, 'lead2');
 
 const VOICES = {snare, kick, hihat, cymbal, bass, perc, clap, shaker, pad, lead, lead2};
+
+const RATE = 44100;
+const TAIL = 3;
+
+async function renderSong(blocks, harmony, bpm, swing) {
+  await Promise.all(NAMES.map(loadSound));
+  const step = 15 / bpm;
+  const steps = blocks.reduce((sum, block) => sum + (block.length || STEPS) * (block.repeat || 1), 0);
+  const live = {ctx, master, noise, output, reverb, echo, padGate};
+  const graphs = [buses, analysers, inputs, shapers, filters, routes, panners, sends];
+  const kept = graphs.map(graph => ({...graph}));
+  let rendering = null;
+  try {
+    ctx = new Offline(2, Math.ceil((steps * step + TAIL) * RATE), RATE);
+    padGate = null;
+    graphs.forEach(graph => Object.keys(graph).forEach(key => delete graph[key]));
+    buildGraph();
+    let time = 0;
+    for (const block of blocks) {
+      for (let pass = 0; pass < (block.repeat || 1); pass++) {
+        for (let i = 0; i < (block.length || STEPS); i++, time += step) {
+          const chord = harmony ? chordAt(harmony, i) : null;
+          const late = i % 2 ? step * swing / 200 : 0;
+          for (const name of NAMES) if (block.grid[name][i]) voice(name, time + late, chord, block.grid[name][i]);
+        }
+      }
+    }
+    releasePad(time);
+    rendering = ctx.startRendering();
+  } finally {
+    ({ctx, master, noise, output, reverb, echo, padGate} = live);
+    graphs.forEach((graph, i) => {
+      Object.keys(graph).forEach(key => delete graph[key]);
+      Object.assign(graph, kept[i]);
+    });
+  }
+  return rendering;
+}
+
+function wavOf(buffer) {
+  const channels = [0, 1].map(channel => buffer.getChannelData(channel));
+  const size = buffer.length * 4;
+  const view = new DataView(new ArrayBuffer(44 + size));
+  const text = (at, word) => [...word].forEach((letter, i) => view.setUint8(at + i, letter.charCodeAt(0)));
+  text(0, 'RIFF');
+  view.setUint32(4, 36 + size, true);
+  text(8, 'WAVEfmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 2, true);
+  view.setUint32(24, buffer.sampleRate, true);
+  view.setUint32(28, buffer.sampleRate * 4, true);
+  view.setUint16(32, 4, true);
+  view.setUint16(34, 16, true);
+  text(36, 'data');
+  view.setUint32(40, size, true);
+  for (let i = 0, at = 44; i < buffer.length; i++) {
+    for (const data of channels) {
+      view.setInt16(at, Math.max(-1, Math.min(1, data[i])) * 32767, true);
+      at += 2;
+    }
+  }
+  return new Blob([view], {type: 'audio/wav'});
+}
